@@ -131,6 +131,8 @@ def test_homepage_renders():
     assert "वर्तमान महादशा / अंतर्दशा".encode("utf-8") in response.data
     assert "D1 + D9 विवाह / साझेदारी विश्लेषण".encode("utf-8") in response.data
     assert "D1/D9 तुलना".encode("utf-8") in response.data
+    assert "D10 · दशमांश — करियर / कर्म विश्लेषण".encode("utf-8") in response.data
+    assert "D7 · सप्तमांश — संतान / सृजन संकेत".encode("utf-8") in response.data
     assert "वर्तमान गोचर — लाहिड़ी / निरयन".encode("utf-8") in response.data
     assert "दशा + गोचर संयुक्त संकेत".encode("utf-8") in response.data
 
