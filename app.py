@@ -159,6 +159,160 @@ html_template = """
     </div>
 
     <script>
+        let selectedPlace = null;
+        let selectedTimezone = null;
+        let searchTimer = null;
+        const kundliForm = document.getElementById("kundliForm");
+        const placeInput = document.getElementById("birthPlace");
+        const placeResults = document.getElementById("placeResults");
+        const placeSelected = document.getElementById("placeSelected");
+        const kundliStatus = document.getElementById("kundliStatus");
+        const kundliOutput = document.getElementById("kundliOutput");
+
+        async function resolveBirthTimezone() {
+            if (!selectedPlace) throw new Error("Please select your birthplace from the search results.");
+            const date = document.getElementById("birthDate").value;
+            const time = document.getElementById("birthTime").value;
+            if (!date || !time) throw new Error("Enter the birth date and time first.");
+            const query = new URLSearchParams({
+                lat: selectedPlace.lat, lon: selectedPlace.lon, date: date, time: time
+            });
+            const response = await fetch("/api/location/timezone?" + query.toString());
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.error || "Could not resolve birthplace timezone.");
+            selectedTimezone = payload;
+            placeSelected.textContent = selectedPlace.display_name + " · " +
+                payload.timezone + " (UTC" + payload.utc_offset + ")";
+            return payload;
+        }
+
+        placeInput.addEventListener("input", () => {
+            selectedPlace = null;
+            selectedTimezone = null;
+            placeSelected.textContent = "Select the correct birthplace from the results.";
+            clearTimeout(searchTimer);
+            const query = placeInput.value.trim();
+            placeResults.replaceChildren();
+            if (query.length < 3) return;
+            searchTimer = setTimeout(async () => {
+                placeResults.textContent = "Searching places...";
+                try {
+                    const response = await fetch("/api/location/search?q=" + encodeURIComponent(query));
+                    const payload = await response.json();
+                    if (!response.ok) throw new Error(payload.error || "Place search failed.");
+                    placeResults.replaceChildren();
+                    if (!payload.results || payload.results.length === 0) {
+                        placeResults.textContent = "No matching places found.";
+                        return;
+                    }
+                    payload.results.forEach((place) => {
+                        const button = document.createElement("button");
+                        button.type = "button";
+                        button.textContent = place.display_name;
+                        button.style.display = "block";
+                        button.style.width = "100%";
+                        button.style.margin = "5px 0";
+                        button.addEventListener("click", async () => {
+                            selectedPlace = place;
+                            placeInput.value = place.name || place.display_name;
+                            placeResults.replaceChildren();
+                            try {
+                                await resolveBirthTimezone();
+                            } catch (error) {
+                                placeSelected.textContent = error.message;
+                            }
+                        });
+                        placeResults.append(button);
+                    });
+                } catch (error) {
+                    placeResults.textContent = error.message || "Place search failed.";
+                }
+            }, 350);
+        });
+
+        ["birthDate", "birthTime"].forEach((id) => {
+            document.getElementById(id).addEventListener("change", async () => {
+                if (!selectedPlace) return;
+                try {
+                    await resolveBirthTimezone();
+                } catch (error) {
+                    placeSelected.textContent = error.message;
+                }
+            });
+        });
+
+        kundliForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            kundliStatus.textContent = "Calculating your Vedic Kundli...";
+            kundliOutput.replaceChildren();
+            try {
+                const timezone = await resolveBirthTimezone();
+                const birthDate = document.getElementById("birthDate").value;
+                const birthTime = document.getElementById("birthTime").value;
+                const payload = {
+                    name: document.getElementById("personName").value.trim(),
+                    birth_place: selectedPlace.display_name,
+                    birth_datetime: birthDate + "T" + birthTime + timezone.utc_offset,
+                    latitude: Number(selectedPlace.lat),
+                    longitude: Number(selectedPlace.lon)
+                };
+                const response = await fetch("/api/kundli/d1", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify(payload)
+                });
+                const chart = await response.json();
+                if (!response.ok) throw new Error(chart.error || "Kundli calculation failed.");
+                kundliStatus.textContent = "Kundli calculated successfully.";
+                const heading = document.createElement("h3");
+                heading.textContent = "D1 / Rashi Chart · Lagna: " + chart.ascendant.sign;
+                const details = document.createElement("pre");
+                details.style.whiteSpace = "pre-wrap";
+                details.style.overflowWrap = "anywhere";
+                details.textContent = JSON.stringify({
+                    D1: chart.planets,
+                    D9_Navamsha: chart.navamsha_d9,
+                    Vimshottari_Mahadasha: chart.vimshottari_dasha
+                }, null, 2);
+                const pdfButton = document.createElement("button");
+                pdfButton.type = "button";
+                pdfButton.textContent = "Download Kundli PDF";
+                pdfButton.addEventListener("click", async () => {
+                    pdfButton.disabled = true;
+                    pdfButton.textContent = "Preparing PDF...";
+                    try {
+                        const pdfResponse = await fetch("/api/kundli/report.pdf", {
+                            method: "POST",
+                            headers: {"Content-Type": "application/json"},
+                            body: JSON.stringify(payload)
+                        });
+                        if (!pdfResponse.ok) {
+                            const errorData = await pdfResponse.json();
+                            throw new Error(errorData.error || "PDF generation failed.");
+                        }
+                        const blob = await pdfResponse.blob();
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement("a");
+                        link.href = url;
+                        link.download = "kundli-report.pdf";
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        URL.revokeObjectURL(url);
+                        pdfButton.textContent = "Download Kundli PDF";
+                    } catch (error) {
+                        kundliStatus.textContent = error.message || "PDF generation failed.";
+                        pdfButton.textContent = "Retry PDF Download";
+                    } finally {
+                        pdfButton.disabled = false;
+                    }
+                });
+                kundliOutput.append(heading, details, pdfButton);
+            } catch (error) {
+                kundliStatus.textContent = error.message || "Kundli calculation failed.";
+            }
+        });
+
         async function getHoroscopeAndImage() {
             const sign = document.getElementById("sign").value;
             const resultDiv = document.getElementById("result");
@@ -324,7 +478,8 @@ def birth_timezone():
         from zoneinfo import ZoneInfo
         lat = float(request.args.get("lat", ""))
         lon = float(request.args.get("lon", ""))
-        birth_date = date_type.fromisoformat(request.args.get("date", ""))\n        birth_time = time_type.fromisoformat(request.args.get("time", "12:00"))
+        birth_date = date_type.fromisoformat(request.args.get("date", ""))
+        birth_time = time_type.fromisoformat(request.args.get("time", "12:00"))
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             raise ValueError("Coordinates out of range")
         zone_name = TimezoneFinder().timezone_at(lat=lat, lng=lon)
