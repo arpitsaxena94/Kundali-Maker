@@ -108,6 +108,7 @@ def main():
         require(response.status_code == 200, "reopen saved Kundli failed")
         require(response.json()["chart"] == chart, "saved chart payload did not round-trip")
 
+        deleted_kundli_id = kundli_id
         response = client.post(
             f"{BASE_URL}/api/kundlis/{kundli_id}/delete",
             json={},
@@ -119,7 +120,7 @@ def main():
 
         response = client.get(f"{BASE_URL}/api/kundlis", timeout=TIMEOUT)
         require(response.status_code == 200, "final list request failed")
-        require(not any(item["id"] == kundli_id for item in response.json()["kundlis"]),
+        require(not any(item["id"] == deleted_kundli_id for item in response.json()["kundlis"]),
                 "deleted Kundli still appears in list")
 
         response = client.post(
