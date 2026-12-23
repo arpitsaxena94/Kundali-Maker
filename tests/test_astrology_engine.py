@@ -104,6 +104,24 @@ def test_vimshottari_balance_at_start_of_ashwini():
     assert result["mahadasha_periods"][0]["start_date"] == birth.isoformat()
 
 
+def test_vimshottari_antardashas_follow_mahadasha_lord_sequence_and_sum():
+    birth = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    result = calculate_vimshottari_dasha(0, birth)
+    first = result["mahadasha_periods"][0]
+    antar = first["antardasha_periods"]
+    assert len(antar) == 9
+    assert antar[0]["lord"] == first["lord"]
+    assert antar[1]["lord"] == "Venus"
+    total_days = sum(
+        (datetime.fromisoformat(item["end_date"]) -
+         datetime.fromisoformat(item["start_date"])).total_seconds() / 86400
+        for item in antar
+    )
+    maha_days = (datetime.fromisoformat(first["end_date"]) -
+                 datetime.fromisoformat(first["start_date"])).total_seconds() / 86400
+    assert total_days == pytest.approx(maha_days, abs=0.01)
+
+
 def test_vimshottari_balance_reduces_as_moon_moves_through_nakshatra():
     birth = datetime(2000, 1, 1, tzinfo=timezone.utc)
     halfway_longitude = (360 / 27) / 2
