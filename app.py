@@ -558,7 +558,45 @@ html_template = """
             }
             timingModes.forEach(([mode,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.mode=mode;b.addEventListener("click",()=>renderTiming(mode));timingTabs.append(b);});
             renderTiming("wealth");
-            root.append(dashaTitle,balance,currentDasha,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,ashtaTitle,ashtaTabs,ashtaGrid,timingTitle,timingTabs,timingGrid,method);
+            const marriageTitle=document.createElement("h3");marriageTitle.className="km-subtitle";marriageTitle.textContent="D1 + D9 विवाह / साझेदारी विश्लेषण";
+            const marriageGrid=document.createElement("div");marriageGrid.className="km-dasha-grid";
+            const marriage=chart.marriage_analysis_d1_d9||{};
+            [marriage.d1_seventh_house,marriage.d9_seventh_house].forEach((item,index)=>{
+                if(!item)return;
+                const card=document.createElement("div");card.className="km-dasha";
+                const strong=document.createElement("strong");strong.textContent=(index===0?"D1":"D9")+" सप्तम भाव · "+item.sign;
+                const detail=document.createElement("small");detail.textContent="स्वामी: "+item.lord+" · स्वामी का भाव: "+item.lord_house+" · स्थित ग्रह: "+(item.occupants||[]).join(", ")+" · दृष्टि: "+(item.aspected_by||[]).join(", ");
+                card.append(strong,detail);marriageGrid.append(card);
+            });
+            const marriageNote=document.createElement("p");marriageNote.className="km-method";marriageNote.textContent=marriage.interpretation_note||"यह पारंपरिक संरचनात्मक विश्लेषण है, निश्चित भविष्यवाणी नहीं।";marriageGrid.append(marriageNote);
+
+            const transitTitle=document.createElement("h3");transitTitle.className="km-subtitle";transitTitle.textContent="वर्तमान गोचर — लाहिड़ी / निरयन";
+            const transitGrid=document.createElement("div");transitGrid.className="km-dasha-grid";
+            const transit=chart.transit_snapshot||{};
+            const transitRows=Object.entries(transit.transiting_planets||{});
+            transitRows.forEach(([name,pos])=>{
+                const item=document.createElement("div");item.className="km-dasha";
+                const strong=document.createElement("strong");strong.textContent=name+" · "+pos.sign+" "+pos.degree+"°";
+                const detail=document.createElement("small");detail.textContent="लग्न से भाव "+pos.house_from_lagna+(pos.retrograde?" · वक्री":"");
+                item.append(strong,detail);transitGrid.append(item);
+            });
+            const transitNote=document.createElement("p");transitNote.className="km-method";transitNote.textContent=transit.note||"गोचर स्थिति समय के साथ बदलती है।";transitGrid.append(transitNote);
+
+            const synthesisTitle=document.createElement("h3");synthesisTitle.className="km-subtitle";synthesisTitle.textContent="दशा + गोचर संयुक्त संकेत";
+            const synthesisGrid=document.createElement("div");synthesisGrid.className="km-dasha-grid";
+            const synthesis=chart.dasha_transit_synthesis||{};
+            const synthesisHead=document.createElement("p");synthesisHead.className="km-method";
+            synthesisHead.textContent="सक्रिय काल: "+(synthesis.active_mahadasha||"उपलब्ध नहीं")+" महादशा / "+(synthesis.active_antardasha||"उपलब्ध नहीं")+" अंतर्दशा";
+            synthesisGrid.append(synthesisHead);
+            const synthesisAreas=synthesis.life_areas||{};
+            Object.entries(synthesisAreas).forEach(([key,area])=>{
+                const item=document.createElement("div");item.className="km-dasha";
+                const strong=document.createElement("strong");strong.textContent=({wealth:"धन",career:"करियर",marriage:"विवाह"}[key]||key);
+                const detail=document.createElement("small");detail.textContent="दशा स्वामी: "+(area.dasha_lords||[]).map(x=>x.dasha_lord+" (संबंधित भाव "+x.owns_relevant_houses.join(", ")+")").join(" · ")+" · गोचर ग्रह: "+(area.transit_occupants_in_relevant_houses||[]).map(x=>x.graha+" (भाव "+x.house+")").join(", ");
+                item.append(strong,detail);synthesisGrid.append(item);
+            });
+            const synthesisNote=document.createElement("p");synthesisNote.className="km-method";synthesisNote.textContent=synthesis.note||"यह दशा-गोचर overlap है, घटना की गारंटी नहीं।";synthesisGrid.append(synthesisNote);
+            root.append(dashaTitle,balance,currentDasha,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,ashtaTitle,ashtaTabs,ashtaGrid,timingTitle,timingTabs,timingGrid,marriageTitle,marriageGrid,transitTitle,transitGrid,synthesisTitle,synthesisGrid,method);
             return root;
         }
 
