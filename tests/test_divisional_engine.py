@@ -30,3 +30,31 @@ def test_divisional_degree_is_scaled_within_part():
 def test_unsupported_division_rejected():
     with pytest.raises(ValueError):
         divisional_sign(0, 5, 0)
+
+
+from divisional_engine import divisional_sign_special
+
+
+@pytest.mark.parametrize(("longitude","division","expected"), [
+    (0, 2, "Leo"), (15, 2, "Cancer"),
+    (30, 2, "Cancer"), (45, 2, "Leo"),
+    (0, 3, "Aries"), (10, 3, "Leo"), (20, 3, "Sagittarius"),
+    (30, 3, "Taurus"), (0, 12, "Aries"), (2.5, 12, "Taurus"),
+    (27.5, 12, "Pisces"),
+])
+def test_parashari_d2_d3_d12_sign_mapping(longitude, division, expected):
+    assert divisional_sign_special(longitude, division)["sign"] == expected
+
+
+def test_d2_even_sign_hora_order_is_reversed():
+    assert divisional_sign_special(30, 2)["sign"] == "Cancer"
+    assert divisional_sign_special(45, 2)["sign"] == "Leo"
+
+
+def test_d12_part_boundary_advances_sign():
+    assert divisional_sign_special(2.5, 12)["sign"] == "Taurus"
+
+
+def test_special_division_rejects_unsupported_value():
+    with pytest.raises(ValueError):
+        divisional_sign_special(0, 9)
