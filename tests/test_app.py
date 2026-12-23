@@ -128,6 +128,9 @@ def test_homepage_renders():
     assert "विंशोत्तरी दशा — धन, करियर और विवाह समय-संकेत".encode("utf-8") in response.data
     assert "त्रिकोण BAV".encode("utf-8") in response.data
     assert "वर्तमान महादशा / अंतर्दशा".encode("utf-8") in response.data
+    assert "D1 + D9 विवाह / साझेदारी विश्लेषण".encode("utf-8") in response.data
+    assert "वर्तमान गोचर — लाहिड़ी / निरयन".encode("utf-8") in response.data
+    assert "दशा + गोचर संयुक्त संकेत".encode("utf-8") in response.data
 
 
 def test_d1_rejects_non_json_payload():
