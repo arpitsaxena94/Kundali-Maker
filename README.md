@@ -162,3 +162,15 @@ prediction.
 Source: BPHS Chapters 67–69, especially Chapter 68's Ekadhipatya rules and
 Chapter 69's Pinda multipliers:
 https://www.iswaryajyotisha.com/pages/library.php?book=Brihat+parspara+hora+sastra#page=143
+
+
+## D7 Saptamsha and D10 Dashamsha
+
+The chart response now includes Parashari-style D7 and D10 divisional charts,
+their ascendants, graha signs and whole-sign houses. D7 includes structural
+notes for houses 2, 5, 9 and 11; D10 includes houses 1, 2, 6, 10 and 11 and
+career significators. Odd signs begin from themselves; D7 even signs begin
+from the 7th sign and D10 even signs begin from the 9th sign. These are
+traditional interpretive indicators, not deterministic predictions or
+medical/fertility assessments. Read D7/D10 alongside D1, dasha, skills,
+circumstances and appropriate professional advice.
