@@ -8,7 +8,7 @@ from divisional_engine import divisional_sign
     (30, 7, 6, "Scorpio"),
     (0, 10, 8, "Aries"),
     (30, 10, 8, "Capricorn"),
-    (60, 10, 8, "Libra"),
+    (60, 10, 8, "Gemini"),
 ])
 def test_parashari_divisional_start_signs(longitude, division, offset, expected):
     assert divisional_sign(longitude, division, offset)["sign"] == expected
