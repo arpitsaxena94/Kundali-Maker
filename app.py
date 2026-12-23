@@ -681,6 +681,20 @@ html_template = """
             renderDivisionalSection("D40 · खवेदांश — वंशगत प्रभाव","khavedamsha_d40","khavedamsha_analysis_d40","focus_houses","note","खवेदांश भाव");
             renderDivisionalSection("D45 · अक्षवेदांश — चरित्र एवं संस्कार","akshavedamsha_d45","akshavedamsha_analysis_d45","focus_houses","note","अक्षवेदांश भाव");
 
+            renderDivisionalSection("D60 · षष्ट्यंश — सूक्ष्म पारंपरिक संकेत","shashtiamsha_d60","shashtiamsha_analysis_d60","focus_houses","note","षष्ट्यंश भाव");
+            const d60Data=chart.shashtiamsha_d60||{};
+            const d60Title=document.createElement("h3");d60Title.className="km-subtitle";d60Title.textContent="D60 ग्रह स्थिति · षष्ट्यंश नाम";
+            const d60Grid=document.createElement("div");d60Grid.className="km-dasha-grid";
+            Object.entries(d60Data.planets||{}).forEach(([name,pos])=>{
+                const card=document.createElement("div");card.className="km-dasha";
+                const heading=document.createElement("strong");heading.textContent=name+" · "+pos.sign+" · भाव "+pos.house;
+                const detail=document.createElement("small");detail.textContent="अंश "+pos.shashtiamsha_name+" (#"+pos.shashtiamsha_number+") · "+pos.nature;
+                const span=document.createElement("small");span.textContent="जन्म राशि में भाग "+pos.division_part+" · सीमा "+pos.segment_start_degree+"°–"+pos.segment_end_degree+"°";
+                card.append(heading,detail,span);d60Grid.append(card);
+            });
+            const d60Warning=document.createElement("p");d60Warning.className="km-method";d60Warning.textContent=(d60Data.birth_time_sensitivity||"D60 अत्यधिक जन्म-समय संवेदनशील है.")+" · अंशों की शुभ/अशुभ प्रकृति पारंपरिक वर्गीकरण है, निश्चित परिणाम नहीं।";
+            d60Grid.append(d60Warning);root.append(d60Title,d60Grid);
+
             const transitTitle=document.createElement("h3");transitTitle.className="km-subtitle";transitTitle.textContent="वर्तमान गोचर — लाहिड़ी / निरयन";
             const transitGrid=document.createElement("div");transitGrid.className="km-dasha-grid";
             const transit=chart.transit_snapshot||{};
