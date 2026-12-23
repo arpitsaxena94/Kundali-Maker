@@ -363,9 +363,12 @@ def test_auth_login_logout_and_session_rotation():
 
 
 def test_auth_mutations_require_valid_csrf_token():
+    import uuid
+
     client = web_app.app.test_client()
+    email = f"csrf-check-{uuid.uuid4().hex}@example.com"
     response = client.post("/api/auth/register", json={
-        "email": "csrf-check@example.com", "password": "StrongPass123!"
+        "email": email, "password": "StrongPass123!"
     })
     assert response.status_code == 400
 
@@ -382,10 +385,13 @@ def test_auth_mutations_require_valid_csrf_token():
 
 
 def test_session_cookie_security_attributes():
+    import uuid
+
     client = web_app.app.test_client()
+    email = f"cookie-check-{uuid.uuid4().hex}@example.com"
     csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
     response = client.post("/api/auth/register", json={
-        "email": "cookie-check@example.com", "password": "StrongPass123!"
+        "email": email, "password": "StrongPass123!"
     }, headers={"X-CSRF-Token": csrf})
     assert response.status_code == 201
     cookie_headers = response.headers.getlist("Set-Cookie")
