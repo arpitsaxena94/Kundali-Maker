@@ -14,3 +14,11 @@ def test_d9_marriage_analysis_returns_d1_d9_seventh_house_and_significators():
     assert result["d9_seventh_house"]["lord"] == "Venus"
     assert "Venus" in result["significators"]
     assert result["interpretation_note"]
+
+    assert len(result["d1_relationship_houses"]) == 4
+    assert len(result["d9_relationship_houses"]) == 4
+    assert {row["house"] for row in result["d1_relationship_houses"]} == {2, 7, 8, 12}
+    assert {row["house"] for row in result["d9_relationship_houses"]} == {2, 7, 8, 12}
+    assert result["significators"]["Venus"]["vargottama"] is True
+    assert result["significators"]["Jupiter"]["d9"]["dignity"]
+    assert {row["planet"] for row in result["cross_chart_planets"]} >= {"Venus", "Jupiter"}
