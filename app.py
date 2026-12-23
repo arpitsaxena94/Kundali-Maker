@@ -1,14 +1,37 @@
 # app.py
-from flask import Flask, request, jsonify, render_template_string
+from flask import Flask, request, jsonify, render_template_string, session
 import requests
 import base64
 import json
 import os
+import re
+import secrets
+from datetime import datetime, timezone
+from werkzeug.security import generate_password_hash, check_password_hash
+from account_store import db, User, SavedKundli
 from astrology_engine import ChartInputError, calculate_chart
 HUGGING_FACE_TOKEN = os.environ.get("HUGGING_FACE_TOKEN")
 
 # ==== SETUP ====
 app = Flask(__name__)
+database_url = os.environ.get("DATABASE_URL", "sqlite:///kundlimaker.db")
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql+psycopg://", 1)
+elif database_url.startswith("postgresql://"):
+    database_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+app.config.update(
+    SECRET_KEY=os.environ.get("SECRET_KEY", "local-development-only-change-me"),
+    SQLALCHEMY_DATABASE_URI=database_url,
+    SQLALCHEMY_TRACK_MODIFICATIONS=False,
+    SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True},
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
+    PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 14,
+)
+db.init_app(app)
+with app.app_context():
+    db.create_all()
 
 # Hugging Face API Configuration
 API_URL = "https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-xl-base-1.0"
@@ -120,6 +143,23 @@ html_template = """
 <body>
     <div class="container">
         <h1>Horoscope & Image Generator</h1>
+        <section id="accountPanel" style="margin:28px 0;padding:22px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc">
+          <h2>My Kundli Account</h2>
+          <p id="accountState">Sign in or create an account to save your Kundlis.</p>
+          <div id="accountControls" style="display:grid;gap:10px;max-width:460px">
+            <label>Name (for new account) <input id="accountName" type="text" maxlength="100" autocomplete="name"></label>
+            <label>Email <input id="accountEmail" type="email" maxlength="254" autocomplete="email" required></label>
+            <label>Password (minimum 10 characters) <input id="accountPassword" type="password" minlength="10" maxlength="128" autocomplete="current-password" required></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="registerAccount" type="button">Create Account</button>
+              <button id="loginAccount" type="button">Login</button>
+              <button id="logoutAccount" type="button" style="display:none">Logout</button>
+            </div>
+          </div>
+          <p id="accountStatus" role="status" aria-live="polite"></p>
+          <h3>My Saved Kundlis</h3><div id="savedKundlis">Login to see your saved charts.</div>
+        </section>
+
         <hr>
 
 
@@ -307,10 +347,132 @@ html_template = """
                         pdfButton.disabled = false;
                     }
                 });
-                kundliOutput.append(heading, details, pdfButton);
+                const saveButton = document.createElement("button");
+                saveButton.type = "button";
+                saveButton.textContent = "Save to My Kundlis";
+                saveButton.addEventListener("click", async () => {
+                    saveButton.disabled = true;
+                    try {
+                        await accountReady;
+                        const saved = await apiPost("/api/kundlis", {
+                            title: payload.name || payload.birth_place || "My Kundli",
+                            birth_datetime: payload.birth_datetime,
+                            birth_place: payload.birth_place,
+                            latitude: payload.latitude,
+                            longitude: payload.longitude,
+                            chart: chart
+                        });
+                        kundliStatus.textContent = "Kundli saved to your account.";
+                        await loadSavedKundlis();
+                    } catch (error) {
+                        kundliStatus.textContent = error.message || "Could not save Kundli. Please login first.";
+                    } finally { saveButton.disabled = false; }
+                });
+                kundliOutput.append(heading, details, pdfButton, saveButton);
             } catch (error) {
                 kundliStatus.textContent = error.message || "Kundli calculation failed.";
             }
+        });
+
+        let csrfToken = "";
+        let signedInUser = null;
+        async function refreshCsrf() {
+            const response = await fetch("/api/auth/csrf");
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.error || "Could not start secure session.");
+            csrfToken = payload.csrf_token;
+        }
+        async function apiPost(path, body) {
+            if (!csrfToken) await refreshCsrf();
+            const response = await fetch(path, {
+                method: "POST",
+                headers: {"Content-Type": "application/json", "X-CSRF-Token": csrfToken},
+                body: JSON.stringify(body || {})
+            });
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.error || "Request failed.");
+            if (payload.csrf_token) csrfToken = payload.csrf_token;
+            return payload;
+        }
+        async function loadSavedKundlis() {
+            const target = document.getElementById("savedKundlis");
+            if (!signedInUser) { target.textContent = "Login to see your saved charts."; return; }
+            const response = await fetch("/api/kundlis");
+            const payload = await response.json();
+            if (!response.ok) { target.textContent = payload.error || "Could not load saved charts."; return; }
+            target.replaceChildren();
+            if (!payload.kundlis.length) { target.textContent = "No saved Kundlis yet."; return; }
+            payload.kundlis.forEach((item) => {
+                const row = document.createElement("div");
+                row.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #ddd";
+                const open = document.createElement("button");
+                open.type = "button";
+                open.textContent = item.title + " · " + item.birth_place;
+                open.addEventListener("click", async () => {
+                    const detailResponse = await fetch("/api/kundlis/" + item.id);
+                    const detail = await detailResponse.json();
+                    if (!detailResponse.ok) { document.getElementById("accountStatus").textContent = detail.error; return; }
+                    const heading = document.createElement("h3");
+                    heading.textContent = detail.title + " · Saved Kundli";
+                    const pre = document.createElement("pre");
+                    pre.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere";
+                    pre.textContent = JSON.stringify(detail.chart, null, 2);
+                    const targetOutput = document.getElementById("kundliOutput");
+                    targetOutput.replaceChildren(heading, pre);
+                    document.getElementById("kundliStatus").textContent = "Opened saved Kundli.";
+                });
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.textContent = "Delete";
+                remove.addEventListener("click", async () => {
+                    if (!confirm("Delete this saved Kundli?")) return;
+                    try {
+                        await apiPost("/api/kundlis/" + item.id + "/delete", {});
+                        await loadSavedKundlis();
+                    } catch (error) { document.getElementById("accountStatus").textContent = error.message; }
+                });
+                row.append(open, remove);
+                target.append(row);
+            });
+        }
+        async function refreshAccount() {
+            await refreshCsrf();
+            const response = await fetch("/api/auth/me");
+            const payload = await response.json();
+            signedInUser = payload.user || null;
+            const state = document.getElementById("accountState");
+            state.textContent = signedInUser ? "Signed in as " + signedInUser.email : "Sign in or create an account to save your Kundlis.";
+            document.getElementById("logoutAccount").style.display = signedInUser ? "inline-block" : "none";
+            document.getElementById("registerAccount").style.display = signedInUser ? "none" : "inline-block";
+            document.getElementById("loginAccount").style.display = signedInUser ? "none" : "inline-block";
+            document.getElementById("accountName").style.display = signedInUser ? "none" : "block";
+            document.getElementById("accountEmail").style.display = signedInUser ? "none" : "block";
+            document.getElementById("accountPassword").style.display = signedInUser ? "none" : "block";
+            await loadSavedKundlis();
+        }
+        async function runAccountAction(action) {
+            const status = document.getElementById("accountStatus");
+            status.textContent = "Please wait...";
+            try {
+                const payload = {
+                    display_name: document.getElementById("accountName").value.trim(),
+                    email: document.getElementById("accountEmail").value.trim(),
+                    password: document.getElementById("accountPassword").value
+                };
+                const result = await apiPost("/api/auth/" + action, payload);
+                document.getElementById("accountPassword").value = "";
+                status.textContent = action === "login" ? "Login successful." : "Account created successfully.";
+                await refreshAccount();
+            } catch (error) { status.textContent = error.message || "Account request failed."; }
+        }
+        document.getElementById("registerAccount").addEventListener("click", () => runAccountAction("register"));
+        document.getElementById("loginAccount").addEventListener("click", () => runAccountAction("login"));
+        document.getElementById("logoutAccount").addEventListener("click", async () => {
+            try { await apiPost("/api/auth/logout", {}); signedInUser = null; await refreshAccount(); }
+            catch (error) { document.getElementById("accountStatus").textContent = error.message; }
+        });
+        const accountReady = refreshAccount().catch((error) => {
+            document.getElementById("accountStatus").textContent = error.message || "Account service unavailable.";
         });
 
         async function getHoroscopeAndImage() {
@@ -617,6 +779,185 @@ def create_d1_chart():
     except Exception:
         app.logger.exception("D1 chart calculation failed")
         return jsonify({"error": "Chart calculation failed. Check server logs."}), 500
+
+
+def _csrf_valid():
+    supplied = request.headers.get("X-CSRF-Token", "")
+    expected = session.get("csrf_token", "")
+    return bool(supplied and expected and secrets.compare_digest(supplied, expected))
+
+
+def _require_csrf():
+    if not _csrf_valid():
+        return jsonify({"error": "Your session security token expired. Refresh the page and try again."}), 400
+    return None
+
+
+def _current_user():
+    user_id = session.get("user_id")
+    if not user_id:
+        return None
+    try:
+        return db.session.get(User, int(user_id))
+    except (TypeError, ValueError):
+        return None
+
+
+@app.route("/api/auth/csrf")
+def auth_csrf():
+    if not session.get("csrf_token"):
+        session["csrf_token"] = secrets.token_urlsafe(32)
+    return jsonify({"csrf_token": session["csrf_token"]})
+
+
+@app.route("/api/auth/me")
+def auth_me():
+    user = _current_user()
+    if not user:
+        return jsonify({"user": None})
+    return jsonify({"user": {"id": user.id, "email": user.email,
+                             "display_name": user.display_name}})
+
+
+@app.route("/api/auth/register", methods=["POST"])
+def auth_register():
+    csrf_error = _require_csrf()
+    if csrf_error:
+        return csrf_error
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip().lower()
+    password = str(data.get("password", ""))
+    display_name = str(data.get("display_name", "")).strip()[:100]
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
+        return jsonify({"error": "Enter a valid email address."}), 400
+    if len(password) < 10 or len(password) > 128:
+        return jsonify({"error": "Password must be between 10 and 128 characters."}), 400
+    if User.query.filter_by(email=email).first():
+        return jsonify({"error": "An account with this email already exists. Please login."}), 409
+    user = User(email=email, display_name=display_name,
+                password_hash=generate_password_hash(password))
+    try:
+        db.session.add(user)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Account registration failed")
+        return jsonify({"error": "Could not create account. Please try again."}), 500
+    session.clear()
+    session["user_id"] = user.id
+    session["csrf_token"] = secrets.token_urlsafe(32)
+    session.permanent = True
+    return jsonify({"user": {"id": user.id, "email": user.email,
+                             "display_name": user.display_name},
+                    "csrf_token": session["csrf_token"]}), 201
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def auth_login():
+    csrf_error = _require_csrf()
+    if csrf_error:
+        return csrf_error
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip().lower()
+    password = str(data.get("password", ""))
+    user = User.query.filter_by(email=email).first()
+    if not user or not check_password_hash(user.password_hash, password):
+        return jsonify({"error": "Email or password is incorrect."}), 401
+    session.clear()
+    session["user_id"] = user.id
+    session["csrf_token"] = secrets.token_urlsafe(32)
+    session.permanent = True
+    return jsonify({"user": {"id": user.id, "email": user.email,
+                             "display_name": user.display_name},
+                    "csrf_token": session["csrf_token"]})
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def auth_logout():
+    csrf_error = _require_csrf()
+    if csrf_error:
+        return csrf_error
+    session.clear()
+    return jsonify({"ok": True})
+
+
+@app.route("/api/kundlis", methods=["GET", "POST"])
+def saved_kundlis():
+    user = _current_user()
+    if not user:
+        return jsonify({"error": "Please login to access your saved Kundlis."}), 401
+    if request.method == "GET":
+        rows = (SavedKundli.query.filter_by(user_id=user.id)
+                .order_by(SavedKundli.created_at.desc()).limit(100).all())
+        return jsonify({"kundlis": [{
+            "id": row.id, "title": row.title, "birth_place": row.birth_place,
+            "birth_datetime": row.birth_datetime,
+            "created_at": row.created_at.isoformat()
+        } for row in rows]})
+    csrf_error = _require_csrf()
+    if csrf_error:
+        return csrf_error
+    data = request.get_json(silent=True) or {}
+    chart = data.get("chart")
+    if not isinstance(chart, dict):
+        return jsonify({"error": "A calculated chart is required to save a Kundli."}), 400
+    if len(json.dumps(chart, separators=(",", ":"))) > 1_000_000:
+        return jsonify({"error": "Chart data is too large to save."}), 413
+    try:
+        latitude, longitude = float(data.get("latitude")), float(data.get("longitude"))
+        if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            raise ValueError()
+    except (TypeError, ValueError):
+        return jsonify({"error": "Valid birth coordinates are required."}), 400
+    birth_datetime = str(data.get("birth_datetime", "")).strip()
+    if not birth_datetime or len(birth_datetime) > 64:
+        return jsonify({"error": "Birth date and time are required."}), 400
+    title = str(data.get("title") or "My Kundli").strip()[:140] or "My Kundli"
+    birth_place = str(data.get("birth_place") or "").strip()[:180]
+    record = SavedKundli(
+        user_id=user.id, title=title, birth_datetime=birth_datetime,
+        birth_place=birth_place, latitude=latitude, longitude=longitude,
+        chart_json=chart
+    )
+    try:
+        db.session.add(record)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Saving Kundli failed for user_id=%s", user.id)
+        return jsonify({"error": "Could not save Kundli. Please try again."}), 500
+    return jsonify({"id": record.id, "title": record.title}), 201
+
+
+@app.route("/api/kundlis/<int:kundli_id>")
+def get_saved_kundli(kundli_id):
+    user = _current_user()
+    if not user:
+        return jsonify({"error": "Please login to access saved Kundlis."}), 401
+    record = SavedKundli.query.filter_by(id=kundli_id, user_id=user.id).first()
+    if not record:
+        return jsonify({"error": "Kundli not found."}), 404
+    return jsonify({
+        "id": record.id, "title": record.title, "birth_datetime": record.birth_datetime,
+        "birth_place": record.birth_place, "latitude": record.latitude,
+        "longitude": record.longitude, "chart": record.chart_json
+    })
+
+
+@app.route("/api/kundlis/<int:kundli_id>/delete", methods=["POST"])
+def delete_saved_kundli(kundli_id):
+    user = _current_user()
+    if not user:
+        return jsonify({"error": "Please login to manage saved Kundlis."}), 401
+    csrf_error = _require_csrf()
+    if csrf_error:
+        return csrf_error
+    record = SavedKundli.query.filter_by(id=kundli_id, user_id=user.id).first()
+    if not record:
+        return jsonify({"error": "Kundli not found."}), 404
+    db.session.delete(record)
+    db.session.commit()
+    return jsonify({"ok": True})
 
 
 # ==== RUN ====
