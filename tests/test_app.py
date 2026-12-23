@@ -121,6 +121,8 @@ def test_homepage_renders():
     assert b"/api/kundli/report.pdf" in response.data
     assert b"My Kundli Account" in response.data
     assert b"Save to My Kundlis" in response.data
+    assert "अष्टकवर्ग — भिन्नाष्टकवर्ग और सर्वाष्टकवर्ग".encode("utf-8") in response.data
+    assert "सर्वाष्टकवर्ग".encode("utf-8") in response.data
 
 
 def test_d1_rejects_non_json_payload():
