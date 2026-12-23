@@ -122,6 +122,7 @@ def test_homepage_renders():
     assert b"My Kundli Account" in response.data
     assert b"Save to My Kundlis" in response.data
     assert "अष्टकवर्ग — भिन्नाष्टकवर्ग और सर्वाष्टकवर्ग".encode("utf-8") in response.data
+    assert "अष्टकवर्ग पिण्ड साधना — राशि, ग्रह और शोध्य पिण्ड".encode("utf-8") in response.data
     assert "सर्वाष्टकवर्ग".encode("utf-8") in response.data
     assert "त्रिकोण SAV".encode("utf-8") in response.data
     assert "एकाधिपत्य SAV".encode("utf-8") in response.data
@@ -277,6 +278,20 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
             },
             "interpretation_note": "Traditional bindu indicators.",
         },
+        "ashtakavarga_pinda_d1": {
+            "default_variant": "prose_reading",
+            "note": "Pinda variant note.",
+            "variants": {
+                "prose_reading": {"by_planet": {
+                    planet: {"rashi_pinda": 20, "graha_pinda": 10, "shodhya_pinda": 30}
+                    for planet in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")
+                }},
+                "parenthetical_table_reading": {"by_planet": {
+                    planet: {"rashi_pinda": 18, "graha_pinda": 12, "shodhya_pinda": 30}
+                    for planet in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")
+                }},
+            },
+        },
         "ashtakavarga_shodhana_d1": {
             "note": "Shodhana note.",
             "trikona_shodhana": {"sarvashtakavarga": {
@@ -298,6 +313,7 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     assert response.data.startswith(b"%PDF")
+    assert b"Ashtakavarga Pinda Sadhana" in response.data
 
 
 
