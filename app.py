@@ -320,18 +320,18 @@ def search_birth_places():
 def birth_timezone():
     try:
         from timezonefinder import TimezoneFinder
-        from datetime import date as date_type, datetime, timezone
+        from datetime import date as date_type, datetime, time as time_type
         from zoneinfo import ZoneInfo
         lat = float(request.args.get("lat", ""))
         lon = float(request.args.get("lon", ""))
-        birth_date = date_type.fromisoformat(request.args.get("date", ""))
+        birth_date = date_type.fromisoformat(request.args.get("date", ""))\n        birth_time = time_type.fromisoformat(request.args.get("time", "12:00"))
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             raise ValueError("Coordinates out of range")
         zone_name = TimezoneFinder().timezone_at(lat=lat, lng=lon)
         if not zone_name:
             return jsonify({"error": "Could not determine timezone for this location."}), 422
-        local_midnight = datetime.combine(birth_date, datetime.min.time(), tzinfo=ZoneInfo(zone_name))
-        offset = local_midnight.utcoffset()
+        local_birth = datetime.combine(birth_date, birth_time, tzinfo=ZoneInfo(zone_name))
+        offset = local_birth.utcoffset()
         minutes = int(offset.total_seconds() // 60)
         sign = "+" if minutes >= 0 else "-"
         hours, mins = divmod(abs(minutes), 60)
