@@ -968,7 +968,32 @@ def download_kundli_report():
         ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTSIZE", (0,0), (-1,-1), 8),
         ("PADDING", (0,0), (-1,-1), 5),
     ]))
-    story.extend([dasha_table, Spacer(1, 10),
+    story.extend([dasha_table, Spacer(1, 10), Paragraph("Ashtakavarga (D1)", styles["Heading2"])])
+    ashta = chart["ashtakavarga_d1"]
+    story.append(Paragraph(
+        f"<b>Sarvashtakavarga total:</b> {ashta['sarvashtakavarga']['total_bindus']} bindus",
+        styles["BodyText"]))
+    ashta_rows = [["House", "Sign", "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "SAV"]]
+    for house_index in range(12):
+        sav_row = ashta["sarvashtakavarga"]["by_house"][house_index]
+        row = [str(sav_row["house"]), sav_row["sign"]]
+        for planet in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"):
+            row.append(str(ashta["bhinna_ashtakavarga"][planet]["by_house"][house_index]["bindus"]))
+        row.append(str(sav_row["bindus"]))
+        ashta_rows.append(row)
+    ashta_table = Table(ashta_rows, repeatRows=1,
+                        colWidths=[12*mm, 27*mm, 15*mm, 15*mm, 15*mm, 17*mm, 17*mm, 15*mm, 15*mm, 13*mm])
+    ashta_table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+        ("FONTSIZE", (0,0), (-1,-1), 6.5),
+        ("PADDING", (0,0), (-1,-1), 3),
+        ("ALIGN", (2,1), (-1,-1), "CENTER"),
+    ]))
+    story.extend([ashta_table, Spacer(1, 10),
+                  Paragraph(escape(ashta["interpretation_note"]), styles["Italic"]),
+                  Spacer(1, 8),
                   Paragraph("Note: This report presents traditional Vedic astrology calculations. Interpretations are indicative, not guaranteed predictions.", styles["Italic"])])
     doc.build(story)
     buffer.seek(0)
