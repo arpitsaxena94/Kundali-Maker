@@ -155,10 +155,11 @@ def test_d60_odd_sign_names_run_forward_and_even_sign_names_reverse():
 
 def test_d60_chart_includes_ascendant_all_planets_and_time_sensitivity():
     asc = {"longitude": 10}
-    planets = {"Sun": {"longitude": 15}, "Moon": {"longitude": 42, "retrograde": False}}
+    planets = {name: {"longitude": (index * 37.0) % 360, "retrograde": False}
+               for index, name in enumerate(("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"))}
     chart = build_d60_chart(asc, planets)
     analysis = analyze_d60(chart)
     assert chart["division"] == "D60"
-    assert set(chart["planets"]) == {"Sun", "Moon"}
+    assert len(chart["planets"]) == 9
     assert len(analysis["focus_houses"]) == 12
     assert "birth-time-sensitive" in chart["birth_time_sensitivity"]
