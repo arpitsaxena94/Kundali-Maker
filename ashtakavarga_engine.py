@@ -107,3 +107,89 @@ def calculate_ashtakavarga(planet_signs: dict[str, int], ascendant_sign: int) ->
         "sarvashtakavarga": sav,
         "interpretation_note": "Bindu counts are traditional comparative indicators, not guaranteed outcomes. This is the unmodified Rashi Ashtakavarga; Trikona/Ekadhipatya Shodhana and Pinda calculations are not applied.",
     }
+
+
+TRIKONA_GROUPS = ((0,4,8),(1,5,9),(2,6,10),(3,7,11))
+OWNED_SIGN_PAIRS = ((0,7),(1,6),(2,5),(8,11),(9,10))
+
+
+def _trikona_shodhana(values: list[int]) -> list[int]:
+    """Apply BPHS trinal reduction; a zero in a trine leaves it unchanged."""
+    result = list(values)
+    for group in TRIKONA_GROUPS:
+        tri = [values[i] for i in group]
+        if 0 in tri:
+            continue
+        minimum = min(tri)
+        for sign_index in group:
+            result[sign_index] -= minimum
+    return result
+
+
+def _ekadhipatya_shodhana(values: list[int], occupied: set[int]) -> list[int]:
+    """Apply BPHS paired-sign reduction after Trikona Shodhana."""
+    result = list(values)
+    for first, second in OWNED_SIGN_PAIRS:
+        a, b = values[first], values[second]
+        # BPHS: when only one sign has a bindu and the other has none,
+        # no Ekadhipatya reduction is performed.
+        if (a == 0) != (b == 0):
+            continue
+        first_occupied = first in occupied
+        second_occupied = second in occupied
+        if first_occupied and second_occupied:
+            continue
+        if not first_occupied and not second_occupied:
+            smaller = min(a, b)
+            result[first] = smaller
+            result[second] = smaller
+        elif first_occupied:
+            result[second] = max(0, b - a)
+        else:
+            result[first] = max(0, a - b)
+    return result
+
+
+def calculate_shodhana(ashtakavarga: dict, planet_signs: dict[str, int]) -> dict:
+    """Return Trikona and Ekadhipatya reduced BAVs and aggregate SAV tables."""
+    occupied = {int(sign) % 12 for sign in planet_signs.values()}
+    trikona = {}
+    ekadhipatya = {}
+    for planet in PLANETS:
+        raw = [row["bindus"] for row in ashtakavarga["bhinna_ashtakavarga"][planet]["by_sign"]]
+        tri = _trikona_shodhana(raw)
+        eka = _ekadhipatya_shodhana(tri, occupied)
+        trikona[planet] = tri
+        ekadhipatya[planet] = eka
+
+    def aggregate(tables: dict[str, list[int]]) -> list[int]:
+        return [sum(tables[p][s] for p in PLANETS) for s in range(12)]
+
+    tri_sav = aggregate(trikona)
+    eka_sav = aggregate(ekadhipatya)
+
+    def shape(values: list[int], ascendant_sign: int) -> dict:
+        return {
+            "by_sign": [{"sign": SIGNS[s], "sign_index": s, "bindus": values[s]} for s in range(12)],
+            "by_house": [{"house": h+1, "sign": SIGNS[(ascendant_sign+h)%12],
+                          "bindus": values[(ascendant_sign+h)%12]} for h in range(12)],
+            "total_bindus": sum(values),
+        }
+
+    asc_sign = int(ashtakavarga["sarvashtakavarga"]["by_house"][0]["sign_index"])
+    def planet_tables(tables: dict[str, list[int]]) -> dict:
+        return {p: shape(tables[p], asc_sign) for p in PLANETS}
+
+    return {
+        "method": "BPHS Ch. 67–68: Trikona Shodhana followed by Ekadhipatya Shodhana",
+        "occupied_signs": sorted(occupied),
+        "trikona_shodhana": {
+            "bhinna_ashtakavarga": planet_tables(trikona),
+            "sarvashtakavarga": shape(tri_sav, asc_sign),
+        },
+        "ekadhipatya_shodhana": {
+            "bhinna_ashtakavarga": planet_tables(ekadhipatya),
+            "sarvashtakavarga": shape(eka_sav, asc_sign),
+        },
+        "note": "Shodhana changes bindu totals; the original unmodified BAV/SAV remains separately available. Pinda calculations are not included.",
+    }
