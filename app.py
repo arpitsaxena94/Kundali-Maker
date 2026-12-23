@@ -195,6 +195,12 @@ html_template = """
 
 
 # ==== ROUTES ====
+@app.route("/healthz")
+def healthz():
+    """Lightweight readiness endpoint for Render and monitoring."""
+    return jsonify({"status": "ok"}), 200
+
+
 @app.route("/")
 def home():
     return render_template_string(html_template)
