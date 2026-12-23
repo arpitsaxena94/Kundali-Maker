@@ -262,3 +262,21 @@ strength by whole-sign house distance. Paksha Bala uses the Moon-Sun phase arc
 with separate waxing/waning benefic and malefic weighting. Uchcha Bala and
 Naisargika Bala remain separate components. This is still a partial indicator
 set: it must not be interpreted as a complete classical six-fold Shadbala.
+
+
+## D60 Shashtiamsha
+
+The D60 engine calculates sixty half-degree parts per natal sign, maps each
+part to a D60 sign by counting forward from the occupied natal sign, and
+attaches the traditional Shashtiamsha name and benefic/malefic classification.
+For even natal signs, the names are read in reverse order. The BPHS Chapter 6
+commentary's Capricorn 13°25' example is used as a regression test (third
+sign counted from Capricorn = Pisces). The name Kalinasa (#27) is marked
+contested because the cited translation notes that some authorities treat it
+as malefic while its table marks it benefic.
+
+D60 is highly sensitive to birth-time accuracy because every segment is only
+0°30'. It is shown as a traditional interpretive varga, not as a reliable
+standalone prediction. Confirm the recorded birth time before relying on D60.
+Reference: Brihat Parashara Hora Shastra, Chapter 6, verses 33–41 and
+R. Santhanam commentary, pp. 83–87.
