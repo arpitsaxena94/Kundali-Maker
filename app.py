@@ -146,48 +146,47 @@ html_template = """
     </div>
 
     <script>
-        function getHoroscopeAndImage() {
+        async function getHoroscopeAndImage() {
             const sign = document.getElementById("sign").value;
             const resultDiv = document.getElementById("result");
             const imageResultDiv = document.getElementById("imageResult");
-
-            resultDiv.innerHTML = `<p class="loading">Loading horoscope...</p>`;
-            imageResultDiv.innerHTML = `<p class="loading">Waiting for horoscope...</p>`;
-
-            // Step 1: Fetch horoscope
-            fetch(`/horoscope?sign=${sign}`)
-                .then(response => response.json())
-                .then(data => {
-                    if (data.error) {
-                        resultDiv.innerHTML = `<p style="color:red;">Error: ${data.error}</p>`;
-                        imageResultDiv.innerHTML = "";
-                    } else {
-                        const horoscopeDescription = data.horoscope || "A beautiful and peaceful landscape.";
-                        resultDiv.innerHTML = `
-                            <h3>${data.sign.toUpperCase()}</h3>
-                            <p>${horoscopeDescription}</p>
-                            <p><b>Date:</b> ${data.date || "N/A"}</p>
-                        `;
-
-                        // Step 2: Use horoscope description as prompt for image generation
-                        imageResultDiv.innerHTML = `<p class="loading">Generating image based on your horoscope...</p>`;
-                        return fetch(`/generate-image?prompt=${encodeURIComponent(horoscopeDescription)}`);
-                    }
-                })
-                .then(res => res.json())
-                .then(imageData => {
-                    if (imageData.image_data) {
-                        imageResultDiv.innerHTML = `<img src="data:image/jpeg;base64,${imageData.image_data}" alt="Generated Image">`;
-                    } else if (imageData.error) {
-                         imageResultDiv.innerHTML = `<p style='color:red;'>Error: ${imageData.error}</p>`;
-                    } else {
-                        imageResultDiv.innerHTML = `<p style='color:red;'>An unexpected image generation error occurred.</p>`;
-                    }
-                })
-                .catch(err => {
-                    resultDiv.innerHTML = `<p style='color:red;'>An error occurred: ${err.message}</p>`;
-                    imageResultDiv.innerHTML = "";
-                });
+            resultDiv.textContent = "Loading horoscope...";
+            imageResultDiv.textContent = "Waiting for horoscope...";
+            try {
+                const horoscopeResponse = await fetch(`/horoscope?sign=${encodeURIComponent(sign)}`);
+                const data = await horoscopeResponse.json();
+                if (!horoscopeResponse.ok) throw new Error(data.error || "Could not load horoscope.");
+                resultDiv.replaceChildren();
+                const heading = document.createElement("h3");
+                heading.textContent = String(data.sign || sign).toUpperCase();
+                const description = document.createElement("p");
+                description.textContent = data.horoscope || "A beautiful and peaceful landscape.";
+                const date = document.createElement("p");
+                const dateLabel = document.createElement("strong");
+                dateLabel.textContent = "Date: ";
+                date.append(dateLabel, document.createTextNode(data.date || "N/A"));
+                resultDiv.append(heading, description, date);
+                imageResultDiv.textContent = "Generating image based on your horoscope...";
+                const imageResponse = await fetch(`/generate-image?prompt=${encodeURIComponent(data.horoscope || "A beautiful and peaceful landscape.")}`);
+                const imageData = await imageResponse.json();
+                if (!imageResponse.ok) throw new Error(imageData.error || "Image generation failed.");
+                if (!imageData.image_data) throw new Error("Image service did not return an image.");
+                const image = document.createElement("img");
+                const mime = /^image\/[a-z0-9.+-]+$/i.test(imageData.content_type || "") ? imageData.content_type : "image/jpeg";
+                image.src = `data:${mime};base64,${imageData.image_data}`;
+                image.alt = "Generated horoscope image";
+                imageResultDiv.replaceChildren(image);
+            } catch (error) {
+                const message = document.createElement("p");
+                message.textContent = error.message || "An unexpected error occurred.";
+                message.style.color = "red";
+                if (resultDiv.textContent === "Loading horoscope...") {
+                    resultDiv.replaceChildren(message);
+                    imageResultDiv.replaceChildren();
+                } else {
+                    imageResultDiv.replaceChildren(message);
+                }
+            }
         }
     </script>
 </body>
@@ -203,59 +202,73 @@ def home():
 
 @app.route("/horoscope")
 def horoscope():
-    sign = request.args.get('sign', '').lower()
-    if not sign:
-        return jsonify({"error": "No sign provided"}), 400
-
-    api_url = f"https://ohmanda.com/api/horoscope/{sign}"
+    sign = request.args.get("sign", "").strip().lower()
+    allowed_signs = {"aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces"}
+    if sign not in allowed_signs:
+        return jsonify({"error": "Please provide a valid zodiac sign."}), 400
     try:
-        response = requests.get(api_url, timeout=5)
+        response = requests.get(f"https://ohmanda.com/api/horoscope/{sign}", timeout=(3.05, 10))
         response.raise_for_status()
-        return jsonify(response.json())
-    except requests.exceptions.RequestException as e:
-        return jsonify({"error": f"Failed to fetch horoscope from external API: {e}"}), 500
+        try:
+            payload = response.json()
+        except ValueError:
+            app.logger.warning("Horoscope provider returned non-JSON content for sign=%s", sign)
+            return jsonify({"error": "Horoscope service returned an invalid response. Please try again later."}), 502
+        if not isinstance(payload, dict) or not isinstance(payload.get("horoscope"), str):
+            app.logger.warning("Horoscope provider returned an unexpected payload for sign=%s", sign)
+            return jsonify({"error": "Horoscope service returned an unexpected response. Please try again later."}), 502
+        return jsonify(payload), 200
+    except requests.exceptions.Timeout:
+        app.logger.warning("Horoscope provider timed out for sign=%s", sign)
+        return jsonify({"error": "Horoscope service timed out. Please try again shortly."}), 504
+    except requests.exceptions.HTTPError as exc:
+        status = exc.response.status_code if exc.response is not None else 502
+        app.logger.warning("Horoscope provider HTTP error for sign=%s status=%s", sign, status)
+        return jsonify({"error": "Horoscope service is temporarily unavailable. Please try again later."}), 502
+    except requests.exceptions.RequestException:
+        app.logger.exception("Horoscope provider request failed for sign=%s", sign)
+        return jsonify({"error": "Could not reach horoscope service. Please try again later."}), 502
 
 
 @app.route("/generate-image")
 def generate_image():
-    prompt = request.args.get("prompt", "")
+    prompt = request.args.get("prompt", "").strip()
     if not prompt:
-        return jsonify({"error": "No prompt provided"}), 400
-
-    headers = {"Authorization": f"Bearer {HUGGING_FACE_TOKEN}"}
-    payload = {"inputs": prompt}
-
+        return jsonify({"error": "No prompt provided."}), 400
+    if len(prompt) > 1000:
+        return jsonify({"error": "Prompt is too long (maximum 1000 characters)."}), 400
+    if not HUGGING_FACE_TOKEN:
+        app.logger.error("Image generation requested but HUGGING_FACE_TOKEN is not configured")
+        return jsonify({"error": "Image generation is not configured on this server."}), 503
+    response = None
     try:
-        response = requests.post(API_URL, headers=headers, json=payload, timeout=120)
+        response = requests.post(API_URL, headers={"Authorization": f"Bearer {HUGGING_FACE_TOKEN}"}, json={"inputs": prompt}, timeout=(5, 120))
         response.raise_for_status()
-
-        content_type = response.headers.get('Content-Type', '')
-
-        if 'image' in content_type:
-            image_data = response.content
-            base64_image = base64.b64encode(image_data).decode('utf-8')
-            return jsonify({"image_data": base64_image})
-        elif 'application/json' in content_type:
-            error_response = response.json()
-            error_message = error_response.get('error', 'An unknown JSON error occurred from the API.')
-            return jsonify({"error": error_message}), response.status_code
-        else:
-            return jsonify({"error": f"Unexpected API response format: {content_type}"}), 500
-
-    except requests.exceptions.RequestException as e:
-        error_message = f"API request failed: {e}"
-        if response and response.content:
-            try:
-                api_error = json.loads(response.content.decode('utf-8')).get('error')
-                if api_error:
-                    error_message += f" - API Message: {api_error}"
-            except (json.JSONDecodeError, TypeError):
-                pass
-
-        return jsonify({"error": error_message}), 500
-
-    except Exception as e:
-        return jsonify({"error": f"An unexpected server error occurred: {e}"}), 500
+        content_type = response.headers.get("Content-Type", "").lower()
+        if content_type.startswith("image/"):
+            if not response.content:
+                return jsonify({"error": "Image service returned an empty image."}), 502
+            if len(response.content) > 10 * 1024 * 1024:
+                return jsonify({"error": "Generated image is larger than the 10 MB limit."}), 502
+            return jsonify({"image_data": base64.b64encode(response.content).decode("ascii"), "content_type": content_type.split(";")[0]})
+        if "json" in content_type:
+            app.logger.warning("Image provider returned a JSON error response")
+            return jsonify({"error": "Image generation service could not create the image. Please try again later."}), 502
+        app.logger.warning("Image provider returned unsupported content type: %s", content_type or "missing")
+        return jsonify({"error": "Image service returned an unsupported response."}), 502
+    except requests.exceptions.Timeout:
+        app.logger.warning("Image provider timed out")
+        return jsonify({"error": "Image generation timed out. Please try again."}), 504
+    except requests.exceptions.HTTPError:
+        status = response.status_code if response is not None else 502
+        app.logger.warning("Image provider returned HTTP status %s", status)
+        return jsonify({"error": "Image generation service is temporarily unavailable."}), 502
+    except requests.exceptions.RequestException:
+        app.logger.exception("Image provider request failed")
+        return jsonify({"error": "Could not reach image generation service. Please try again later."}), 502
+    except Exception:
+        app.logger.exception("Unexpected image generation failure")
+        return jsonify({"error": "An unexpected image generation error occurred."}), 500
 
 
 @app.route("/api/kundli/d1", methods=["POST"])
