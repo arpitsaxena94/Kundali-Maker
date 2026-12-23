@@ -480,7 +480,34 @@ html_template = """
             }
             lifeModes.forEach(([mode,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.mode=mode;b.addEventListener("click",()=>renderLife(mode));lifeTabs.append(b);});
             renderLife("wealth");
-            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,method);
+            const ashtaTitle=document.createElement("h3");ashtaTitle.className="km-subtitle";ashtaTitle.textContent="अष्टकवर्ग — भिन्नाष्टकवर्ग और सर्वाष्टकवर्ग";
+            const ashtaTabs=document.createElement("div");ashtaTabs.className="km-tabs";
+            const ashtaGrid=document.createElement("div");ashtaGrid.className="km-dasha-grid";
+            const ashtaData=chart.ashtakavarga_d1||{};
+            const bav=ashtaData.bhinna_ashtakavarga||{};
+            const sav=ashtaData.sarvashtakavarga||{};
+            const ashtaModes=[["SAV","सर्वाष्टकवर्ग"],["Sun","सूर्य"],["Moon","चंद्र"],["Mars","मंगल"],["Mercury","बुध"],["Jupiter","गुरु"],["Venus","शुक्र"],["Saturn","शनि"]];
+            function renderAshta(mode){
+                ashtaGrid.replaceChildren();
+                ashtaTabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+                const table=mode==="SAV"?sav:bav[mode];
+                if(!table)return;
+                const total=document.createElement("p");total.className="km-method";
+                total.textContent=(mode==="SAV"?"कुल सर्वाष्टकवर्ग बिंदु: ":"कुल "+ashtaModes.find(x=>x[0]===mode)[1]+" बिंदु: ")+table.total_bindus;
+                ashtaGrid.append(total);
+                (table.by_house||[]).forEach(row=>{
+                    const item=document.createElement("div");item.className="km-dasha";
+                    const heading=document.createElement("strong");heading.textContent="भाव "+row.house+" · "+row.sign;
+                    const points=document.createElement("div");points.textContent=row.bindus+" बिंदु";
+                    item.append(heading,points);ashtaGrid.append(item);
+                });
+                const note=document.createElement("p");note.className="km-method";
+                note.textContent=ashtaData.interpretation_note||"अष्टकवर्ग पारंपरिक तुलनात्मक संकेत है।";
+                ashtaGrid.append(note);
+            }
+            ashtaModes.forEach(([mode,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.mode=mode;b.addEventListener("click",()=>renderAshta(mode));ashtaTabs.append(b);});
+            renderAshta("SAV");
+            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,ashtaTitle,ashtaTabs,ashtaGrid,method);
             return root;
         }
 
