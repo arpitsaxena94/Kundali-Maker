@@ -3,3 +3,4 @@ gunicorn
 requests
 pyswisseph>=2.10.3.2,<3
 pytest>=8.0,<10
+timezonefinder>=6.5,<8
