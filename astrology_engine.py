@@ -24,6 +24,7 @@ from d9_marriage_engine import analyze_d9_marriage
 from transit_engine import calculate_transit_snapshot
 from dasha_transit_engine import synthesize_dasha_transits
 from pinda_engine import calculate_pinda
+from divisional_engine import build_divisional_chart, analyze_d7, analyze_d10
 
 SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
@@ -269,6 +270,11 @@ def calculate_chart(
         )
         nav_planets[name] = nav_position
 
+    saptamsha_d7 = build_divisional_chart(ascendant, {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}, 7, 6)
+    dashamsha_d10 = build_divisional_chart(ascendant, {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}, 10, 8)
+    d7_analysis = analyze_d7(saptamsha_d7)
+    d10_analysis = analyze_d10(dashamsha_d10)
+
     moon_longitude = longitudes["Moon"]
     dasha = calculate_vimshottari_dasha(moon_longitude, utc_birth)
     strength_details = planet_strength_details(planets)
@@ -332,5 +338,9 @@ def calculate_chart(
             "ascendant": nav_asc,
             "planets": nav_planets,
         },
+        "saptamsha_d7": saptamsha_d7,
+        "saptamsha_analysis_d7": d7_analysis,
+        "dashamsha_d10": dashamsha_d10,
+        "dashamsha_analysis_d10": d10_analysis,
         "vimshottari_dasha": dasha,
     }
