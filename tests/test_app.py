@@ -274,6 +274,17 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
             },
             "interpretation_note": "Traditional bindu indicators.",
         },
+        "ashtakavarga_shodhana_d1": {
+            "note": "Shodhana note.",
+            "trikona_shodhana": {"sarvashtakavarga": {
+                "by_house": [{"house": i+1, "sign": "Aries", "bindus": 12}
+                             for i in range(12)]
+            }},
+            "ekadhipatya_shodhana": {"sarvashtakavarga": {
+                "by_house": [{"house": i+1, "sign": "Aries", "bindus": 8}
+                             for i in range(12)]
+            }},
+        },
     }
     monkeypatch.setattr(web_app, "calculate_chart", lambda **kwargs: chart)
     response = web_app.app.test_client().post("/api/kundli/report.pdf", json={
