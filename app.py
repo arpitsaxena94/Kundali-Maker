@@ -342,6 +342,100 @@ def birth_timezone():
         app.logger.exception("Birth timezone lookup failed")
         return jsonify({"error": "Timezone lookup is temporarily unavailable."}), 503
 
+
+@app.route("/api/kundli/report.pdf", methods=["POST"])
+def download_kundli_report():
+    from io import BytesIO
+    from xml.sax.saxutils import escape
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Send birth details as a JSON object."}), 400
+    try:
+        chart = calculate_chart(
+            birth_datetime=data.get("birth_datetime"),
+            latitude=data.get("latitude"),
+            longitude=data.get("longitude"),
+        )
+    except ChartInputError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        app.logger.exception("Kundli PDF chart calculation failed")
+        return jsonify({"error": "Could not calculate Kundli report."}), 500
+
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm,
+                            topMargin=15*mm, bottomMargin=15*mm)
+    styles = getSampleStyleSheet()
+    styles.add(ParagraphStyle(name="ReportTitle", parent=styles["Title"], alignment=TA_CENTER,
+                               textColor=colors.HexColor("#24518a"), spaceAfter=8))
+    story = [Paragraph("Vedic Kundli Report", styles["ReportTitle"])]
+    person = escape(str(data.get("name") or "Birth Chart")[:100])
+    place = escape(str(data.get("birth_place") or "Not supplied")[:180])
+    story.append(Paragraph(f"<b>Name:</b> {person} &nbsp;&nbsp; <b>Birthplace:</b> {place}", styles["BodyText"]))
+    story.append(Paragraph(f"<b>Birth date/time:</b> {escape(str(data.get('birth_datetime', '')))}", styles["BodyText"]))
+    story.append(Paragraph(f"<b>Coordinates:</b> {chart['birth']['latitude']}, {chart['birth']['longitude']}", styles["BodyText"]))
+    story.append(Paragraph(f"<b>Calculation:</b> Sidereal zodiac · Lahiri ayanamsha · Whole Sign houses", styles["BodyText"]))
+    story.append(Spacer(1, 8))
+    story.append(Paragraph("D1 / Rashi Chart", styles["Heading2"]))
+    asc = chart["ascendant"]
+    story.append(Paragraph(f"<b>Lagna:</b> {asc['sign']} {asc['degree_text']}", styles["BodyText"]))
+    rows = [["Graha", "Rashi", "Degree", "Nakshatra / Pada", "House"]]
+    for name, p in chart["planets"].items():
+        nak = p["nakshatra"]
+        rows.append([name, p["sign"], f"{p['degree']:02d}° {p['minute']:02d}'",
+                     f"{nak['name']} / {nak['pada']}", str(p["house"])])
+    table = Table(rows, repeatRows=1, colWidths=[25*mm, 27*mm, 25*mm, 65*mm, 18*mm])
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("TEXTCOLOR", (0,0), (-1,0), colors.HexColor("#183b67")),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+        ("FONTSIZE", (0,0), (-1,-1), 8),
+        ("PADDING", (0,0), (-1,-1), 5),
+        ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
+    ]))
+    story.extend([table, Spacer(1, 10), Paragraph("D9 / Navamsha", styles["Heading2"])])
+    d9 = chart["navamsha_d9"]
+    story.append(Paragraph(f"<b>Navamsha Lagna:</b> {d9['ascendant']['sign']}", styles["BodyText"]))
+    d9_rows = [["Graha", "Navamsha Rashi", "House"]]
+    d9_rows.extend([[name, p["sign"], str(p["house"])] for name, p in d9["planets"].items()])
+    d9_table = Table(d9_rows, repeatRows=1, colWidths=[45*mm, 70*mm, 25*mm])
+    d9_table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTSIZE", (0,0), (-1,-1), 8),
+        ("PADDING", (0,0), (-1,-1), 5),
+    ]))
+    story.extend([d9_table, Spacer(1, 10), Paragraph("Vimshottari Mahadasha", styles["Heading2"])])
+    dashas = chart["vimshottari_dasha"]
+    story.append(Paragraph(
+        f"<b>Birth Nakshatra:</b> {dashas['birth_nakshatra']} · "
+        f"<b>Starting lord:</b> {dashas['birth_nakshatra_lord']}", styles["BodyText"]))
+    dasha_rows = [["Mahadasha", "Start (UTC)", "End (UTC)"]]
+    dasha_rows.extend([[p["lord"], p["start_date"][:10], p["end_date"][:10]]
+                       for p in dashas["mahadasha_periods"]])
+    dasha_table = Table(dasha_rows, repeatRows=1, colWidths=[40*mm, 55*mm, 55*mm])
+    dasha_table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTSIZE", (0,0), (-1,-1), 8),
+        ("PADDING", (0,0), (-1,-1), 5),
+    ]))
+    story.extend([dasha_table, Spacer(1, 10),
+                  Paragraph("Note: This report presents traditional Vedic astrology calculations. Interpretations are indicative, not guaranteed predictions.", styles["Italic"])])
+    doc.build(story)
+    buffer.seek(0)
+    from flask import send_file
+    return send_file(buffer, mimetype="application/pdf", as_attachment=True,
+                     download_name="kundli-report.pdf")
+
 @app.route("/api/kundli/d1", methods=["POST"])
 def create_d1_chart():
     data = request.get_json(silent=True)
