@@ -11,9 +11,9 @@ JSON request:
 
 ```json
 {
-  "birth_datetime": "1994-06-01T05:30:00+05:30",
-  "latitude": 25.4484,
-  "longitude": 78.5685
+  "birth_datetime": "2001-08-14T05:30:00+05:30",
+  "latitude": 19.0760,
+  "longitude": 72.8777
 }
 ```
 
@@ -21,17 +21,21 @@ The birth datetime must include its UTC offset. The server converts it to UTC
 before calculating the chart. Coordinates are decimal degrees.
 
 Current calculation conventions:
-- Sidereal zodiac
-- Lahiri ayanamsha
-- Swiss Ephemeris
-- Mean lunar node (Rahu); Ketu is calculated opposite Rahu
+- Sidereal zodiac with Lahiri ayanamsha
+- Swiss Ephemeris planetary positions
+- Mean lunar node (Rahu); Ketu is calculated exactly opposite Rahu
 - Whole-sign houses
-- D1/Rashi chart only
+- 27 equal nakshatras and four padas per nakshatra
+- Nakshatra lords follow the traditional nine-lord Vimshottari sequence
 
-The response includes the Ascendant and positions for Sun, Moon, Mars, Mercury,
-Jupiter, Venus, Saturn, Rahu and Ketu. It is a first calculation-engine milestone,
-not yet a complete kundli report. Nakshatra, divisional charts, dashas, yogas,
-doshas, transits, place-name lookup and a user interface are not implemented yet.
+The Ascendant and all nine grahas (Sun, Moon, Mars, Mercury, Jupiter, Venus,
+Saturn, Rahu and Ketu) include sign degree, nakshatra name/number, pada,
+nakshatra lord and the lord's Vimshottari mahadasha duration. Planet records
+also include retrograde status and whole-sign house.
+
+This is an expanded D1 calculation-engine milestone. D9/Navamsha, calculated
+Vimshottari balance and date ranges, yogas, doshas, transits, place-name lookup
+and a user interface are still pending.
 
 ## Local development
 
