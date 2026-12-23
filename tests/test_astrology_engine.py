@@ -188,6 +188,10 @@ def test_complete_chart_returns_d1_d9_and_vimshottari_sections():
     assert len(chart["trimsamsha_analysis_d30"]["focus_houses"]) == 4
     assert len(chart["khavedamsha_analysis_d40"]["focus_houses"]) == 4
     assert len(chart["akshavedamsha_analysis_d45"]["focus_houses"]) == 4
+    assert chart["shashtiamsha_d60"]["division"] == "D60"
+    assert len(chart["shashtiamsha_d60"]["planets"]) == 9
+    assert len(chart["shashtiamsha_analysis_d60"]["focus_houses"]) == 12
+    assert "birth-time-sensitive" in chart["shashtiamsha_d60"]["birth_time_sensitivity"]
     pinda = chart["ashtakavarga_pinda_d1"]
     assert pinda["default_variant"] == "prose_reading"
     assert set(pinda["variants"]["prose_reading"]["by_planet"]) == {
