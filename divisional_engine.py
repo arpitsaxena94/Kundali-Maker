@@ -198,3 +198,92 @@ def analyze_d24(chart: dict) -> dict:
             ((2,"वाणी/ज्ञान-संसाधन"),(4,"औपचारिक शिक्षा"),(5,"बुद्धि/अध्ययन"),(9,"उच्च शिक्षा/गुरु"))]
     return {"focus_houses": rows, "note":
             "D24 पारंपरिक शिक्षा और विद्या के संकेतों के लिए है; वास्तविक शैक्षणिक परिणाम प्रयास, अवसर और संस्थागत परिस्थितियों पर निर्भर हैं।"}
+
+
+def divisional_sign_d30(longitude: float) -> dict:
+    """Parashari Trimsamsha: five unequal parts with fixed destination signs."""
+    value = float(longitude) % 360.0
+    rashi = int(value // 30.0)
+    degree = value % 30.0
+    odd_parts = ((5.0, 0), (5.0, 10), (8.0, 8), (7.0, 2), (5.0, 6))
+    even_parts = ((5.0, 1), (7.0, 5), (8.0, 11), (5.0, 9), (5.0, 7))
+    parts = odd_parts if rashi % 2 == 0 else even_parts
+    cursor = 0.0
+    for number, (width, sign_index) in enumerate(parts, start=1):
+        if degree < cursor + width or number == 5:
+            within = (degree - cursor) * (30.0 / width)
+            return {"sign": SIGNS[sign_index], "sign_index": sign_index,
+                    "sign_lord": LORDS[sign_index], "division_part": number,
+                    "degree": round(within, 6), "part_width_degrees": width}
+        cursor += width
+    raise AssertionError("D30 segment lookup failed")
+
+
+def build_d30_chart(ascendant: dict, planets: dict) -> dict:
+    asc = divisional_sign_d30(ascendant["longitude"])
+    grahas = {}
+    for name, position in planets.items():
+        item = divisional_sign_d30(position["longitude"])
+        item["house"] = ((item["sign_index"] - asc["sign_index"]) % 12) + 1
+        item["retrograde"] = bool(position.get("retrograde", False))
+        grahas[name] = item
+    return {"division": "D30", "ascendant": asc, "planets": grahas,
+            "method": "Parashari unequal Trimsamsha: odd signs 5/5/8/7/5 degrees; even signs reversed."}
+
+
+def build_d40_d45_chart(ascendant: dict, planets: dict, division: int) -> dict:
+    """Parashari Khavedamsha D40 and Akshavedamsha D45."""
+    if division not in (40, 45):
+        raise ValueError("Only D40 and D45 are supported")
+    value_to_position = lambda longitude: _equal_varga_position(longitude, division)
+    def convert(longitude):
+        rashi, part, degree = value_to_position(longitude)
+        if division == 40:
+            start = 0 if rashi % 2 == 0 else 6  # odd Aries, even Libra
+        else:
+            start = (0, 4, 8)[rashi % 3]  # movable Aries, fixed Leo, dual Sagittarius
+        sign_index = (start + part) % 12
+        return {"sign": SIGNS[sign_index], "sign_index": sign_index,
+                "sign_lord": LORDS[sign_index], "division_part": part + 1,
+                "degree": round(degree, 6)}
+    asc = convert(ascendant["longitude"])
+    grahas = {}
+    for name, position in planets.items():
+        item = convert(position["longitude"])
+        item["house"] = ((item["sign_index"] - asc["sign_index"]) % 12) + 1
+        item["retrograde"] = bool(position.get("retrograde", False))
+        grahas[name] = item
+    methods = {40: "D40 Khavedamsha: odd signs count from Aries; even signs from Libra.",
+               45: "D45 Akshavedamsha: movable Aries, fixed Leo, dual Sagittarius."}
+    return {"division": f"D{division}", "ascendant": asc,
+            "planets": grahas, "method": methods[division]}
+
+
+def _equal_varga_position(longitude: float, division: int):
+    value = float(longitude) % 360.0
+    rashi = int(value // 30.0)
+    within = value % 30.0
+    width = 30.0 / division
+    part = min(int(within / width), division - 1)
+    return rashi, part, (within - part * width) * division
+
+
+def analyze_d30(chart: dict) -> dict:
+    rows = [_house_row(chart, h, label) for h, label in
+            ((1,"संघर्ष का स्वरूप"),(6,"चुनौतियाँ/रोग-ऋण"),(8,"अचानक परिवर्तन"),(12,"हानि/त्याग"))]
+    return {"focus_houses": rows, "note":
+            "D30 पारंपरिक रूप से कठिनाइयों और कमजोर पक्षों के संकेतों के लिए पढ़ा जाता है; यह बीमारी, दुर्घटना या दुर्भाग्य की भविष्यवाणी अथवा निदान नहीं है।"}
+
+
+def analyze_d40(chart: dict) -> dict:
+    rows = [_house_row(chart, h, label) for h, label in
+            ((1,"समग्र प्रभाव"),(4,"मातृवंश/परंपरा"),(9,"पितृवंश/धर्म"),(12,"वंशगत संस्कार"))]
+    return {"focus_houses": rows, "note":
+            "D40 को परंपरागत रूप से शुभ-अशुभ प्रभावों और मातृवंशीय संकेतों के संदर्भ में देखा जाता है; अकेले इससे निष्कर्ष न निकालें।"}
+
+
+def analyze_d45(chart: dict) -> dict:
+    rows = [_house_row(chart, h, label) for h, label in
+            ((1,"स्वभाव/चरित्र"),(4,"आंतरिक संस्कार"),(9,"धर्म/नीति"),(10,"आचरण/कर्तव्य"))]
+    return {"focus_houses": rows, "note":
+            "D45 पारंपरिक रूप से चरित्र और आंतरिक प्रवृत्तियों के संकेत देता है; इसे D1 और अन्य वर्गों के साथ सावधानी से समझें।"}
