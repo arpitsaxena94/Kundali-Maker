@@ -177,6 +177,12 @@ def test_complete_chart_returns_d1_d9_and_vimshottari_sections():
     assert len(chart["shodashamsha_analysis_d16"]["focus_houses"]) == 4
     assert len(chart["vimshamsha_analysis_d20"]["focus_houses"]) == 4
     assert len(chart["siddhamsha_analysis_d24"]["focus_houses"]) == 4
+    assert chart["trimsamsha_d30"]["division"] == "D30"
+    assert chart["khavedamsha_d40"]["division"] == "D40"
+    assert chart["akshavedamsha_d45"]["division"] == "D45"
+    assert len(chart["trimsamsha_analysis_d30"]["focus_houses"]) == 4
+    assert len(chart["khavedamsha_analysis_d40"]["focus_houses"]) == 4
+    assert len(chart["akshavedamsha_analysis_d45"]["focus_houses"]) == 4
     pinda = chart["ashtakavarga_pinda_d1"]
     assert pinda["default_variant"] == "prose_reading"
     assert set(pinda["variants"]["prose_reading"]["by_planet"]) == {
