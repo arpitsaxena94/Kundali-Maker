@@ -119,6 +119,8 @@ def test_homepage_renders():
     assert b"Generate Vedic Kundli" in response.data
     assert b"kundliForm.addEventListener" in response.data
     assert b"/api/kundli/report.pdf" in response.data
+    assert b"My Kundli Account" in response.data
+    assert b"Save to My Kundlis" in response.data
 
 
 def test_d1_rejects_non_json_payload():
@@ -262,3 +264,61 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     assert response.data.startswith(b"%PDF")
+
+
+
+def test_account_registration_login_and_saved_kundli_isolation():
+    import uuid
+
+    client = web_app.app.test_client()
+    csrf_response = client.get("/api/auth/csrf")
+    assert csrf_response.status_code == 200
+    csrf = csrf_response.get_json()["csrf_token"]
+    headers = {"X-CSRF-Token": csrf}
+    email = f"test-{uuid.uuid4().hex}@example.com"
+    registered = client.post("/api/auth/register", json={
+        "display_name": "Test User", "email": email, "password": "StrongPass123!"
+    }, headers=headers)
+    assert registered.status_code == 201
+    csrf = registered.get_json()["csrf_token"]
+    headers["X-CSRF-Token"] = csrf
+    assert client.get("/api/auth/me").get_json()["user"]["email"] == email
+
+    chart = {"ascendant": {"sign": "Taurus"}, "planets": {"Sun": {"sign": "Aries"}}}
+    saved = client.post("/api/kundlis", json={
+        "title": "Test Kundli", "birth_datetime": "2000-01-01T05:30:00+05:30",
+        "birth_place": "Jhansi, India", "latitude": 25.4484, "longitude": 78.5685,
+        "chart": chart
+    }, headers=headers)
+    assert saved.status_code == 201
+    kundli_id = saved.get_json()["id"]
+    listing = client.get("/api/kundlis")
+    assert listing.status_code == 200
+    assert listing.get_json()["kundlis"][0]["title"] == "Test Kundli"
+    detail = client.get(f"/api/kundlis/{kundli_id}")
+    assert detail.status_code == 200
+    assert detail.get_json()["chart"] == chart
+
+    other_client = web_app.app.test_client()
+    assert other_client.get(f"/api/kundlis/{kundli_id}").status_code == 401
+    other_csrf = other_client.get("/api/auth/csrf").get_json()["csrf_token"]
+    other_registered = other_client.post("/api/auth/register", json={
+        "email": f"other-{uuid.uuid4().hex}@example.com",
+        "password": "OtherStrongPass123!"
+    }, headers={"X-CSRF-Token": other_csrf})
+    assert other_registered.status_code == 201
+    assert other_client.get(f"/api/kundlis/{kundli_id}").status_code == 404
+
+    delete = client.post(f"/api/kundlis/{kundli_id}/delete", json={},
+                         headers={"X-CSRF-Token": csrf})
+    assert delete.status_code == 200
+    assert client.get(f"/api/kundlis/{kundli_id}").status_code == 404
+
+
+def test_account_registration_rejects_weak_password():
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    response = client.post("/api/auth/register", json={
+        "email": "weak-password@example.com", "password": "short"
+    }, headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 400
