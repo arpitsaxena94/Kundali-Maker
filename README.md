@@ -206,3 +206,26 @@ The chart response includes three additional divisional charts:
 
 These are traditional interpretive methods. They are not guarantees of
 material comfort, spiritual attainment or academic outcomes.
+
+
+## D30 Trimsamsha, D40 Khavedamsha and D45 Akshavedamsha
+
+- D30 uses the traditional five unequal portions. Odd signs map to Aries,
+  Aquarius, Sagittarius, Gemini and Libra over 5°, 5°, 8°, 7° and 5°.
+  Even signs reverse the widths and map to Taurus, Virgo, Pisces, Capricorn
+  and Scorpio over 5°, 7°, 8°, 5° and 5°.
+- D40 divides each sign into forty equal 45-minute portions; odd signs count
+  from Aries and even signs from Libra.
+- D45 divides each sign into forty-five equal 40-minute portions; movable
+  signs count from Aries, fixed signs from Leo and dual signs from Sagittarius.
+
+Dashboard focus is interpretive only: D30 challenges and caution, D40
+lineage/traditional influences, and D45 character and inner tendencies.
+These charts do not diagnose illness or predict misfortune. Interpret them
+alongside D1 and other relevant vargas.
+
+Calculation references:
+- BPHS Trimsamsha (D30) and Khavedamsha (D40) rules:
+  https://argala.ru/pdf-files/vedic_astro_textbook.pdf
+- BPHS divisional chart mapping overview:
+  https://github.com/zodiacs-org/engine/blob/main/docs/vedic.md
