@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from astrology_engine import (
     ChartInputError,
+    calculate_chart,
     calculate_vimshottari_dasha,
     nakshatra_position,
     navamsha_position,
@@ -82,9 +83,9 @@ def test_nakshatra_lord_follows_vimshottari_cycle(longitude, expected):
 
 
 @pytest.mark.parametrize(("longitude", "expected"), [
-    (0, "Aries"),       # Aries movable sign starts from Aries
-    (30, "Capricorn"),  # Taurus fixed sign starts from the 9th sign
-    (60, "Libra"),      # Gemini dual sign starts from the 5th sign
+    (0, "Aries"),
+    (30, "Capricorn"),
+    (60, "Libra"),
 ])
 def test_navamsha_sign_mapping(longitude, expected):
     assert navamsha_position(longitude)["sign"] == expected
@@ -110,3 +111,20 @@ def test_vimshottari_balance_reduces_as_moon_moves_through_nakshatra():
     assert result["balance_at_birth"]["remaining_days"] == pytest.approx(
         3.5 * 365.2425
     )
+
+
+def test_complete_chart_returns_d1_d9_and_vimshottari_sections():
+    chart = calculate_chart(
+        "2001-08-14T05:30:00+05:30",
+        latitude=19.0760,
+        longitude=72.8777,
+    )
+    assert set(chart["planets"]) == {
+        "Sun", "Moon", "Mars", "Mercury", "Jupiter",
+        "Venus", "Saturn", "Rahu", "Ketu",
+    }
+    assert chart["ascendant"]["nakshatra"]["name"]
+    assert chart["navamsha_d9"]["ascendant"]["sign"]
+    assert set(chart["navamsha_d9"]["planets"]) == set(chart["planets"])
+    assert len(chart["vimshottari_dasha"]["mahadasha_periods"]) == 9
+    assert chart["vimshottari_dasha"]["balance_at_birth"]["mahadasha_lord"]
