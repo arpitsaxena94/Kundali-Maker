@@ -1,0 +1,52 @@
+name: Staging end-to-end smoke test
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "scripts/staging_smoke.py"
+      - ".github/workflows/staging-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out development
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install smoke-test dependency
+        run: python -m pip install --upgrade requests
+
+      - name: Allow Render staging deployment to settle
+        run: sleep 120
+
+      - name: Wait for staging health endpoint
+        env:
+          BASE_URL: https://kundli-maker-staging.onrender.com
+        run: |
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error "$BASE_URL/healthz" >/dev/null; then
+              echo "Staging health endpoint is responding."
+              exit 0
+            fi
+            echo "Staging not ready yet (attempt $attempt/36)."
+            sleep 10
+          done
+          echo "Staging did not become healthy in time."
+          exit 1
+
+      - name: Run register-login-save-reopen-delete flow
+        env:
+          KUNDLIMAKER_BASE_URL: https://kundli-maker-staging.onrender.com
+        run: python scripts/staging_smoke.py
