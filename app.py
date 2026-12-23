@@ -593,6 +593,20 @@ html_template = """
                 const detail=document.createElement("small");detail.textContent="स्वामी: "+item.lord+" · स्वामी का भाव: "+item.lord_house+" · स्थित ग्रह: "+(item.occupants||[]).join(", ")+" · दृष्टि: "+(item.aspected_by||[]).join(", ");
                 card.append(strong,detail);marriageGrid.append(card);
             });
+            (marriage.cross_chart_planets||[]).forEach(row=>{
+                const card=document.createElement("div");card.className="km-dasha";
+                const strong=document.createElement("strong");strong.textContent=(row.planet||"ग्रह")+" · D1/D9 तुलना";
+                const detail=document.createElement("small");detail.textContent="D1: "+row.d1_sign+" (भाव "+row.d1_house+", "+row.d1_dignity+") · D9: "+row.d9_sign+" (भाव "+row.d9_house+", "+row.d9_dignity+")"+(row.vargottama?" · वर्गोत्तम":"")+(row.retrograde_d1?" · D1 वक्री":"");
+                card.append(strong,detail);marriageGrid.append(card);
+            });
+            [["D1",marriage.d1_relationship_houses||[]],["D9",marriage.d9_relationship_houses||[]]].forEach(([label,rows])=>{
+                rows.forEach(row=>{
+                    const card=document.createElement("div");card.className="km-dasha";
+                    const strong=document.createElement("strong");strong.textContent=label+" भाव "+row.house+" · "+row.label+" · "+row.sign;
+                    const detail=document.createElement("small");detail.textContent="भावेश "+row.lord+" → "+row.lord_sign+" / भाव "+row.lord_house+" ("+row.lord_dignity+") · स्थित ग्रह: "+row.occupants.join(", ");
+                    card.append(strong,detail);marriageGrid.append(card);
+                });
+            });
             const marriageNote=document.createElement("p");marriageNote.className="km-method";marriageNote.textContent=marriage.interpretation_note||"यह पारंपरिक संरचनात्मक विश्लेषण है, निश्चित भविष्यवाणी नहीं।";marriageGrid.append(marriageNote);
 
             const transitTitle=document.createElement("h3");transitTitle.className="km-subtitle";transitTitle.textContent="वर्तमान गोचर — लाहिड़ी / निरयन";
