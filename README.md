@@ -229,3 +229,26 @@ Calculation references:
   https://argala.ru/pdf-files/vedic_astro_textbook.pdf
 - BPHS divisional chart mapping overview:
   https://github.com/zodiacs-org/engine/blob/main/docs/vedic.md
+
+
+## Planetary and Bhava Bala indicators; Ashtakavarga audit
+
+The D1 dashboard now exposes three additional analysis sections:
+
+- **Preliminary Shadbala indicators:** Uchcha Bala, whole-sign Dig Bala estimate,
+  simplified Paksha Bala estimate and Naisargika Bala. The sum is explicitly
+  not presented as complete classical Shadbala. Saptavargaja/Ojayugma/Kendradi,
+  full Kala Bala, validated Chesta Bala and quantified Drik Bala are not yet
+  included.
+- **Bhava Bala indicators:** twelve house rows show the house lord's preliminary
+  planetary-strength indicator, SAV bindus, occupants and recorded graha aspects.
+  Factors remain separate; no unsupported composite Bhava Bala score is invented.
+- **Ashtakavarga audit:** checks classical fixed BAV totals, SAV total 337,
+  non-negative reduced bindus and Pinda arithmetic. This is an internal
+  consistency audit, not proof that every tradition-specific rule is settled.
+
+Important outstanding source-review item: Ekadhipatya Shodhana occupancy
+conventions (including nodes and Lagna) need verse-by-verse validation against
+a primary edition before describing the implementation as universally
+classical. Pinda's two multiplier interpretations remain separately visible
+because the cited text edition contains conflicting values.
