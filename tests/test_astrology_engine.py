@@ -128,3 +128,6 @@ def test_complete_chart_returns_d1_d9_and_vimshottari_sections():
     assert set(chart["navamsha_d9"]["planets"]) == set(chart["planets"])
     assert len(chart["vimshottari_dasha"]["mahadasha_periods"]) == 9
     assert chart["vimshottari_dasha"]["balance_at_birth"]["mahadasha_lord"]
+    assert set(chart["planetary_strength_d1"]) == set(chart["planets"])
+    assert set(chart["graha_aspects_d1"]) == {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"}
+    assert chart["interpretation_d1"]["house_notes"]
