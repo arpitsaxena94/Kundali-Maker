@@ -1,10 +1,11 @@
-"""Vedic chart calculations for KundliMaker.
+""""Vedic chart calculations for KundliMaker.
 
 Conventions:
 - Sidereal zodiac with Lahiri ayanamsha.
 - Swiss Ephemeris planetary positions.
 - Mean lunar node for Rahu; Ketu is exactly opposite.
 - Whole-sign houses counted from the Ascendant sign.
+- 27 equal nakshatras and 4 padas per nakshatra.
 
 The API accepts an ISO-8601 birth datetime with an explicit UTC offset. This
 avoids guessing a timezone from latitude/longitude.
@@ -20,6 +21,20 @@ SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
     "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
 )
+NAKSHATRAS = (
+    "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
+    "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni",
+    "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha",
+    "Anuradha", "Jyeshtha", "Mula", "Purva Ashadha", "Uttara Ashadha",
+    "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada",
+    "Uttara Bhadrapada", "Revati",
+)
+VIMSHOTTARI_LORDS = (
+    "Ketu", "Venus", "Sun", "Moon", "Mars", "Rahu", "Jupiter", "Saturn", "Mercury",
+)
+VIMSHOTTARI_YEARS = (7, 20, 6, 10, 7, 18, 16, 19, 17)
+NAKSHATRA_SPAN = 360.0 / 27.0
+PADA_SPAN = NAKSHATRA_SPAN / 4.0
 PLANETS = (
     ("Sun", swe.SUN),
     ("Moon", swe.MOON),
@@ -48,6 +63,23 @@ def parse_birth_datetime(value: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
+def nakshatra_position(longitude: float) -> dict[str, Any]:
+    """Return the sidereal nakshatra, pada and Vimshottari lord for a longitude."""
+    normalized = float(longitude) % 360.0
+    nak_index = min(int(normalized / NAKSHATRA_SPAN), 26)
+    within_nak = normalized - nak_index * NAKSHATRA_SPAN
+    pada = min(int(within_nak / PADA_SPAN) + 1, 4)
+    lord_index = nak_index % 9
+    return {
+        "name": NAKSHATRAS[nak_index],
+        "number": nak_index + 1,
+        "pada": pada,
+        "lord": VIMSHOTTARI_LORDS[lord_index],
+        "lord_years": VIMSHOTTARI_YEARS[lord_index],
+        "longitude_within_nakshatra": round(within_nak, 6),
+    }
+
+
 def zodiac_position(longitude: float) -> dict[str, Any]:
     normalized = float(longitude) % 360.0
     sign_index = int(normalized // 30)
@@ -63,6 +95,7 @@ def zodiac_position(longitude: float) -> dict[str, Any]:
         "degree": degree,
         "minute": minute,
         "second": round(second, 2),
+        "nakshatra": nakshatra_position(normalized),
     }
 
 
@@ -95,7 +128,6 @@ def calculate_chart(
     swe.set_sid_mode(swe.SIDM_LAHIRI)
     flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED
 
-    # Swiss Ephemeris returns the Ascendant in ascmc[0].
     _, ascmc = swe.houses_ex(jd_ut, lat, lon, b"P", swe.FLG_SIDEREAL)
     ascendant = zodiac_position(ascmc[0])
     asc_sign = ascendant["sign_index"]
@@ -108,7 +140,6 @@ def calculate_chart(
         position["house"] = whole_sign_house(position["sign_index"], asc_sign)
         planets[name] = position
 
-    rahu_sign = planets["Rahu"]["sign_index"]
     ketu = zodiac_position((planets["Rahu"]["longitude"] + 180.0) % 360.0)
     ketu["retrograde"] = True
     ketu["house"] = whole_sign_house(ketu["sign_index"], asc_sign)
@@ -120,6 +151,8 @@ def calculate_chart(
             "ayanamsha": "Lahiri",
             "house_system": "Whole Sign",
             "lunar_node": "Mean Node",
+            "nakshatra_system": "27 equal nakshatras, 4 padas each",
+            "vimshottari_sequence": list(zip(VIMSHOTTARI_LORDS, VIMSHOTTARI_YEARS)),
         },
         "birth": {
             "datetime_input": birth_datetime,
