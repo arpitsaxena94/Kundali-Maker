@@ -190,3 +190,19 @@ The response includes three additional Parashari divisional charts:
 These are traditional interpretive frameworks, not standalone predictions.
 Wealth, sibling and parent-related conclusions should be read with D1, other
 relevant vargas, dashas and real-world circumstances.
+
+
+## D16 Shodashamsha, D20 Vimshamsha and D24 Siddhamsha
+
+The chart response includes three additional divisional charts:
+- D16: movable signs begin from Aries, fixed signs from Leo, and dual signs
+  from Sagittarius. Dashboard focus: houses 1, 4, 7 and 12 for comfort,
+  conveyances and amenities.
+- D20: movable signs begin from Aries, fixed signs from Sagittarius, and
+  dual signs from Leo. Dashboard focus: houses 1, 5, 9 and 12 for spiritual
+  practice and inclination.
+- D24: odd signs begin from Leo and even signs from Cancer. Dashboard focus:
+  houses 2, 4, 5 and 9 for learning and education.
+
+These are traditional interpretive methods. They are not guarantees of
+material comfort, spiritual attainment or academic outcomes.
