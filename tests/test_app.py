@@ -116,6 +116,9 @@ def test_homepage_renders():
     response = web_app.app.test_client().get("/")
     assert response.status_code == 200
     assert b"Horoscope & Image Generator" in response.data
+    assert b"Generate Vedic Kundli" in response.data
+    assert b"kundliForm.addEventListener" in response.data
+    assert b"/api/kundli/report.pdf" in response.data
 
 
 def test_d1_rejects_non_json_payload():
@@ -241,7 +244,7 @@ def test_birth_timezone_rejects_invalid_coordinates():
 def test_kundli_pdf_report_returns_pdf(monkeypatch):
     chart = {
         "birth": {"latitude": 25.4, "longitude": 78.5},
-        "ascendant": {"sign": "Taurus", "degree_text": "10° 00' 00.00\\""},
+        "ascendant": {"sign": "Taurus", "degree_text": "10 degrees"},
         "planets": {"Sun": {"sign": "Aries", "degree": 1, "minute": 2,
                              "nakshatra": {"name": "Ashwini", "pada": 1}, "house": 12}},
         "navamsha_d9": {"ascendant": {"sign": "Leo"},
