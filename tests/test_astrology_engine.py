@@ -82,9 +82,9 @@ def test_nakshatra_lord_follows_vimshottari_cycle(longitude, expected):
 
 
 @pytest.mark.parametrize(("longitude", "expected"), [
-    (0, "Aries"),       # Aries navamsha begins from Aries
-    (30, "Cancer"),     # Taurus (fixed) begins from Capricorn? 9th sign
-    (60, "Sagittarius"),# Gemini (dual) begins from Libra? 5th sign
+    (0, "Aries"),       # Aries movable sign starts from Aries
+    (30, "Capricorn"),  # Taurus fixed sign starts from the 9th sign
+    (60, "Libra"),      # Gemini dual sign starts from the 5th sign
 ])
 def test_navamsha_sign_mapping(longitude, expected):
     assert navamsha_position(longitude)["sign"] == expected
@@ -105,10 +105,8 @@ def test_vimshottari_balance_at_start_of_ashwini():
 
 def test_vimshottari_balance_reduces_as_moon_moves_through_nakshatra():
     birth = datetime(2000, 1, 1, tzinfo=timezone.utc)
-    result = calculate_vimshottari_dasha(NAKSHATRA_TEST_HALF, birth)
+    halfway_longitude = (360 / 27) / 2
+    result = calculate_vimshottari_dasha(halfway_longitude, birth)
     assert result["balance_at_birth"]["remaining_days"] == pytest.approx(
         3.5 * 365.2425
     )
-
-
-NAKSHATRA_TEST_HALF = (360 / 27) / 2
