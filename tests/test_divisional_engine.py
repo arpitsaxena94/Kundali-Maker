@@ -58,3 +58,28 @@ def test_d12_part_boundary_advances_sign():
 def test_special_division_rejects_unsupported_value():
     with pytest.raises(ValueError):
         divisional_sign_special(0, 9)
+
+
+from divisional_engine import divisional_sign_advanced
+
+
+@pytest.mark.parametrize(("longitude","division","expected"), [
+    (0, 16, "Aries"), (30, 16, "Leo"), (60, 16, "Sagittarius"),
+    (0, 20, "Aries"), (30, 20, "Sagittarius"), (60, 20, "Leo"),
+    (0, 24, "Leo"), (30, 24, "Cancer"),
+])
+def test_parashari_d16_d20_d24_sign_mapping(longitude, division, expected):
+    assert divisional_sign_advanced(longitude, division)["sign"] == expected
+
+
+@pytest.mark.parametrize(("division","boundary"), [(16, 30/16), (20, 1.5), (24, 1.25)])
+def test_advanced_division_part_boundary(division, boundary):
+    first = divisional_sign_advanced(boundary - 1e-7, division)
+    second = divisional_sign_advanced(boundary, division)
+    assert second["division_part"] == first["division_part"] + 1
+    assert second["sign_index"] == (first["sign_index"] + 1) % 12
+
+
+def test_advanced_division_rejects_unsupported_value():
+    with pytest.raises(ValueError):
+        divisional_sign_advanced(0, 9)
