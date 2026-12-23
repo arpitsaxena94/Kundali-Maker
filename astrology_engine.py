@@ -1,4 +1,4 @@
-""""Vedic chart calculations for KundliMaker.
+"""Vedic chart calculations for KundliMaker.
 
 Conventions:
 - Sidereal zodiac with Lahiri ayanamsha.
