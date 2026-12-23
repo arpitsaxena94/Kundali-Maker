@@ -101,8 +101,8 @@ def analyze_d60(chart: dict) -> dict:
             if pos["sign_index"] == sign_index
         )
         rows.append({
-            "house": house, "sign": SIGNS[sign_index], "lord": lord,
-            "lord_house": lord_pos["house"], "occupants": occupants,
+            "house": house, "label": "समग्र जीवन संकेत", "sign": SIGNS[sign_index], "lord": lord,
+            "lord_sign": lord_pos["sign"], "lord_house": lord_pos["house"], "occupants": occupants,
         })
     nature_counts = {
         "benefic": sum(p["nature"] == "benefic" for p in chart["planets"].values()),
