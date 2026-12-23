@@ -133,3 +133,7 @@ def test_complete_chart_returns_d1_d9_and_vimshottari_sections():
     assert chart["interpretation_d1"]["house_notes"]
     assert chart["ashtakavarga_d1"]["sarvashtakavarga"]["total_bindus"] == 337
     assert len(chart["ashtakavarga_d1"]["bhinna_ashtakavarga"]) == 7
+    assert "trikona_shodhana" in chart["ashtakavarga_shodhana_d1"]
+    assert "ekadhipatya_shodhana" in chart["ashtakavarga_shodhana_d1"]
+    assert len(chart["vimshottari_dasha"]["mahadasha_periods"][0]["antardasha_periods"]) == 9
+    assert set(chart["dasha_life_area_timing"]["life_area_timing"]) == {"wealth", "career", "marriage"}
