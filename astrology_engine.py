@@ -14,6 +14,8 @@ from typing import Any
 
 import swisseph as swe
 
+from yoga_engine import detect_yogas
+
 SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
     "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
@@ -258,6 +260,7 @@ def calculate_chart(
                            f'{ascendant["second"]:05.2f}"',
         },
         "planets": planets,
+        "yogas_d1": detect_yogas(ascendant, planets),
         "navamsha_d9": {
             "ascendant": nav_asc,
             "planets": nav_planets,
