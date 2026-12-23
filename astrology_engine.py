@@ -23,6 +23,7 @@ from dasha_timing_engine import build_dasha_life_area_timing
 from d9_marriage_engine import analyze_d9_marriage
 from transit_engine import calculate_transit_snapshot
 from dasha_transit_engine import synthesize_dasha_transits
+from pinda_engine import calculate_pinda
 
 SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
@@ -279,6 +280,10 @@ def calculate_chart(
     ashtakavarga_shodhana = calculate_shodhana(
         ashtakavarga, {name: position["sign_index"] for name, position in planets.items()}
     )
+    ashtakavarga_pinda = calculate_pinda(
+        ashtakavarga_shodhana,
+        {name: position["sign_index"] for name, position in planets.items()}
+    )
     dasha_life_timing = build_dasha_life_area_timing(dasha, bhavesh_analysis, planets)
     d9_marriage = analyze_d9_marriage(ascendant, planets, {
         "ascendant": nav_asc, "planets": nav_planets
@@ -318,6 +323,7 @@ def calculate_chart(
         "bhavesh_analysis_d1": bhavesh_analysis,
         "ashtakavarga_d1": ashtakavarga,
         "ashtakavarga_shodhana_d1": ashtakavarga_shodhana,
+        "ashtakavarga_pinda_d1": ashtakavarga_pinda,
         "dasha_life_area_timing": dasha_life_timing,
         "marriage_analysis_d1_d9": d9_marriage,
         "transit_snapshot": transit_snapshot,
