@@ -1,3 +1,5 @@
 flask
 gunicorn
 requests
+pyswisseph>=2.10.3.2,<3
+pytest>=8.0,<10
