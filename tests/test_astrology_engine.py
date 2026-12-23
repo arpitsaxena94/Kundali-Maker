@@ -159,3 +159,8 @@ def test_complete_chart_returns_d1_d9_and_vimshottari_sections():
     assert chart["marriage_analysis_d1_d9"]["d9_seventh_house"]["lord"]
     assert len(chart["transit_snapshot"]["transiting_planets"]) == 9
     assert chart["dasha_transit_synthesis"]["active_mahadasha"] == chart["vimshottari_dasha"]["active_mahadasha"]
+    pinda = chart["ashtakavarga_pinda_d1"]
+    assert pinda["default_variant"] == "prose_reading"
+    assert set(pinda["variants"]["prose_reading"]["by_planet"]) == {
+        "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"
+    }
