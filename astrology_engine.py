@@ -27,6 +27,7 @@ from pinda_engine import calculate_pinda
 from divisional_engine import (
     build_divisional_chart, analyze_d7, analyze_d10,
     build_special_divisional_chart, analyze_d2, analyze_d3, analyze_d12,
+    build_advanced_divisional_chart, analyze_d16, analyze_d20, analyze_d24,
 )
 
 SIGNS = (
@@ -283,6 +284,12 @@ def calculate_chart(
     d2_analysis = analyze_d2(hora_d2)
     d3_analysis = analyze_d3(drekkana_d3)
     d12_analysis = analyze_d12(dwadashamsha_d12)
+    shodashamsha_d16 = build_advanced_divisional_chart(ascendant, {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}, 16)
+    vimshamsha_d20 = build_advanced_divisional_chart(ascendant, {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}, 20)
+    siddhamsha_d24 = build_advanced_divisional_chart(ascendant, {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}, 24)
+    d16_analysis = analyze_d16(shodashamsha_d16)
+    d20_analysis = analyze_d20(vimshamsha_d20)
+    d24_analysis = analyze_d24(siddhamsha_d24)
 
     moon_longitude = longitudes["Moon"]
     dasha = calculate_vimshottari_dasha(moon_longitude, utc_birth)
@@ -357,5 +364,11 @@ def calculate_chart(
         "drekkana_analysis_d3": d3_analysis,
         "dwadashamsha_d12": dwadashamsha_d12,
         "dwadashamsha_analysis_d12": d12_analysis,
+        "shodashamsha_d16": shodashamsha_d16,
+        "shodashamsha_analysis_d16": d16_analysis,
+        "vimshamsha_d20": vimshamsha_d20,
+        "vimshamsha_analysis_d20": d20_analysis,
+        "siddhamsha_d24": siddhamsha_d24,
+        "siddhamsha_analysis_d24": d24_analysis,
         "vimshottari_dasha": dasha,
     }
