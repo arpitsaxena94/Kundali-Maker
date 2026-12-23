@@ -21,6 +21,10 @@ SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
     "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
 )
+SIGN_LORDS = (
+    "Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury",
+    "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter",
+)
 NAKSHATRAS = (
     "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",
     "Punarvasu", "Pushya", "Ashlesha", "Magha", "Purva Phalguni",
@@ -92,6 +96,7 @@ def zodiac_position(longitude: float) -> dict[str, Any]:
         "longitude": round(normalized, 6),
         "sign": SIGNS[sign_index],
         "sign_index": sign_index,
+        "sign_lord": SIGN_LORDS[sign_index],
         "degree": degree,
         "minute": minute,
         "second": round(second, 2),
