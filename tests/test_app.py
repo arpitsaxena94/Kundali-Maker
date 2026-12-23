@@ -236,3 +236,26 @@ def test_birth_timezone_rejects_invalid_coordinates():
         "/api/location/timezone?lat=100&lon=0&date=2024-01-01"
     )
     assert response.status_code == 400
+
+
+def test_kundli_pdf_report_returns_pdf(monkeypatch):
+    chart = {
+        "birth": {"latitude": 25.4, "longitude": 78.5},
+        "ascendant": {"sign": "Taurus", "degree_text": "10° 00' 00.00\\""},
+        "planets": {"Sun": {"sign": "Aries", "degree": 1, "minute": 2,
+                             "nakshatra": {"name": "Ashwini", "pada": 1}, "house": 12}},
+        "navamsha_d9": {"ascendant": {"sign": "Leo"},
+                        "planets": {"Sun": {"sign": "Aries", "house": 9}}},
+        "vimshottari_dasha": {"birth_nakshatra": "Ashwini", "birth_nakshatra_lord": "Ketu",
+                              "mahadasha_periods": [{"lord": "Ketu", "start_date": "2000-01-01T00:00:00+00:00",
+                                                     "end_date": "2007-01-01T00:00:00+00:00"}]},
+    }
+    monkeypatch.setattr(web_app, "calculate_chart", lambda **kwargs: chart)
+    response = web_app.app.test_client().post("/api/kundli/report.pdf", json={
+        "name": "Test", "birth_place": "Jhansi",
+        "birth_datetime": "2000-01-01T05:30:00+05:30",
+        "latitude": 25.4, "longitude": 78.5,
+    })
+    assert response.status_code == 200
+    assert response.mimetype == "application/pdf"
+    assert response.data.startswith(b"%PDF")
