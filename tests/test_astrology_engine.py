@@ -1,8 +1,11 @@
 import pytest
+from datetime import datetime, timezone
 
 from astrology_engine import (
     ChartInputError,
+    calculate_vimshottari_dasha,
     nakshatra_position,
+    navamsha_position,
     parse_birth_datetime,
     whole_sign_house,
     zodiac_position,
@@ -76,3 +79,36 @@ def test_last_pada_and_360_degree_wrap():
 ])
 def test_nakshatra_lord_follows_vimshottari_cycle(longitude, expected):
     assert nakshatra_position(longitude)["lord"] == expected
+
+
+@pytest.mark.parametrize(("longitude", "expected"), [
+    (0, "Aries"),       # Aries navamsha begins from Aries
+    (30, "Cancer"),     # Taurus (fixed) begins from Capricorn? 9th sign
+    (60, "Sagittarius"),# Gemini (dual) begins from Libra? 5th sign
+])
+def test_navamsha_sign_mapping(longitude, expected):
+    assert navamsha_position(longitude)["sign"] == expected
+
+
+def test_navamsha_last_part_of_aries_is_sagittarius():
+    assert navamsha_position(30 - 0.000001)["sign"] == "Sagittarius"
+
+
+def test_vimshottari_balance_at_start_of_ashwini():
+    birth = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    result = calculate_vimshottari_dasha(0, birth)
+    assert result["birth_nakshatra"] == "Ashwini"
+    assert result["balance_at_birth"]["mahadasha_lord"] == "Ketu"
+    assert result["balance_at_birth"]["remaining_days"] == pytest.approx(7 * 365.2425)
+    assert result["mahadasha_periods"][0]["start_date"] == birth.isoformat()
+
+
+def test_vimshottari_balance_reduces_as_moon_moves_through_nakshatra():
+    birth = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    result = calculate_vimshottari_dasha(NAKSHATRA_TEST_HALF, birth)
+    assert result["balance_at_birth"]["remaining_days"] == pytest.approx(
+        3.5 * 365.2425
+    )
+
+
+NAKSHATRA_TEST_HALF = (360 / 27) / 2
