@@ -138,6 +138,32 @@ html_template = """
             color: #777;
             font-style: italic;
         }
+        .km-dashboard{margin-top:22px;color:#1e293b}
+        .km-dashboard *{box-sizing:border-box}
+        .km-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}
+        .km-kpi{background:#f8fafc;border:1px solid #dbe4ef;border-radius:12px;padding:14px;text-align:left}
+        .km-kpi small{display:block;color:#64748b;font-size:12px;margin-bottom:5px}
+        .km-kpi strong{font-size:17px;color:#183b67}
+        .km-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 12px}
+        .km-tabs button{background:#e8eef7;color:#24466f;padding:9px 16px}
+        .km-tabs button.active{background:#24518a;color:#fff}
+        .km-chart-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+        .km-house{min-height:112px;background:#fff;border:1px solid #d6deea;border-radius:10px;padding:10px;text-align:left}
+        .km-house small{display:block;color:#64748b;font-size:11px}
+        .km-house b{display:block;color:#24518a;font-size:13px;margin:4px 0}
+        .km-grahas{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+        .km-graha{background:#edf3fa;color:#243f60;border-radius:6px;padding:4px 6px;font-size:11px}
+        .km-table-wrap{overflow-x:auto;margin-top:18px}
+        .km-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+        .km-table th,.km-table td{padding:9px;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+        .km-table th{background:#f1f5f9;color:#334155}
+        .km-dasha-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:12px}
+        .km-dasha{border:1px solid #dbe4ef;border-radius:9px;padding:10px;background:#fbfdff}
+        .km-dasha strong{display:block;color:#24518a}
+        .km-dasha small{color:#64748b}
+        .km-subtitle{color:#334155;text-align:left;margin:22px 0 10px;font-size:18px}
+        .km-method{font-size:12px;color:#64748b;margin-top:14px;line-height:1.5}
+        @media(max-width:560px){.km-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.km-house{min-height:100px;padding:8px}}
     </style>
 </head>
 <body>
@@ -281,6 +307,90 @@ html_template = """
             });
         });
 
+        const VEDIC_SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+        function renderChartDashboard(chart) {
+            const root = document.createElement("section");
+            root.className = "km-dashboard";
+            const kpis = document.createElement("div");
+            kpis.className = "km-kpis";
+            const cards = [
+                ["D1 Lagna", chart.ascendant.sign],
+                ["Lagna degree", chart.ascendant.degree_text],
+                ["Moon sign", chart.planets.Moon.sign],
+                ["Moon nakshatra", chart.planets.Moon.nakshatra.name + " · Pada " + chart.planets.Moon.nakshatra.pada],
+                ["D9 Lagna", chart.navamsha_d9.ascendant.sign],
+                ["Dasha at birth", chart.vimshottari_dasha.balance_at_birth.mahadasha_lord]
+            ];
+            cards.forEach(([label,value]) => {
+                const card=document.createElement("div"); card.className="km-kpi";
+                const small=document.createElement("small"); small.textContent=label;
+                const strong=document.createElement("strong"); strong.textContent=value;
+                card.append(small,strong); kpis.append(card);
+            });
+            root.append(kpis);
+
+            const tabs=document.createElement("div"); tabs.className="km-tabs";
+            const d1Button=document.createElement("button"); d1Button.type="button"; d1Button.textContent="D1 · Rashi";
+            const d9Button=document.createElement("button"); d9Button.type="button"; d9Button.textContent="D9 · Navamsha";
+            const chartGrid=document.createElement("div"); chartGrid.className="km-chart-grid";
+            const tableWrap=document.createElement("div"); tableWrap.className="km-table-wrap";
+            function renderDivision(division) {
+                const isD1=division==="D1";
+                const asc=isD1?chart.ascendant:chart.navamsha_d9.ascendant;
+                const planets=isD1?chart.planets:chart.navamsha_d9.planets;
+                d1Button.classList.toggle("active",isD1); d9Button.classList.toggle("active",!isD1);
+                chartGrid.replaceChildren(); tableWrap.replaceChildren();
+                for(let house=1;house<=12;house++){
+                    const sign=VEDIC_SIGNS[(asc.sign_index+house-1)%12];
+                    const cell=document.createElement("div"); cell.className="km-house";
+                    const number=document.createElement("small"); number.textContent="HOUSE "+house;
+                    const signName=document.createElement("b"); signName.textContent=sign;
+                    const occupants=document.createElement("div"); occupants.className="km-grahas";
+                    Object.entries(planets).filter(([,p])=>p.house===house).forEach(([name])=>{
+                        const tag=document.createElement("span"); tag.className="km-graha"; tag.textContent=name; occupants.append(tag);
+                    });
+                    if(!occupants.childElementCount){const empty=document.createElement("span");empty.className="km-graha";empty.textContent="—";occupants.append(empty);}
+                    cell.append(number,signName,occupants); chartGrid.append(cell);
+                }
+                const table=document.createElement("table"); table.className="km-table";
+                const head=document.createElement("thead"); const hr=document.createElement("tr");
+                (isD1?["Graha","Rashi","Degree","Nakshatra / Pada","House","Status"]:["Graha","Navamsha Rashi","Degree","House"]).forEach(label=>{const th=document.createElement("th");th.textContent=label;hr.append(th);});
+                head.append(hr); table.append(head);
+                const body=document.createElement("tbody");
+                Object.entries(planets).forEach(([name,p])=>{
+                    const row=document.createElement("tr");
+                    const values=isD1?[name,p.sign,String(p.degree).padStart(2,"0")+"° "+String(p.minute).padStart(2,"0")+"'",
+                        p.nakshatra.name+" / "+p.nakshatra.pada,String(p.house),p.retrograde?"Vakri":"Direct"]:
+                        [name,p.sign,(Number(p.degree)||0).toFixed(2)+"°",String(p.house)];
+                    values.forEach(value=>{const td=document.createElement("td");td.textContent=value;row.append(td);});
+                    body.append(row);
+                });
+                table.append(body); tableWrap.append(table);
+            }
+            d1Button.addEventListener("click",()=>renderDivision("D1"));
+            d9Button.addEventListener("click",()=>renderDivision("D9"));
+            tabs.append(d1Button,d9Button);
+            root.append(tabs,chartGrid,tableWrap);
+            renderDivision("D1");
+
+            const dashaTitle=document.createElement("h3"); dashaTitle.className="km-subtitle"; dashaTitle.textContent="Vimshottari Mahadasha";
+            const balance=document.createElement("p");
+            balance.textContent="Birth nakshatra: "+chart.vimshottari_dasha.birth_nakshatra+
+                " · Starting lord: "+chart.vimshottari_dasha.birth_nakshatra_lord+
+                " · Balance at birth: "+chart.vimshottari_dasha.balance_at_birth.remaining_days.toFixed(1)+" days";
+            const dashaGrid=document.createElement("div"); dashaGrid.className="km-dasha-grid";
+            chart.vimshottari_dasha.mahadasha_periods.forEach(period=>{
+                const item=document.createElement("div");item.className="km-dasha";
+                const lord=document.createElement("strong");lord.textContent=period.lord+" · "+period.duration_years+" years";
+                const dates=document.createElement("small");dates.textContent=period.start_date.slice(0,10)+" → "+period.end_date.slice(0,10);
+                item.append(lord,dates);dashaGrid.append(item);
+            });
+            const method=document.createElement("p");method.className="km-method";
+            method.textContent="Calculation: Sidereal zodiac · Lahiri ayanamsha · Whole Sign houses · Mean lunar node. Traditional astrology is interpretive, not a guaranteed prediction.";
+            root.append(dashaTitle,balance,dashaGrid,method);
+            return root;
+        }
+
         kundliForm.addEventListener("submit", async (event) => {
             event.preventDefault();
             kundliStatus.textContent = "Calculating your Vedic Kundli...";
@@ -306,14 +416,7 @@ html_template = """
                 kundliStatus.textContent = "Kundli calculated successfully.";
                 const heading = document.createElement("h3");
                 heading.textContent = "D1 / Rashi Chart · Lagna: " + chart.ascendant.sign;
-                const details = document.createElement("pre");
-                details.style.whiteSpace = "pre-wrap";
-                details.style.overflowWrap = "anywhere";
-                details.textContent = JSON.stringify({
-                    D1: chart.planets,
-                    D9_Navamsha: chart.navamsha_d9,
-                    Vimshottari_Mahadasha: chart.vimshottari_dasha
-                }, null, 2);
+                const details = renderChartDashboard(chart);
                 const pdfButton = document.createElement("button");
                 pdfButton.type = "button";
                 pdfButton.textContent = "Download Kundli PDF";
