@@ -136,6 +136,9 @@ def test_homepage_renders():
     assert "D2 · होरा — धन एवं संसाधन".encode("utf-8") in response.data
     assert "D3 · द्रेष्काण — पराक्रम एवं सहोदर".encode("utf-8") in response.data
     assert "D12 · द्वादशांश — माता-पिता एवं वंश".encode("utf-8") in response.data
+    assert "D16 · षोडशांश — सुख-सुविधाएँ".encode("utf-8") in response.data
+    assert "D20 · विंशांश — साधना एवं आध्यात्मिकता".encode("utf-8") in response.data
+    assert "D24 · चतुर्विंशांश — शिक्षा एवं विद्या".encode("utf-8") in response.data
     assert "वर्तमान गोचर — लाहिड़ी / निरयन".encode("utf-8") in response.data
     assert "दशा + गोचर संयुक्त संकेत".encode("utf-8") in response.data
 
