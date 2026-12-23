@@ -59,3 +59,19 @@ def test_aspect_records_planets_occupying_target_sign():
     aspects = calculate_graha_aspects(planets)
     mars_fourth = next(x for x in aspects["Mars"] if x["count_from_planet"] == 4)
     assert "Venus" in mars_fourth["occupied_by"]
+
+
+
+def test_preliminary_shadbala_indicators_are_bounded_and_transparent():
+    from shadbala_engine import calculate_shadbala_indicators
+    planets = _planets()
+    result = calculate_shadbala_indicators(planets)
+    assert set(result["by_planet"]) == {
+        "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"
+    }
+    for item in result["by_planet"].values():
+        assert 0 <= item["components"]["uchcha_bala"] <= 60
+        assert 0 <= item["components"]["dig_bala_whole_sign_estimate"] <= 60
+        assert 0 <= item["components"]["paksha_bala_estimate"] <= 60
+        assert item["partial_total"] == round(sum(item["components"].values()), 2)
+    assert "not complete" in result["method"].lower()
