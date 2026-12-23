@@ -24,6 +24,9 @@ from d9_marriage_engine import analyze_d9_marriage
 from transit_engine import calculate_transit_snapshot
 from dasha_transit_engine import synthesize_dasha_transits
 from pinda_engine import calculate_pinda
+from shadbala_engine import calculate_shadbala_indicators
+from bhava_bala_engine import calculate_bhava_bala_indicators
+from ashtakavarga_audit import audit_ashtakavarga
 from divisional_engine import (
     build_divisional_chart, analyze_d7, analyze_d10,
     build_special_divisional_chart, analyze_d2, analyze_d3, analyze_d12,
@@ -313,6 +316,13 @@ def calculate_chart(
         ashtakavarga_shodhana,
         {name: position["sign_index"] for name, position in planets.items()}
     )
+    shadbala_indicators = calculate_shadbala_indicators(planets)
+    bhava_bala_indicators = calculate_bhava_bala_indicators(
+        ascendant, planets, shadbala_indicators, ashtakavarga, graha_aspects
+    )
+    ashtakavarga_audit = audit_ashtakavarga(
+        ashtakavarga, ashtakavarga_shodhana, ashtakavarga_pinda
+    )
     dasha_life_timing = build_dasha_life_area_timing(dasha, bhavesh_analysis, planets)
     d9_marriage = analyze_d9_marriage(ascendant, planets, {
         "ascendant": nav_asc, "planets": nav_planets
@@ -353,6 +363,9 @@ def calculate_chart(
         "ashtakavarga_d1": ashtakavarga,
         "ashtakavarga_shodhana_d1": ashtakavarga_shodhana,
         "ashtakavarga_pinda_d1": ashtakavarga_pinda,
+        "shadbala_indicators_d1": shadbala_indicators,
+        "bhava_bala_indicators_d1": bhava_bala_indicators,
+        "ashtakavarga_audit_d1": ashtakavarga_audit,
         "dasha_life_area_timing": dasha_life_timing,
         "marriage_analysis_d1_d9": d9_marriage,
         "transit_snapshot": transit_snapshot,
