@@ -83,3 +83,42 @@ def test_advanced_division_part_boundary(division, boundary):
 def test_advanced_division_rejects_unsupported_value():
     with pytest.raises(ValueError):
         divisional_sign_advanced(0, 9)
+
+
+from divisional_engine import divisional_sign_d30, build_d40_d45_chart
+
+
+@pytest.mark.parametrize(("longitude","expected"), [
+    (0, "Aries"), (4.999999, "Aries"), (5, "Aquarius"),
+    (10, "Sagittarius"), (18, "Gemini"), (25, "Libra"),
+    (30, "Taurus"), (35, "Virgo"), (42, "Pisces"),
+    (50, "Capricorn"), (55, "Scorpio"),
+])
+def test_parashari_d30_unequal_segments(longitude, expected):
+    assert divisional_sign_d30(longitude)["sign"] == expected
+
+
+@pytest.mark.parametrize(("longitude","division","expected"), [
+    (0, 40, "Aries"), (30, 40, "Libra"), (60, 40, "Aries"),
+    (0, 45, "Aries"), (30, 45, "Leo"), (60, 45, "Sagittarius"),
+])
+def test_parashari_d40_d45_start_signs(longitude, division, expected):
+    chart = build_d40_d45_chart(
+        {"longitude": longitude},
+        {"Sun": {"longitude": longitude, "retrograde": False}},
+        division,
+    )
+    assert chart["ascendant"]["sign"] == expected
+    assert chart["planets"]["Sun"]["sign"] == expected
+
+
+@pytest.mark.parametrize(("division","boundary"), [(40, 0.75), (45, 30/45)])
+def test_d40_d45_equal_part_boundary(division, boundary):
+    chart_before = build_d40_d45_chart(
+        {"longitude": boundary - 1e-7},
+        {"Sun": {"longitude": boundary - 1e-7}}, division)
+    chart_after = build_d40_d45_chart(
+        {"longitude": boundary},
+        {"Sun": {"longitude": boundary}}, division)
+    assert chart_after["ascendant"]["division_part"] == chart_before["ascendant"]["division_part"] + 1
+    assert chart_after["ascendant"]["sign_index"] == (chart_before["ascendant"]["sign_index"] + 1) % 12
