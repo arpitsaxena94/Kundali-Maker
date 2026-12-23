@@ -1126,6 +1126,36 @@ def download_kundli_report():
         ]))
         story.extend([shodhana_table, Spacer(1, 8),
                       Paragraph(escape(shodhana.get("note", "")), styles["Italic"])])
+    pinda = chart.get("ashtakavarga_pinda_d1", {})
+    if pinda:
+        story.append(Paragraph("Ashtakavarga Pinda Sadhana", styles["Heading2"]))
+        for variant_key, variant_title in (
+            ("prose_reading", "BPHS prose multiplier reading"),
+            ("parenthetical_table_reading", "BPHS parenthetical multiplier-table reading"),
+        ):
+            variant = pinda.get("variants", {}).get(variant_key, {})
+            by_planet = variant.get("by_planet", {})
+            if not by_planet:
+                continue
+            pinda_rows = [["Graha", "Rashi Pinda", "Graha Pinda", "Shodhya Pinda"]]
+            for graha in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"):
+                item = by_planet.get(graha, {})
+                pinda_rows.append([graha, str(item.get("rashi_pinda", "")),
+                                   str(item.get("graha_pinda", "")),
+                                   str(item.get("shodhya_pinda", ""))])
+            pinda_table = Table(pinda_rows, repeatRows=1, colWidths=[35*mm, 38*mm, 38*mm, 42*mm])
+            pinda_table.setStyle(TableStyle([
+                ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+                ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+                ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+                ("FONTSIZE", (0,0), (-1,-1), 8),
+                ("PADDING", (0,0), (-1,-1), 4),
+                ("ALIGN", (1,1), (-1,-1), "CENTER"),
+            ]))
+            story.extend([Paragraph(escape(variant_title), styles["Heading3"]),
+                          pinda_table, Spacer(1, 6)])
+        story.append(Paragraph(escape(pinda.get("note", "")), styles["Italic"]))
+        story.append(Spacer(1, 8))
     story.extend([Paragraph(escape(ashta["interpretation_note"]), styles["Italic"]),
                   Spacer(1, 8),
                   Paragraph("Note: This report presents traditional Vedic astrology calculations. Interpretations are indicative, not guaranteed predictions.", styles["Italic"])])
