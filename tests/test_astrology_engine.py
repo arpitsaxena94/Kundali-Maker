@@ -150,6 +150,11 @@ def test_complete_chart_returns_d1_d9_and_vimshottari_sections():
     assert set(chart["graha_aspects_d1"]) == {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"}
     assert chart["interpretation_d1"]["house_notes"]
     assert chart["ashtakavarga_d1"]["sarvashtakavarga"]["total_bindus"] == 337
+    assert chart["shadbala_indicators_d1"]["method"].startswith("Preliminary")
+    assert len(chart["shadbala_indicators_d1"]["by_planet"]) == 7
+    assert len(chart["bhava_bala_indicators_d1"]["houses"]) == 12
+    assert chart["ashtakavarga_audit_d1"]["status"] == "pass"
+    assert all(row["passed"] for row in chart["ashtakavarga_audit_d1"]["checks"])
     assert len(chart["ashtakavarga_d1"]["bhinna_ashtakavarga"]) == 7
     assert "trikona_shodhana" in chart["ashtakavarga_shodhana_d1"]
     assert "ekadhipatya_shodhana" in chart["ashtakavarga_shodhana_d1"]
