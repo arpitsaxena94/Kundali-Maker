@@ -421,9 +421,40 @@ html_template = """
             houseBtn.addEventListener("click",()=>renderInterpretations("house"));
             planetBtn.addEventListener("click",()=>renderInterpretations("planet"));
             interpTabs.append(houseBtn,planetBtn);renderInterpretations("house");
+            const strengthTitle=document.createElement("h3");strengthTitle.className="km-subtitle";strengthTitle.textContent="ग्रहबल संकेत और दृष्टि";
+            const strengthTabs=document.createElement("div");strengthTabs.className="km-tabs";
+            const dignityBtn=document.createElement("button");dignityBtn.type="button";dignityBtn.textContent="उच्च-नीच / अस्त";
+            const aspectBtn=document.createElement("button");aspectBtn.type="button";aspectBtn.textContent="ग्रह दृष्टि";
+            const strengthGrid=document.createElement("div");strengthGrid.className="km-dasha-grid";
+            function renderStrength(mode){
+                strengthGrid.replaceChildren();
+                dignityBtn.classList.toggle("active",mode==="dignity");aspectBtn.classList.toggle("active",mode==="aspect");
+                if(mode==="dignity"){
+                    const details=chart.planetary_strength_d1||{};
+                    Object.entries(details).forEach(([planet,detail])=>{
+                        const item=document.createElement("div");item.className="km-dasha";
+                        const heading=document.createElement("strong");heading.textContent=planet+" · "+detail.dignity;
+                        const state=document.createElement("small");state.textContent=(detail.combust?"अस्त/Combust":"अस्त नहीं")+" · "+(detail.retrograde?"वक्री":"मार्गी")+" · सूर्य से दूरी "+detail.sun_angular_distance+"°";
+                        const note=document.createElement("small");note.textContent=detail.notes;
+                        item.append(heading,state,note);strengthGrid.append(item);
+                    });
+                } else {
+                    const details=chart.graha_aspects_d1||{};
+                    Object.entries(details).forEach(([planet,items])=>{
+                        const item=document.createElement("div");item.className="km-dasha";
+                        const heading=document.createElement("strong");heading.textContent=planet+" की दृष्टि";
+                        const detail=document.createElement("small");detail.textContent=items.map(x=>x.count_from_planet+"वीं दृष्टि → भाव "+x.target_house).join(" · ");
+                        const occupied=document.createElement("small");occupied.textContent=items.filter(x=>x.occupied_by.length).map(x=>"भाव "+x.target_house+": "+x.occupied_by.join(", ")).join(" | ")||"लक्षित भावों में अन्य ग्रह नहीं";
+                        item.append(heading,detail,occupied);strengthGrid.append(item);
+                    });
+                }
+            }
+            dignityBtn.addEventListener("click",()=>renderStrength("dignity"));
+            aspectBtn.addEventListener("click",()=>renderStrength("aspect"));
+            strengthTabs.append(dignityBtn,aspectBtn);renderStrength("dignity");
             const method=document.createElement("p");method.className="km-method";
-            method.textContent=(interp.disclaimer||"पारंपरिक ज्योतिषीय संकेत; निश्चित भविष्यवाणी नहीं।")+" Calculation: Sidereal zodiac · Lahiri ayanamsha · Whole Sign houses.";
-            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,method);
+            method.textContent=(interp.disclaimer||"पारंपरिक ज्योतिषीय संकेत; निश्चित भविष्यवाणी नहीं।")+" उच्च-नीच/स्वराशि, औसत अस्त-सीमा और पराशरी ग्रह-दृष्टि के प्रारंभिक नियम; पूर्ण षड्बल नहीं। राहु-केतु की विशेष दृष्टि शामिल नहीं।";
+            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,method);
             return root;
         }
 
