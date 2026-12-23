@@ -383,8 +383,12 @@ html_template = """
                 const item=document.createElement("div");item.className="km-dasha";
                 const lord=document.createElement("strong");lord.textContent=period.lord+" · "+period.duration_years+" years";
                 const dates=document.createElement("small");dates.textContent=period.start_date.slice(0,10)+" → "+period.end_date.slice(0,10);
-                item.append(lord,dates);dashaGrid.append(item);
+                const antar=document.createElement("small");
+                antar.textContent="अंतर्दशाएँ: "+(period.antardasha_periods||[]).map(p=>p.lord).join(" → ");
+                item.append(lord,dates,antar);dashaGrid.append(item);
             });
+            const currentDasha=document.createElement("p");currentDasha.className="km-method";
+            currentDasha.textContent="वर्तमान महादशा / अंतर्दशा: "+(chart.vimshottari_dasha.active_mahadasha||"चक्र से बाहर")+" / "+(chart.vimshottari_dasha.active_antardasha||"—");
             const yogaTitle=document.createElement("h3"); yogaTitle.className="km-subtitle"; yogaTitle.textContent="Detected D1 Yogas";
             const yogaGrid=document.createElement("div"); yogaGrid.className="km-dasha-grid";
             const yogas=Array.isArray(chart.yogas_d1)?chart.yogas_d1:[];
@@ -489,13 +493,19 @@ html_template = """
             const shodhana=chart.ashtakavarga_shodhana_d1||{};
             const tri=shodhana.trikona_shodhana||{};
             const eka=shodhana.ekadhipatya_shodhana||{};
+            const grahaLabels={Sun:"सूर्य",Moon:"चंद्र",Mars:"मंगल",Mercury:"बुध",Jupiter:"गुरु",Venus:"शुक्र",Saturn:"शनि"};
             const ashtaModes=[["SAV","मूल SAV"],["TRI","त्रिकोण SAV"],["EKA","एकाधिपत्य SAV"],
-                ["Sun","सूर्य BAV"],["Moon","चंद्र BAV"],["Mars","मंगल BAV"],["Mercury","बुध BAV"],
-                ["Jupiter","गुरु BAV"],["Venus","शुक्र BAV"],["Saturn","शनि BAV"]];
+                ...Object.entries(grahaLabels).map(([p,n])=>[p,n+" मूल BAV"]),
+                ...Object.entries(grahaLabels).map(([p,n])=>["TRI_"+p,n+" त्रिकोण BAV"]),
+                ...Object.entries(grahaLabels).map(([p,n])=>["EKA_"+p,n+" एकाधिपत्य BAV"])];
             function renderAshta(mode){
                 ashtaGrid.replaceChildren();
                 ashtaTabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
-                const table=mode==="SAV"?sav:mode==="TRI"?tri.sarvashtakavarga:mode==="EKA"?eka.sarvashtakavarga:bav[mode];
+                const isTri=mode==="TRI"||mode.startsWith("TRI_");
+                const isEka=mode==="EKA"||mode.startsWith("EKA_");
+                const planetKey=mode.startsWith("TRI_")?mode.slice(4):mode.startsWith("EKA_")?mode.slice(4):mode;
+                const table=mode==="SAV"?sav:mode==="TRI"?tri.sarvashtakavarga:mode==="EKA"?eka.sarvashtakavarga:
+                    isTri?tri.bhinna_ashtakavarga[planetKey]:isEka?eka.bhinna_ashtakavarga[planetKey]:bav[mode];
                 if(!table)return;
                 const total=document.createElement("p");total.className="km-method";
                 const selected=ashtaModes.find(x=>x[0]===mode);
@@ -508,7 +518,7 @@ html_template = """
                     item.append(heading,points);ashtaGrid.append(item);
                 });
                 const note=document.createElement("p");note.className="km-method";
-                note.textContent=(mode==="TRI"||mode==="EKA")?(shodhana.note||"शोधित बिंदु; मूल BAV/SAV अलग सुरक्षित हैं।"):(ashtaData.interpretation_note||"अष्टकवर्ग पारंपरिक तुलनात्मक संकेत है।");
+                note.textContent=(isTri||isEka)?(shodhana.note||"शोधित बिंदु; मूल BAV/SAV अलग सुरक्षित हैं।"):(ashtaData.interpretation_note||"अष्टकवर्ग पारंपरिक तुलनात्मक संकेत है।");
                 ashtaGrid.append(note);
             }
             ashtaModes.forEach(([mode,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.mode=mode;b.addEventListener("click",()=>renderAshta(mode));ashtaTabs.append(b);});
@@ -548,7 +558,7 @@ html_template = """
             }
             timingModes.forEach(([mode,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.mode=mode;b.addEventListener("click",()=>renderTiming(mode));timingTabs.append(b);});
             renderTiming("wealth");
-            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,ashtaTitle,ashtaTabs,ashtaGrid,timingTitle,timingTabs,timingGrid,method);
+            root.append(dashaTitle,balance,currentDasha,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,ashtaTitle,ashtaTabs,ashtaGrid,timingTitle,timingTabs,timingGrid,method);
             return root;
         }
 
