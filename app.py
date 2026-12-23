@@ -385,9 +385,23 @@ html_template = """
                 const dates=document.createElement("small");dates.textContent=period.start_date.slice(0,10)+" → "+period.end_date.slice(0,10);
                 item.append(lord,dates);dashaGrid.append(item);
             });
+            const yogaTitle=document.createElement("h3"); yogaTitle.className="km-subtitle"; yogaTitle.textContent="Detected D1 Yogas";
+            const yogaGrid=document.createElement("div"); yogaGrid.className="km-dasha-grid";
+            const yogas=Array.isArray(chart.yogas_d1)?chart.yogas_d1:[];
+            if(yogas.length){
+                yogas.forEach(yoga=>{
+                    const item=document.createElement("div");item.className="km-dasha";
+                    const name=document.createElement("strong");name.textContent=yoga.name;
+                    const basis=document.createElement("small");basis.textContent=yoga.basis;
+                    const rule=document.createElement("small");rule.textContent=yoga.rule;
+                    item.append(name,basis,rule);yogaGrid.append(item);
+                });
+            } else {
+                const none=document.createElement("p");none.textContent="No yoga matched the current basic detection rules. This does not mean the chart has no yogas.";yogaGrid.append(none);
+            }
             const method=document.createElement("p");method.className="km-method";
-            method.textContent="Calculation: Sidereal zodiac · Lahiri ayanamsha · Whole Sign houses · Mean lunar node. Traditional astrology is interpretive, not a guaranteed prediction.";
-            root.append(dashaTitle,balance,dashaGrid,method);
+            method.textContent="Calculation: Sidereal zodiac · Lahiri ayanamsha · Whole Sign houses · Mean lunar node. Yoga detection uses preliminary structural rules; full strength, aspects, combustion and divisional context require further analysis. Traditional astrology is interpretive, not a guaranteed prediction.";
+            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,method);
             return root;
         }
 
