@@ -20,6 +20,9 @@ from strength_engine import planet_strength_details, calculate_graha_aspects
 from bhavesh_engine import analyze_bhavesh
 from ashtakavarga_engine import calculate_ashtakavarga, calculate_shodhana
 from dasha_timing_engine import build_dasha_life_area_timing
+from d9_marriage_engine import analyze_d9_marriage
+from transit_engine import calculate_transit_snapshot
+from dasha_transit_engine import synthesize_dasha_transits
 
 SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
@@ -277,6 +280,13 @@ def calculate_chart(
         ashtakavarga, {name: position["sign_index"] for name, position in planets.items()}
     )
     dasha_life_timing = build_dasha_life_area_timing(dasha, bhavesh_analysis, planets)
+    d9_marriage = analyze_d9_marriage(ascendant, planets, {
+        "ascendant": nav_asc, "planets": nav_planets
+    })
+    transit_snapshot = calculate_transit_snapshot(ascendant, planets)
+    dasha_transit_synthesis = synthesize_dasha_transits(
+        dasha, transit_snapshot, bhavesh_analysis
+    )
 
     return {
         "system": {
@@ -309,6 +319,9 @@ def calculate_chart(
         "ashtakavarga_d1": ashtakavarga,
         "ashtakavarga_shodhana_d1": ashtakavarga_shodhana,
         "dasha_life_area_timing": dasha_life_timing,
+        "marriage_analysis_d1_d9": d9_marriage,
+        "transit_snapshot": transit_snapshot,
+        "dasha_transit_synthesis": dasha_transit_synthesis,
         "navamsha_d9": {
             "ascendant": nav_asc,
             "planets": nav_planets,
