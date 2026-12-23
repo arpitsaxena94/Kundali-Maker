@@ -14,6 +14,7 @@ def test_zodiac_position_wraps_longitude():
     assert position["sign"] == "Taurus"
     assert position["longitude"] == 30.0
     assert position["degree"] == 0
+    assert position["sign_lord"] == "Venus"
 
 
 def test_whole_sign_house_wraps_from_ascendant():
