@@ -454,7 +454,33 @@ html_template = """
             strengthTabs.append(dignityBtn,aspectBtn);renderStrength("dignity");
             const method=document.createElement("p");method.className="km-method";
             method.textContent=(interp.disclaimer||"पारंपरिक ज्योतिषीय संकेत; निश्चित भविष्यवाणी नहीं।")+" उच्च-नीच/स्वराशि, औसत अस्त-सीमा और पराशरी ग्रह-दृष्टि के प्रारंभिक नियम; पूर्ण षड्बल नहीं। राहु-केतु की विशेष दृष्टि शामिल नहीं।";
-            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,method);
+            const lifeTitle=document.createElement("h3");lifeTitle.className="km-subtitle";lifeTitle.textContent="भावेश विश्लेषण और जीवन क्षेत्र";
+            const lifeTabs=document.createElement("div");lifeTabs.className="km-tabs";
+            const lifeGrid=document.createElement("div");lifeGrid.className="km-dasha-grid";
+            const bhaveshData=chart.bhavesh_analysis_d1||{};
+            const lifeAreas=bhaveshData.life_areas||{};
+            const lifeModes=[["wealth","धन"],["career","करियर"],["marriage","विवाह"],["bhavesh","12 भावेश"]];
+            function renderLife(mode){
+                lifeGrid.replaceChildren();
+                lifeTabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+                const factors=mode==="bhavesh"?(bhaveshData.bhavesh||[]):((lifeAreas[mode]||{}).factors||[]);
+                factors.forEach(factor=>{
+                    const item=document.createElement("div");item.className="km-dasha";
+                    const heading=document.createElement("strong");
+                    heading.textContent=mode==="bhavesh"?("भाव "+factor.house+" · "+factor.house_name+" — "+factor.lord_hi):("भाव "+factor.house+" · "+factor.house_name+" — "+factor.lord);
+                    const detail=document.createElement("small");
+                    detail.textContent=mode==="bhavesh"?factor.interpretation:factor.summary+" राशि: "+factor.lord_sign+" · स्थिति: "+factor.dignity;
+                    const extra=document.createElement("small");
+                    extra.textContent=mode==="bhavesh"?("स्वामित्व वाले भाव: "+factor.owns_houses.join(", ")):("अस्त: "+(factor.combust?"हाँ":"नहीं")+" · वक्री: "+(factor.retrograde?"हाँ":"नहीं")+" · दृष्टि: "+(factor.aspected_by.join(", ")||"कोई दर्ज नहीं"));
+                    item.append(heading,detail,extra);lifeGrid.append(item);
+                });
+                const note=document.createElement("p");note.className="km-method";
+                note.textContent=mode==="bhavesh"?(bhaveshData.disclaimer||"भावेश स्थिति संकेत।"):((lifeAreas[mode]||{}).meaning+" "+(lifeAreas[mode]||{}).caveat);
+                lifeGrid.append(note);
+            }
+            lifeModes.forEach(([mode,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.mode=mode;b.addEventListener("click",()=>renderLife(mode));lifeTabs.append(b);});
+            renderLife("wealth");
+            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,method);
             return root;
         }
 
