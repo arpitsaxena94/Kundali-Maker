@@ -68,3 +68,27 @@ python -m flask --app app run
 
 Do not change Render's production branch from `master` until the development
 branch has passed tests and is deliberately approved for release.
+
+
+## Accounts and saved Kundlis
+
+The development build includes email/password registration and login, password
+hashing via Werkzeug, session cookies (HTTP-only, SameSite=Lax), CSRF checks on
+state-changing account requests, and per-user ownership checks for saved charts.
+
+API routes:
+- `GET /api/auth/csrf` — initialize a CSRF token for the browser session
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`
+- `GET /api/auth/me` — current account
+- `GET /api/kundlis` — list the signed-in user's saved charts
+- `POST /api/kundlis` — save a calculated chart
+- `GET /api/kundlis/<id>` — open an owned chart
+- `POST /api/kundlis/<id>/delete` — delete an owned chart
+
+Set `DATABASE_URL` to a PostgreSQL connection string for durable hosted
+storage. The app accepts Render/Neon PostgreSQL URLs and uses SQLite only as a
+local-development fallback. Set a strong random `SECRET_KEY` in the hosting
+environment; never commit either secret. The staging service still needs a
+persistent PostgreSQL connection before saved Kundlis can be considered durable.
+Email verification, password reset, and login rate limiting are follow-up
+security features and are not yet implemented.
