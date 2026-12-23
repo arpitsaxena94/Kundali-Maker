@@ -19,6 +19,7 @@ from interpretation_engine import interpret_d1
 from strength_engine import planet_strength_details, calculate_graha_aspects
 from bhavesh_engine import analyze_bhavesh
 from ashtakavarga_engine import calculate_ashtakavarga, calculate_shodhana
+from dasha_timing_engine import build_dasha_life_area_timing
 
 SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
@@ -275,6 +276,7 @@ def calculate_chart(
     ashtakavarga_shodhana = calculate_shodhana(
         ashtakavarga, {name: position["sign_index"] for name, position in planets.items()}
     )
+    dasha_life_timing = build_dasha_life_area_timing(dasha, bhavesh_analysis, planets)
 
     return {
         "system": {
@@ -306,6 +308,7 @@ def calculate_chart(
         "bhavesh_analysis_d1": bhavesh_analysis,
         "ashtakavarga_d1": ashtakavarga,
         "ashtakavarga_shodhana_d1": ashtakavarga_shodhana,
+        "dasha_life_area_timing": dasha_life_timing,
         "navamsha_d9": {
             "ascendant": nav_asc,
             "planets": nav_planets,
