@@ -322,3 +322,76 @@ def test_account_registration_rejects_weak_password():
         "email": "weak-password@example.com", "password": "short"
     }, headers={"X-CSRF-Token": csrf})
     assert response.status_code == 400
+
+
+
+def test_auth_login_logout_and_session_rotation():
+    import uuid
+
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    email = f"auth-flow-{uuid.uuid4().hex}@example.com"
+    password = "StrongPass123!"
+    registered = client.post("/api/auth/register", json={
+        "display_name": "Auth Flow", "email": email, "password": password
+    }, headers={"X-CSRF-Token": csrf})
+    assert registered.status_code == 201
+    original_csrf = registered.get_json()["csrf_token"]
+    assert client.get("/api/auth/me").get_json()["user"]["email"] == email
+
+    logout = client.post("/api/auth/logout", json={},
+                         headers={"X-CSRF-Token": original_csrf})
+    assert logout.status_code == 200
+    assert logout.get_json()["ok"] is True
+    assert client.get("/api/auth/me").get_json()["user"] is None
+
+    fresh_csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    login = client.post("/api/auth/login", json={
+        "email": email.upper(), "password": password
+    }, headers={"X-CSRF-Token": fresh_csrf})
+    assert login.status_code == 200
+    payload = login.get_json()
+    assert payload["user"]["email"] == email
+    assert payload["csrf_token"] != fresh_csrf
+    assert client.get("/api/auth/me").get_json()["user"]["email"] == email
+
+    bad_login = client.post("/api/auth/login", json={
+        "email": email, "password": "WrongPassword123!"
+    }, headers={"X-CSRF-Token": payload["csrf_token"]})
+    assert bad_login.status_code == 401
+    assert client.get("/api/auth/me").get_json()["user"]["email"] == email
+
+
+def test_auth_mutations_require_valid_csrf_token():
+    client = web_app.app.test_client()
+    response = client.post("/api/auth/register", json={
+        "email": "csrf-check@example.com", "password": "StrongPass123!"
+    })
+    assert response.status_code == 400
+
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    invalid = client.post("/api/auth/register", json={
+        "email": "csrf-check@example.com", "password": "StrongPass123!"
+    }, headers={"X-CSRF-Token": "not-the-token"})
+    assert invalid.status_code == 400
+
+    valid = client.post("/api/auth/register", json={
+        "email": "csrf-check@example.com", "password": "StrongPass123!"
+    }, headers={"X-CSRF-Token": csrf})
+    assert valid.status_code == 201
+
+
+def test_session_cookie_security_attributes():
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    response = client.post("/api/auth/register", json={
+        "email": "cookie-check@example.com", "password": "StrongPass123!"
+    }, headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 201
+    cookie_headers = response.headers.getlist("Set-Cookie")
+    session_cookie = next(value for value in cookie_headers if value.startswith("session="))
+    assert "HttpOnly" in session_cookie
+    assert "SameSite=Lax" in session_cookie
+    assert web_app.app.config["SESSION_COOKIE_HTTPONLY"] is True
+    assert web_app.app.config["SESSION_COOKIE_SAMESITE"] == "Lax"
+    assert web_app.app.config["PERMANENT_SESSION_LIFETIME"] == 60 * 60 * 24 * 14
