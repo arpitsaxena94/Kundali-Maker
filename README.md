@@ -120,8 +120,12 @@ The D1 chart now includes:
 - Dashboard tabs and a PDF summary of reduced SAV.
 
 The Shodhana sequence follows the rules described in Brihat Parashara Hora Shastra,
-chapters 67–68. Pinda calculations (chapter 69), transit-based event timing,
-D9-specific marriage synthesis, and full pratyantardasha are not included yet.
+chapters 67–68. Pinda Sadhana (chapter 69) is now calculated after both reductions,
+including Rashi Pinda, Graha Pinda and Shodhya Pinda for all seven BAVs. The source
+edition's prose multiplier sentence conflicts with its parenthetical multiplier
+tables, so both readings are returned explicitly. The prose reading is the default;
+the alternate table reading remains available for comparison. Rahu/Ketu are not
+assigned Graha Pinda multipliers because chapter 69 does not specify them.
 The life-area timing view is a structural association of D1 house ownership/
 occupancy with Vimshottari MD/AD, not a favourable/unfavourable verdict or a
 guaranteed prediction. See the source text:
@@ -138,3 +142,23 @@ The chart response and dashboard now include:
 - A transparent current Mahadasha/Antardasha plus transit-house overlap for wealth, career and marriage houses.
 
 This is an initial structural layer, not a complete transit prediction system: it does not yet include transit aspects to every natal house/lord with strength weighting, Ashtakavarga transit scoring, Saturn/Jupiter transit timing windows, Pratyantardasha, or a full D9 synthesis. Transit calculations are timestamp-dependent and must be refreshed for a new date/time. Relationship interpretations are traditional, uncertain indicators and cannot determine marriage certainty, exact timing, or a partner's identity.
+
+
+## Ashtakavarga Pinda Sadhana
+
+The chart API, dashboard and PDF now expose Chapter 69 Pinda calculations for
+each of the seven classical Bhinnashtakavarga tables:
+- Rashi Pinda: reduced sign bindus multiplied by the Rashi multipliers.
+- Graha Pinda: reduced sign bindus multiplied by the multiplier of each of the seven classical planets occupying that sign.
+- Shodhya Pinda: Rashi Pinda + Graha Pinda.
+
+The selected BPHS English edition has an internal textual discrepancy: the prose
+sentence and the parenthetical Rāśimān/Grahamān charts do not agree for some
+multipliers. KundliMaker does not silently choose or blend them; it returns both
+prose_reading (default) and parenthetical_table_reading variants. The UI lets
+the user compare them. This is a traditional calculation, not a deterministic
+prediction.
+
+Source: BPHS Chapters 67–69, especially Chapter 68's Ekadhipatya rules and
+Chapter 69's Pinda multipliers:
+https://www.iswaryajyotisha.com/pages/library.php?book=Brihat+parspara+hora+sastra#page=143
