@@ -1032,8 +1032,28 @@ def download_kundli_report():
         ("PADDING", (0,0), (-1,-1), 3),
         ("ALIGN", (2,1), (-1,-1), "CENTER"),
     ]))
-    story.extend([ashta_table, Spacer(1, 10),
-                  Paragraph(escape(ashta["interpretation_note"]), styles["Italic"]),
+    story.extend([ashta_table, Spacer(1, 10)])
+    shodhana = chart.get("ashtakavarga_shodhana_d1", {})
+    if shodhana:
+        story.append(Paragraph("Ashtakavarga Shodhana (SAV)", styles["Heading2"]))
+        shodhana_rows = [["House", "Sign", "Trikona SAV", "Ekadhipatya SAV"]]
+        tri_rows = shodhana.get("trikona_shodhana", {}).get("sarvashtakavarga", {}).get("by_house", [])
+        eka_rows = shodhana.get("ekadhipatya_shodhana", {}).get("sarvashtakavarga", {}).get("by_house", [])
+        for index, row in enumerate(tri_rows):
+            eka_value = eka_rows[index]["bindus"] if index < len(eka_rows) else ""
+            shodhana_rows.append([str(row["house"]), row["sign"], str(row["bindus"]), str(eka_value)])
+        shodhana_table = Table(shodhana_rows, repeatRows=1, colWidths=[18*mm, 42*mm, 45*mm, 50*mm])
+        shodhana_table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+            ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+            ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+            ("FONTSIZE", (0,0), (-1,-1), 8),
+            ("PADDING", (0,0), (-1,-1), 4),
+            ("ALIGN", (2,1), (-1,-1), "CENTER"),
+        ]))
+        story.extend([shodhana_table, Spacer(1, 8),
+                      Paragraph(escape(shodhana.get("note", "")), styles["Italic"])])
+    story.extend([Paragraph(escape(ashta["interpretation_note"]), styles["Italic"]),
                   Spacer(1, 8),
                   Paragraph("Note: This report presents traditional Vedic astrology calculations. Interpretations are indicative, not guaranteed predictions.", styles["Italic"])])
     doc.build(story)
