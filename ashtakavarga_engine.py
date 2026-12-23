@@ -79,6 +79,7 @@ def calculate_ashtakavarga(planet_signs: dict[str, int], ascendant_sign: int) ->
                         for s in range(12)],
             "by_house": [
                 {"house": h+1, "sign": SIGNS[(int(ascendant_sign)+h)%12],
+                 "sign_index": (int(ascendant_sign)+h)%12,
                  "bindus": sign_points[(int(ascendant_sign)+h)%12]}
                 for h in range(12)
             ],
@@ -93,6 +94,7 @@ def calculate_ashtakavarga(planet_signs: dict[str, int], ascendant_sign: int) ->
                     for s in range(12)],
         "by_house": [
             {"house": h+1, "sign": SIGNS[(int(ascendant_sign)+h)%12],
+             "sign_index": (int(ascendant_sign)+h)%12,
              "bindus": sav_points[(int(ascendant_sign)+h)%12]}
             for h in range(12)
         ],
