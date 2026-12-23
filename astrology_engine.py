@@ -24,7 +24,10 @@ from d9_marriage_engine import analyze_d9_marriage
 from transit_engine import calculate_transit_snapshot
 from dasha_transit_engine import synthesize_dasha_transits
 from pinda_engine import calculate_pinda
-from divisional_engine import (build_divisional_chart, analyze_d7, analyze_d10,\n                               build_special_divisional_chart, analyze_d2, analyze_d3, analyze_d12)
+from divisional_engine import (
+    build_divisional_chart, analyze_d7, analyze_d10,
+    build_special_divisional_chart, analyze_d2, analyze_d3, analyze_d12,
+)
 
 SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
