@@ -17,6 +17,7 @@ import swisseph as swe
 from yoga_engine import detect_yogas
 from interpretation_engine import interpret_d1
 from strength_engine import planet_strength_details, calculate_graha_aspects
+from bhavesh_engine import analyze_bhavesh
 
 SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
@@ -238,6 +239,9 @@ def calculate_chart(
 
     moon_longitude = longitudes["Moon"]
     dasha = calculate_vimshottari_dasha(moon_longitude, utc_birth)
+    strength_details = planet_strength_details(planets)
+    graha_aspects = calculate_graha_aspects(planets)
+    bhavesh_analysis = analyze_bhavesh(ascendant, planets, strength_details, graha_aspects)
 
     return {
         "system": {
@@ -264,8 +268,9 @@ def calculate_chart(
         "planets": planets,
         "yogas_d1": detect_yogas(ascendant, planets),
         "interpretation_d1": interpret_d1(ascendant, planets),
-        "planetary_strength_d1": planet_strength_details(planets),
-        "graha_aspects_d1": calculate_graha_aspects(planets),
+        "planetary_strength_d1": strength_details,
+        "graha_aspects_d1": graha_aspects,
+        "bhavesh_analysis_d1": bhavesh_analysis,
         "navamsha_d9": {
             "ascendant": nav_asc,
             "planets": nav_planets,
