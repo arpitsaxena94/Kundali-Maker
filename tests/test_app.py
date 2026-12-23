@@ -142,6 +142,9 @@ def test_homepage_renders():
     assert "D30 · त्रिंशांश — चुनौतियाँ एवं सावधानी".encode("utf-8") in response.data
     assert "D40 · खवेदांश — वंशगत प्रभाव".encode("utf-8") in response.data
     assert "D45 · अक्षवेदांश — चरित्र एवं संस्कार".encode("utf-8") in response.data
+    assert "षड्बल संकेतक (प्रारंभिक घटक)".encode("utf-8") in response.data
+    assert "भावबल संकेतक · 12 भाव".encode("utf-8") in response.data
+    assert "अष्टकवर्ग गणना ऑडिट".encode("utf-8") in response.data
     assert "वर्तमान गोचर — लाहिड़ी / निरयन".encode("utf-8") in response.data
     assert "दशा + गोचर संयुक्त संकेत".encode("utf-8") in response.data
 
