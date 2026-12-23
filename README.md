@@ -3,7 +3,7 @@
 The `development` branch is the active implementation branch. The current deployed
 application remains on `master`; changes here do not deploy to Render.
 
-## Vedic D1 calculation API
+## Vedic D1, D9 and Vimshottari API
 
 `POST /api/kundli/d1`
 
@@ -21,21 +21,26 @@ The birth datetime must include its UTC offset. The server converts it to UTC
 before calculating the chart. Coordinates are decimal degrees.
 
 Current calculation conventions:
-- Sidereal zodiac with Lahiri ayanamsha
-- Swiss Ephemeris planetary positions
+- Sidereal zodiac with Lahiri ayanamsha and Swiss Ephemeris
 - Mean lunar node (Rahu); Ketu is calculated exactly opposite Rahu
-- Whole-sign houses
+- Whole-sign houses for D1 and D9
 - 27 equal nakshatras and four padas per nakshatra
 - Nakshatra lords follow the traditional nine-lord Vimshottari sequence
+- D9 uses the Parashara movable/fixed/dual sign sequence
+- Vimshottari year length is 365.2425 days
 
-The Ascendant and all nine grahas (Sun, Moon, Mars, Mercury, Jupiter, Venus,
-Saturn, Rahu and Ketu) include sign degree, nakshatra name/number, pada,
-nakshatra lord and the lord's Vimshottari mahadasha duration. Planet records
-also include retrograde status and whole-sign house.
+The response contains D1 positions for the Ascendant and nine grahas, including
+sign lord, degree, nakshatra, pada, nakshatra lord, house and retrograde status.
+It also contains a D9/Navamsha Ascendant and planetary sign/house placements.
 
-This is an expanded D1 calculation-engine milestone. D9/Navamsha, calculated
-Vimshottari balance and date ranges, yogas, doshas, transits, place-name lookup
-and a user interface are still pending.
+The Vimshottari section is based on the calculated sidereal Moon longitude. It
+returns the birth mahadasha balance and nine sequential mahadasha date ranges.
+The first period's start can precede birth because that mahadasha was already
+running at birth. Dates are UTC ISO-8601 timestamps.
+
+These are calculation-engine outputs; interpretive reports, antardasha/
+pratyantardasha tables, yogas, doshas, transits, place-name lookup and a
+dedicated user interface are still pending.
 
 ## Local development
 
