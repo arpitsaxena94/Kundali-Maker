@@ -634,6 +634,9 @@ html_template = """
             renderDivisionalSection("D16 · षोडशांश — सुख-सुविधाएँ","shodashamsha_d16","shodashamsha_analysis_d16","focus_houses","note","सुख भाव");
             renderDivisionalSection("D20 · विंशांश — साधना एवं आध्यात्मिकता","vimshamsha_d20","vimshamsha_analysis_d20","focus_houses","note","साधना भाव");
             renderDivisionalSection("D24 · चतुर्विंशांश — शिक्षा एवं विद्या","siddhamsha_d24","siddhamsha_analysis_d24","focus_houses","note","विद्या भाव");
+            renderDivisionalSection("D30 · त्रिंशांश — चुनौतियाँ एवं सावधानी","trimsamsha_d30","trimsamsha_analysis_d30","focus_houses","note","त्रिंशांश भाव");
+            renderDivisionalSection("D40 · खवेदांश — वंशगत प्रभाव","khavedamsha_d40","khavedamsha_analysis_d40","focus_houses","note","खवेदांश भाव");
+            renderDivisionalSection("D45 · अक्षवेदांश — चरित्र एवं संस्कार","akshavedamsha_d45","akshavedamsha_analysis_d45","focus_houses","note","अक्षवेदांश भाव");
 
             const transitTitle=document.createElement("h3");transitTitle.className="km-subtitle";transitTitle.textContent="वर्तमान गोचर — लाहिड़ी / निरयन";
             const transitGrid=document.createElement("div");transitGrid.className="km-dasha-grid";
