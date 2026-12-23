@@ -458,6 +458,49 @@ html_template = """
             strengthTabs.append(dignityBtn,aspectBtn);renderStrength("dignity");
             const method=document.createElement("p");method.className="km-method";
             method.textContent=(interp.disclaimer||"पारंपरिक ज्योतिषीय संकेत; निश्चित भविष्यवाणी नहीं।")+" उच्च-नीच/स्वराशि, औसत अस्त-सीमा और पराशरी ग्रह-दृष्टि के प्रारंभिक नियम; पूर्ण षड्बल नहीं। राहु-केतु की विशेष दृष्टि शामिल नहीं।";
+
+            const shadbalaTitle=document.createElement("h3");shadbalaTitle.className="km-subtitle";shadbalaTitle.textContent="षड्बल संकेतक (प्रारंभिक घटक)";
+            root.append(shadbalaTitle);
+            const shadbalaData=chart.shadbala_indicators_d1||{};
+            const shadbalaGrid=document.createElement("div");shadbalaGrid.className="km-dasha-grid";
+            Object.entries(shadbalaData.by_planet||{}).forEach(([planet,item])=>{
+                const card=document.createElement("div");card.className="km-dasha";
+                const heading=document.createElement("strong");heading.textContent=planet+" · "+item.partial_total+" अंक";
+                const parts=document.createElement("small");parts.textContent=Object.entries(item.components||{}).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");
+                const note=document.createElement("small");note.textContent=item.notes||"";
+                card.append(heading,parts,note);shadbalaGrid.append(card);
+            });
+            root.append(shadbalaGrid);
+            const shadbalaNote=document.createElement("p");shadbalaNote.className="km-method";
+            shadbalaNote.textContent=(shadbalaData.disclaimer||"यह पूर्ण शास्त्रीय षड्बल नहीं है.")+" शामिल: उच्चबल, अनुमानित दिग्बल, अनुमानित पक्षबल और नैसर्गिक बल।";
+            root.append(shadbalaNote);
+
+            const bhavaTitle=document.createElement("h3");bhavaTitle.className="km-subtitle";bhavaTitle.textContent="भावबल संकेतक · 12 भाव";
+            root.append(bhavaTitle);
+            const bhavaData=chart.bhava_bala_indicators_d1||{};
+            const bhavaGrid=document.createElement("div");bhavaGrid.className="km-dasha-grid";
+            (bhavaData.houses||[]).forEach(row=>{
+                const card=document.createElement("div");card.className="km-dasha";
+                const heading=document.createElement("strong");heading.textContent="भाव "+row.house+" · "+row.sign;
+                const detail=document.createElement("small");detail.textContent="भावेश "+row.lord+" · प्रारंभिक ग्रह-बल "+row.lord_partial_strength+" · SAV "+row.sav_bindus;
+                const occupants=document.createElement("small");occupants.textContent="स्थित ग्रह: "+(row.occupants||[]).join(", ")+" · दृष्टि: "+(row.aspected_by||[]).join(", ");
+                card.append(heading,detail,occupants);bhavaGrid.append(card);
+            });
+            root.append(bhavaGrid);
+            const bhavaNote=document.createElement("p");bhavaNote.className="km-method";bhavaNote.textContent=bhavaData.disclaimer||"भावबल के संकेत अलग-अलग दिखाए गए हैं; पूर्ण शास्त्रीय भावबल नहीं।";root.append(bhavaNote);
+
+            const auditTitle=document.createElement("h3");auditTitle.className="km-subtitle";auditTitle.textContent="अष्टकवर्ग गणना ऑडिट";
+            root.append(auditTitle);
+            const auditData=chart.ashtakavarga_audit_d1||{};
+            const auditGrid=document.createElement("div");auditGrid.className="km-dasha-grid";
+            (auditData.checks||[]).forEach(check=>{
+                const card=document.createElement("div");card.className="km-dasha";
+                const heading=document.createElement("strong");heading.textContent=(check.passed?"✓ ":"⚠ ")+check.check;
+                const detail=document.createElement("small");detail.textContent="अपेक्षित: "+check.expected+" · प्राप्त: "+check.actual;
+                card.append(heading,detail);auditGrid.append(card);
+            });
+            root.append(auditGrid);
+            const auditNote=document.createElement("p");auditNote.className="km-method";auditNote.textContent="ऑडिट स्थिति: "+(auditData.status||"review")+" · "+(auditData.caveats||[]).join(" ");root.append(auditNote);
             const lifeTitle=document.createElement("h3");lifeTitle.className="km-subtitle";lifeTitle.textContent="भावेश विश्लेषण और जीवन क्षेत्र";
             const lifeTabs=document.createElement("div");lifeTabs.className="km-tabs";
             const lifeGrid=document.createElement("div");lifeGrid.className="km-dasha-grid";
