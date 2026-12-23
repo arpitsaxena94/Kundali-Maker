@@ -3,6 +3,10 @@
 The `development` branch is the active implementation branch. The current deployed
 application remains on `master`; changes here do not deploy to Render.
 
+## Health check
+
+`GET /healthz` returns a small JSON readiness response and is intended for deployment health checks and monitoring.
+
 ## Vedic D1, D9 and Vimshottari API
 
 `POST /api/kundli/d1`
