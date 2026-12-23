@@ -139,6 +139,9 @@ def test_homepage_renders():
     assert "D16 · षोडशांश — सुख-सुविधाएँ".encode("utf-8") in response.data
     assert "D20 · विंशांश — साधना एवं आध्यात्मिकता".encode("utf-8") in response.data
     assert "D24 · चतुर्विंशांश — शिक्षा एवं विद्या".encode("utf-8") in response.data
+    assert "D30 · त्रिंशांश — चुनौतियाँ एवं सावधानी".encode("utf-8") in response.data
+    assert "D40 · खवेदांश — वंशगत प्रभाव".encode("utf-8") in response.data
+    assert "D45 · अक्षवेदांश — चरित्र एवं संस्कार".encode("utf-8") in response.data
     assert "वर्तमान गोचर — लाहिड़ी / निरयन".encode("utf-8") in response.data
     assert "दशा + गोचर संयुक्त संकेत".encode("utf-8") in response.data
 
