@@ -399,9 +399,31 @@ html_template = """
             } else {
                 const none=document.createElement("p");none.textContent="No yoga matched the current basic detection rules. This does not mean the chart has no yogas.";yogaGrid.append(none);
             }
+            const interp=chart.interpretation_d1||{};
+            const interpTitle=document.createElement("h3");interpTitle.className="km-subtitle";interpTitle.textContent="हिंदी फलित संकेत";
+            const interpTabs=document.createElement("div");interpTabs.className="km-tabs";
+            const houseBtn=document.createElement("button");houseBtn.type="button";houseBtn.textContent="भाववार फल";
+            const planetBtn=document.createElement("button");planetBtn.type="button";planetBtn.textContent="ग्रहवार फल";
+            const interpGrid=document.createElement("div");interpGrid.className="km-dasha-grid";
+            function renderInterpretations(mode){
+                const items=mode==="house"?(interp.house_notes||[]):(interp.planetary_notes||[]);
+                houseBtn.classList.toggle("active",mode==="house");planetBtn.classList.toggle("active",mode==="planet");
+                interpGrid.replaceChildren();
+                items.forEach(note=>{
+                    const item=document.createElement("div");item.className="km-dasha";
+                    const heading=document.createElement("strong");
+                    heading.textContent=mode==="house"?("भाव "+note.house+" · "+note.title):note.title;
+                    const summary=document.createElement("small");summary.textContent=note.summary;
+                    const detail=document.createElement("small");detail.textContent=mode==="house"?note.interpretation:(note.context+" नक्षत्र: "+note.nakshatra+" · पाद "+note.pada);
+                    item.append(heading,summary,detail);interpGrid.append(item);
+                });
+            }
+            houseBtn.addEventListener("click",()=>renderInterpretations("house"));
+            planetBtn.addEventListener("click",()=>renderInterpretations("planet"));
+            interpTabs.append(houseBtn,planetBtn);renderInterpretations("house");
             const method=document.createElement("p");method.className="km-method";
-            method.textContent="Calculation: Sidereal zodiac · Lahiri ayanamsha · Whole Sign houses · Mean lunar node. Yoga detection uses preliminary structural rules; full strength, aspects, combustion and divisional context require further analysis. Traditional astrology is interpretive, not a guaranteed prediction.";
-            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,method);
+            method.textContent=(interp.disclaimer||"पारंपरिक ज्योतिषीय संकेत; निश्चित भविष्यवाणी नहीं।")+" Calculation: Sidereal zodiac · Lahiri ayanamsha · Whole Sign houses.";
+            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,method);
             return root;
         }
 
