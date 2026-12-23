@@ -108,3 +108,21 @@ implementation. This is unmodified Rashi Ashtakavarga; Trikona/Ekadhipatya
 Shodhana and Pinda calculations are not included. The dashboard and PDF report
 show the calculated bindu tables. Bindu counts are traditional comparative
 indicators, not guaranteed predictions.
+
+
+## Ashtakavarga Shodhana and Dasha Timing
+
+The D1 chart now includes:
+- Trikona Shodhana followed by Ekadhipatya Shodhana for each of the seven BAV tables.
+- Separate reduced SAV tables for both stages; the original unmodified BAV/SAV tables remain unchanged.
+- Vimshottari Antardasha (nine sub-periods within each Mahadasha) and current MD/AD labels.
+- A D1 house-link view that maps MD/AD lords to wealth (2, 5, 9, 11), career (2, 6, 10, 11), and marriage (2, 7, 8, 11, 12) houses.
+- Dashboard tabs and a PDF summary of reduced SAV.
+
+The Shodhana sequence follows the rules described in Brihat Parashara Hora Shastra,
+chapters 67–68. Pinda calculations (chapter 69), transit-based event timing,
+D9-specific marriage synthesis, and full pratyantardasha are not included yet.
+The life-area timing view is a structural association of D1 house ownership/
+occupancy with Vimshottari MD/AD, not a favourable/unfavourable verdict or a
+guaranteed prediction. See the source text:
+https://vedpuran.net/wp-content/uploads/2021/04/brihat_parashara_hora_shastra_english_v.pdf
