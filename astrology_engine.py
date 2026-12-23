@@ -18,6 +18,7 @@ from yoga_engine import detect_yogas
 from interpretation_engine import interpret_d1
 from strength_engine import planet_strength_details, calculate_graha_aspects
 from bhavesh_engine import analyze_bhavesh
+from ashtakavarga_engine import calculate_ashtakavarga
 
 SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
@@ -242,6 +243,9 @@ def calculate_chart(
     strength_details = planet_strength_details(planets)
     graha_aspects = calculate_graha_aspects(planets)
     bhavesh_analysis = analyze_bhavesh(ascendant, planets, strength_details, graha_aspects)
+    ashtakavarga = calculate_ashtakavarga(
+        {name: position["sign_index"] for name, position in planets.items()}, asc_sign
+    )
 
     return {
         "system": {
@@ -271,6 +275,7 @@ def calculate_chart(
         "planetary_strength_d1": strength_details,
         "graha_aspects_d1": graha_aspects,
         "bhavesh_analysis_d1": bhavesh_analysis,
+        "ashtakavarga_d1": ashtakavarga,
         "navamsha_d9": {
             "ascendant": nav_asc,
             "planets": nav_planets,
