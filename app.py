@@ -122,7 +122,20 @@ html_template = """
         <h1>Horoscope & Image Generator</h1>
         <hr>
 
-        <h2 class="section-title">Get Horoscope & Generate an Image</h2>
+
+        <section style="margin:28px 0;padding:22px;border:1px solid #ddd;border-radius:12px">
+          <h2>Vedic Kundli Generator</h2>
+          <form id="kundliForm" style="display:grid;gap:12px">
+            <label>Birth date <input id="birthDate" type="date" required></label>
+            <label>Birth time <input id="birthTime" type="time" required></label>
+            <label>Birth city / place <input id="birthPlace" type="search" placeholder="Search city, e.g. Jhansi" autocomplete="off" required></label>
+            <div id="placeResults"></div><p id="placeSelected">Choose your birthplace from search results.</p>
+            <button type="submit">Generate Vedic Kundli</button>
+          </form>
+          <p style="font-size:12px;color:#777">Coordinates and historical timezone are looked up from the selected place and birth date.</p>
+          <div id="kundliStatus" role="status" aria-live="polite"></div><div id="kundliOutput"></div>
+        </section>
+\n        <h2 class="section-title">Get Horoscope & Generate an Image</h2>
         <div class="controls">
             <select id="sign">
                 <option value="aries">Aries (मेष)</option>
