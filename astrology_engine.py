@@ -158,18 +158,44 @@ def calculate_vimshottari_dasha(
         lord_index = (first_lord_index + offset) % 9
         years = VIMSHOTTARI_YEARS[lord_index]
         end = cursor + timedelta(days=years * DAYS_PER_VIMSHOTTARI_YEAR)
+        antar_periods = []
+        antar_cursor = cursor
+        for antar_offset in range(9):
+            antar_index = (lord_index + antar_offset) % 9
+            antar_lord = VIMSHOTTARI_LORDS[antar_index]
+            antar_years = years * VIMSHOTTARI_YEARS[antar_index] / 120.0
+            antar_end = antar_cursor + timedelta(days=antar_years * DAYS_PER_VIMSHOTTARI_YEAR)
+            antar_periods.append({
+                "lord": antar_lord,
+                "duration_years": round(antar_years, 8),
+                "start_date": antar_cursor.isoformat(),
+                "end_date": antar_end.isoformat(),
+            })
+            antar_cursor = antar_end
         periods.append({
             "lord": VIMSHOTTARI_LORDS[lord_index],
             "duration_years": years,
             "start_date": cursor.isoformat(),
             "end_date": end.isoformat(),
             "remaining_at_birth_days": round(remaining_days, 3) if offset == 0 else None,
+            "antardasha_periods": antar_periods,
         })
         cursor = end
+
+    now = datetime.now(timezone.utc)
+    active_maha = next((p for p in periods
+        if datetime.fromisoformat(p["start_date"]) <= now < datetime.fromisoformat(p["end_date"])), None)
+    active_antar = None
+    if active_maha:
+        active_antar = next((p for p in active_maha["antardasha_periods"]
+            if datetime.fromisoformat(p["start_date"]) <= now < datetime.fromisoformat(p["end_date"])), None)
 
     return {
         "system": "Vimshottari",
         "year_length_days": DAYS_PER_VIMSHOTTARI_YEAR,
+        "as_of_utc": now.isoformat(),
+        "active_mahadasha": active_maha["lord"] if active_maha else None,
+        "active_antardasha": active_antar["lord"] if active_antar else None,
         "birth_nakshatra": NAKSHATRAS[nak_index],
         "birth_nakshatra_lord": VIMSHOTTARI_LORDS[first_lord_index],
         "elapsed_fraction_of_birth_nakshatra": round(traversed_fraction, 8),
