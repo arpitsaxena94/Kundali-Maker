@@ -92,3 +92,19 @@ environment; never commit either secret. The staging service still needs a
 persistent PostgreSQL connection before saved Kundlis can be considered durable.
 Email verification, password reset, and login rate limiting are follow-up
 security features and are not yet implemented.
+
+
+## Ashtakavarga (D1)
+
+The D1 response includes:
+- Seven classical Bhinnashtakavarga tables (Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn)
+- Sarvashtakavarga (SAV), calculated by summing the seven BAV tables
+- Sign-wise and Ascendant-relative whole-sign-house views
+- Fixed classical totals: Sun 48, Moon 49, Mars 39, Mercury 54, Jupiter 56, Venus 52, Saturn 39; SAV 337
+
+The standard Parashari/BPHS benefic-position tables use the seven classical
+grahas plus Lagna as contributors. Rahu and Ketu are not contributors in this
+implementation. This is unmodified Rashi Ashtakavarga; Trikona/Ekadhipatya
+Shodhana and Pinda calculations are not included. The dashboard and PDF report
+show the calculated bindu tables. Bindu counts are traditional comparative
+indicators, not guaranteed predictions.
