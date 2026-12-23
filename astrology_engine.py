@@ -287,7 +287,7 @@ def calculate_chart(
     dasha_life_timing = build_dasha_life_area_timing(dasha, bhavesh_analysis, planets)
     d9_marriage = analyze_d9_marriage(ascendant, planets, {
         "ascendant": nav_asc, "planets": nav_planets
-    })
+    }, strength_details)
     transit_snapshot = calculate_transit_snapshot(ascendant, planets)
     dasha_transit_synthesis = synthesize_dasha_transits(
         dasha, transit_snapshot, bhavesh_analysis
