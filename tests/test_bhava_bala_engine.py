@@ -20,4 +20,4 @@ def test_bhava_bala_returns_twelve_separate_house_factors():
     assert result["houses"][0]["lord"] == "Mars"
     assert result["houses"][0]["occupants"] == ["Sun"]
     assert result["houses"][3]["aspected_by"] == ["Mars"]
-    assert "not" in result["disclaimer"].lower()
+    assert "पूर्ण पारंपरिक" in result["disclaimer"]
