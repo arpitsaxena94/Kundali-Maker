@@ -122,3 +122,43 @@ def test_d40_d45_equal_part_boundary(division, boundary):
         {"Sun": {"longitude": boundary}}, division)
     assert chart_after["ascendant"]["division_part"] == chart_before["ascendant"]["division_part"] + 1
     assert chart_after["ascendant"]["sign_index"] == (chart_before["ascendant"]["sign_index"] + 1) % 12
+
+
+from d60_engine import shashtiamsha_position, build_d60_chart, analyze_d60
+
+
+def test_d60_parashari_sign_counting_and_bp_hs_example():
+    # BPHS commentary example: Capricorn 13°25' counts three signs from Capricorn -> Pisces.
+    pos = shashtiamsha_position(270 + 13 + 25/60)
+    assert pos["sign"] == "Pisces"
+    assert pos["division_part"] == 27
+    assert pos["shashtiamsha_name"] == "Ghora"  # even sign names run in reverse
+    assert pos["shashtiamsha_number"] == 34
+
+
+def test_d60_half_degree_boundary_advances_sign_and_amsha():
+    before = shashtiamsha_position(30 + 0.5 - 1e-8)
+    after = shashtiamsha_position(30 + 0.5)
+    assert before["sign"] == "Taurus"
+    assert after["sign"] == "Gemini"
+    assert after["division_part"] == before["division_part"] + 1
+    assert after["shashtiamsha_number"] == before["shashtiamsha_number"] - 1
+
+
+def test_d60_odd_sign_names_run_forward_and_even_sign_names_reverse():
+    odd = shashtiamsha_position(0)
+    even = shashtiamsha_position(30)
+    assert odd["shashtiamsha_name"] == "Ghora"
+    assert even["shashtiamsha_number"] == 60
+    assert even["shashtiamsha_name"] == "Chandrarekha"
+
+
+def test_d60_chart_includes_ascendant_all_planets_and_time_sensitivity():
+    asc = {"longitude": 10}
+    planets = {"Sun": {"longitude": 15}, "Moon": {"longitude": 42, "retrograde": False}}
+    chart = build_d60_chart(asc, planets)
+    analysis = analyze_d60(chart)
+    assert chart["division"] == "D60"
+    assert set(chart["planets"]) == {"Sun", "Moon"}
+    assert len(analysis["focus_houses"]) == 12
+    assert "birth-time-sensitive" in chart["birth_time_sensitivity"]
