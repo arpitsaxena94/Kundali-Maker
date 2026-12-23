@@ -4,6 +4,7 @@ import requests
 import base64
 import json
 import os
+from astrology_engine import ChartInputError, calculate_chart
 HUGGING_FACE_TOKEN = os.environ.get("HUGGING_FACE_TOKEN")
 
 # ==== SETUP ====
@@ -255,6 +256,34 @@ def generate_image():
 
     except Exception as e:
         return jsonify({"error": f"An unexpected server error occurred: {e}"}), 500
+
+
+@app.route("/api/kundli/d1", methods=["POST"])
+def create_d1_chart():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Send a JSON object with birth details."}), 400
+
+    required = ("birth_datetime", "latitude", "longitude")
+    missing = [field for field in required if data.get(field) is None]
+    if missing:
+        return jsonify({
+            "error": "Missing required birth details.",
+            "missing_fields": missing,
+        }), 400
+
+    try:
+        chart = calculate_chart(
+            birth_datetime=data["birth_datetime"],
+            latitude=data["latitude"],
+            longitude=data["longitude"],
+        )
+        return jsonify(chart), 200
+    except ChartInputError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        app.logger.exception("D1 chart calculation failed")
+        return jsonify({"error": "Chart calculation failed. Check server logs."}), 500
 
 
 # ==== RUN ====
