@@ -81,7 +81,7 @@ def test_geometric_dig_bala_is_maximum_at_ideal_angle_and_zero_opposite():
     from shadbala_engine import calculate_shadbala_indicators
     planets = _planets()
     planets["Jupiter"] = _p(0, 1, 0)
-    planets["Saturn"] = _p(0, 1, 180)
+    planets["Saturn"] = _p(0, 1, 0)
     result = calculate_shadbala_indicators(planets, 0, 270)
     assert result["by_planet"]["Jupiter"]["components"]["dig_bala_geometric"] == 60
     assert result["by_planet"]["Saturn"]["components"]["dig_bala_geometric"] == 0
