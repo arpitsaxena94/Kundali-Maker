@@ -104,3 +104,88 @@ def test_image_generation_rejects_oversized_prompt(monkeypatch):
     monkeypatch.setattr(web_app, "HUGGING_FACE_TOKEN", "test-token")
     response = web_app.app.test_client().get("/generate-image?prompt=" + ("x" * 1001))
     assert response.status_code == 400
+
+
+def test_healthz_returns_ready():
+    response = web_app.app.test_client().get("/healthz")
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "ok"}
+
+
+def test_homepage_renders():
+    response = web_app.app.test_client().get("/")
+    assert response.status_code == 200
+    assert b"Horoscope & Image Generator" in response.data
+
+
+def test_d1_rejects_non_json_payload():
+    response = web_app.app.test_client().post(
+        "/api/kundli/d1", data="not-json", content_type="text/plain"
+    )
+    assert response.status_code == 400
+
+
+def test_d1_reports_missing_fields():
+    response = web_app.app.test_client().post(
+        "/api/kundli/d1", json={"birth_datetime": "2001-08-14T05:30:00+05:30"}
+    )
+    assert response.status_code == 400
+    assert set(response.get_json()["missing_fields"]) == {"latitude", "longitude"}
+
+
+def test_d1_returns_chart_when_engine_succeeds(monkeypatch):
+    expected = {"ascendant": {"sign": "Taurus"}, "planets": {}}
+
+    def fake_calculate_chart(**kwargs):
+        assert kwargs == {
+            "birth_datetime": "2001-08-14T05:30:00+05:30",
+            "latitude": 19.076,
+            "longitude": 72.8777,
+        }
+        return expected
+
+    monkeypatch.setattr(web_app, "calculate_chart", fake_calculate_chart)
+    response = web_app.app.test_client().post(
+        "/api/kundli/d1",
+        json={
+            "birth_datetime": "2001-08-14T05:30:00+05:30",
+            "latitude": 19.076,
+            "longitude": 72.8777,
+        },
+    )
+    assert response.status_code == 200
+    assert response.get_json() == expected
+
+
+def test_d1_returns_400_for_chart_input_error(monkeypatch):
+    def raise_input_error(**kwargs):
+        raise web_app.ChartInputError("latitude must be between -90 and 90")
+
+    monkeypatch.setattr(web_app, "calculate_chart", raise_input_error)
+    response = web_app.app.test_client().post(
+        "/api/kundli/d1",
+        json={
+            "birth_datetime": "2001-08-14T05:30:00+05:30",
+            "latitude": 120,
+            "longitude": 72,
+        },
+    )
+    assert response.status_code == 400
+    assert "latitude" in response.get_json()["error"]
+
+
+def test_d1_hides_unexpected_engine_exception(monkeypatch):
+    def raise_runtime_error(**kwargs):
+        raise RuntimeError("private internal detail")
+
+    monkeypatch.setattr(web_app, "calculate_chart", raise_runtime_error)
+    response = web_app.app.test_client().post(
+        "/api/kundli/d1",
+        json={
+            "birth_datetime": "2001-08-14T05:30:00+05:30",
+            "latitude": 19.076,
+            "longitude": 72.8777,
+        },
+    )
+    assert response.status_code == 500
+    assert "private internal detail" not in response.get_data(as_text=True)
