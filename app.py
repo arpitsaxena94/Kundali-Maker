@@ -628,6 +628,9 @@ html_template = """
             }
             renderDivisionalSection("D10 · दशमांश — करियर / कर्म विश्लेषण","dashamsha_d10","dashamsha_analysis_d10","focus_houses","note","कर्म भाव");
             renderDivisionalSection("D7 · सप्तमांश — संतान / सृजन संकेत","saptamsha_d7","saptamsha_analysis_d7","focus_houses","note","संतान भाव");
+            renderDivisionalSection("D2 · होरा — धन एवं संसाधन","hora_d2","hora_analysis_d2","focus_houses","note","धन भाव");
+            renderDivisionalSection("D3 · द्रेष्काण — पराक्रम एवं सहोदर","drekkana_d3","drekkana_analysis_d3","focus_houses","note","पराक्रम भाव");
+            renderDivisionalSection("D12 · द्वादशांश — माता-पिता एवं वंश","dwadashamsha_d12","dwadashamsha_analysis_d12","focus_houses","note","वंश भाव");
 
             const transitTitle=document.createElement("h3");transitTitle.className="km-subtitle";transitTitle.textContent="वर्तमान गोचर — लाहिड़ी / निरयन";
             const transitGrid=document.createElement("div");transitGrid.className="km-dasha-grid";
