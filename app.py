@@ -486,14 +486,20 @@ html_template = """
             const ashtaData=chart.ashtakavarga_d1||{};
             const bav=ashtaData.bhinna_ashtakavarga||{};
             const sav=ashtaData.sarvashtakavarga||{};
-            const ashtaModes=[["SAV","सर्वाष्टकवर्ग"],["Sun","सूर्य"],["Moon","चंद्र"],["Mars","मंगल"],["Mercury","बुध"],["Jupiter","गुरु"],["Venus","शुक्र"],["Saturn","शनि"]];
+            const shodhana=chart.ashtakavarga_shodhana_d1||{};
+            const tri=shodhana.trikona_shodhana||{};
+            const eka=shodhana.ekadhipatya_shodhana||{};
+            const ashtaModes=[["SAV","मूल SAV"],["TRI","त्रिकोण SAV"],["EKA","एकाधिपत्य SAV"],
+                ["Sun","सूर्य BAV"],["Moon","चंद्र BAV"],["Mars","मंगल BAV"],["Mercury","बुध BAV"],
+                ["Jupiter","गुरु BAV"],["Venus","शुक्र BAV"],["Saturn","शनि BAV"]];
             function renderAshta(mode){
                 ashtaGrid.replaceChildren();
                 ashtaTabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
-                const table=mode==="SAV"?sav:bav[mode];
+                const table=mode==="SAV"?sav:mode==="TRI"?tri.sarvashtakavarga:mode==="EKA"?eka.sarvashtakavarga:bav[mode];
                 if(!table)return;
                 const total=document.createElement("p");total.className="km-method";
-                total.textContent=(mode==="SAV"?"कुल सर्वाष्टकवर्ग बिंदु: ":"कुल "+ashtaModes.find(x=>x[0]===mode)[1]+" बिंदु: ")+table.total_bindus;
+                const selected=ashtaModes.find(x=>x[0]===mode);
+                total.textContent=selected[1]+" · कुल बिंदु: "+table.total_bindus;
                 ashtaGrid.append(total);
                 (table.by_house||[]).forEach(row=>{
                     const item=document.createElement("div");item.className="km-dasha";
@@ -502,12 +508,47 @@ html_template = """
                     item.append(heading,points);ashtaGrid.append(item);
                 });
                 const note=document.createElement("p");note.className="km-method";
-                note.textContent=ashtaData.interpretation_note||"अष्टकवर्ग पारंपरिक तुलनात्मक संकेत है।";
+                note.textContent=(mode==="TRI"||mode==="EKA")?(shodhana.note||"शोधित बिंदु; मूल BAV/SAV अलग सुरक्षित हैं।"):(ashtaData.interpretation_note||"अष्टकवर्ग पारंपरिक तुलनात्मक संकेत है।");
                 ashtaGrid.append(note);
             }
             ashtaModes.forEach(([mode,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.mode=mode;b.addEventListener("click",()=>renderAshta(mode));ashtaTabs.append(b);});
             renderAshta("SAV");
-            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,ashtaTitle,ashtaTabs,ashtaGrid,method);
+            const timingTitle=document.createElement("h3");timingTitle.className="km-subtitle";timingTitle.textContent="विंशोत्तरी दशा — धन, करियर और विवाह समय-संकेत";
+            const timingTabs=document.createElement("div");timingTabs.className="km-tabs";
+            const timingGrid=document.createElement("div");timingGrid.className="km-dasha-grid";
+            const timingData=chart.dasha_life_area_timing||{};
+            const timingAreas=timingData.life_area_timing||{};
+            const timingModes=[["wealth","धन"],["career","करियर"],["marriage","विवाह"]];
+            function renderTiming(mode){
+                timingGrid.replaceChildren();
+                timingTabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+                const area=timingAreas[mode]||{};
+                const current=area.current_periods||[];
+                const heading=document.createElement("p");heading.className="km-method";
+                heading.textContent=area.title+" · संबंधित भाव: "+(area.houses_considered||[]).join(", ");
+                timingGrid.append(heading);
+                if(current.length){
+                    current.forEach(p=>{
+                        const item=document.createElement("div");item.className="km-dasha";
+                        const strong=document.createElement("strong");strong.textContent="वर्तमान: "+p.mahadasha_lord+" महादशा / "+p.antardasha_lord+" अंतर्दशा";
+                        const detail=document.createElement("small");detail.textContent="ग्रह-संबंध: "+(p.related_grahas||[]).map(g=>g.planet+" ("+g.reasons.join("; ")+")").join(" · ");
+                        item.append(strong,detail);timingGrid.append(item);
+                    });
+                }else{
+                    const none=document.createElement("p");none.className="km-method";none.textContent="दिए गए 120-वर्षीय महादशा चक्र में वर्तमान तारीख का सक्रिय काल नहीं मिला।";timingGrid.append(none);
+                }
+                const future=(area.periods||[]).filter(p=>new Date(p.end_date)>new Date()&&p.has_house_connection).slice(0,12);
+                future.forEach(p=>{
+                    const item=document.createElement("div");item.className="km-dasha";
+                    const strong=document.createElement("strong");strong.textContent=p.mahadasha_lord+" / "+p.antardasha_lord;
+                    const detail=document.createElement("small");detail.textContent=new Date(p.start_date).toLocaleDateString()+" – "+new Date(p.end_date).toLocaleDateString()+" · "+p.related_grahas.map(g=>g.planet).join(", ");
+                    item.append(strong,detail);timingGrid.append(item);
+                });
+                const note=document.createElement("p");note.className="km-method";note.textContent=area.note||timingData.disclaimer||"दशा संकेत पारंपरिक और गैर-निश्चित हैं।";timingGrid.append(note);
+            }
+            timingModes.forEach(([mode,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.mode=mode;b.addEventListener("click",()=>renderTiming(mode));timingTabs.append(b);});
+            renderTiming("wealth");
+            root.append(dashaTitle,balance,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,ashtaTitle,ashtaTabs,ashtaGrid,timingTitle,timingTabs,timingGrid,method);
             return root;
         }
 
