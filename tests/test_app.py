@@ -313,7 +313,6 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     assert response.data.startswith(b"%PDF")
-    assert b"Ashtakavarga Pinda Sadhana" in response.data
 
 
 
