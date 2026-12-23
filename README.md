@@ -126,3 +126,15 @@ The life-area timing view is a structural association of D1 house ownership/
 occupancy with Vimshottari MD/AD, not a favourable/unfavourable verdict or a
 guaranteed prediction. See the source text:
 https://vedpuran.net/wp-content/uploads/2021/04/brihat_parashara_hora_shastra_english_v.pdf
+
+
+## D9 Marriage Analysis and Transit Synthesis
+
+The chart response and dashboard now include:
+- D1 and D9 seventh-house sign, lord, placement, occupants and classical graha-drishti contacts.
+- Venus and Jupiter placement in both D1 and D9 as traditional relationship significators.
+- A Lahiri sidereal transit snapshot for the seven visible planets plus mean Rahu and opposite Ketu, with whole-sign houses from natal Lagna.
+- Close transit conjunction contacts (within 3 degrees) and selected classical Mars/Jupiter/Saturn sign aspects to natal planets.
+- A transparent current Mahadasha/Antardasha plus transit-house overlap for wealth, career and marriage houses.
+
+This is an initial structural layer, not a complete transit prediction system: it does not yet include transit aspects to every natal house/lord with strength weighting, Ashtakavarga transit scoring, Saturn/Jupiter transit timing windows, Pratyantardasha, or a full D9 synthesis. Transit calculations are timestamp-dependent and must be refreshed for a new date/time. Relationship interpretations are traditional, uncertain indicators and cannot determine marriage certainty, exact timing, or a partner's identity.
