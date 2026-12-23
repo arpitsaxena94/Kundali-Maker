@@ -67,3 +67,69 @@ def analyze_d7(chart: dict) -> dict:
             "jupiter": {"sign": chart["planets"]["Jupiter"]["sign"],
                         "house": chart["planets"]["Jupiter"]["house"]},
             "note": "D7 पारंपरिक संतान/सृजन विषयों का संकेतक है; यह गर्भधारण, संतान या स्वास्थ्य का निदान अथवा गारंटी नहीं। व्यक्तिगत और चिकित्सकीय परिस्थितियाँ निर्णायक हैं।"}
+
+
+def divisional_sign_special(longitude: float, division: int) -> dict:
+    """Parashari D2, D3 and D12 mappings."""
+    if division not in (2, 3, 12):
+        raise ValueError("Only D2, D3 and D12 are supported")
+    value = float(longitude) % 360.0
+    rashi = int(value // 30.0)
+    degree_in_rashi = value % 30.0
+    width = 30.0 / division
+    part = min(int(degree_in_rashi / width), division - 1)
+    if division == 2:
+        # Hora: odd signs Leo then Cancer; even signs Cancer then Leo.
+        if rashi % 2 == 0:
+            sign_index = 4 if part == 0 else 3
+        else:
+            sign_index = 3 if part == 0 else 4
+    elif division == 3:
+        # Drekkana: sign itself, 5th, then 9th from the natal sign.
+        sign_index = (rashi + (0, 4, 8)[part]) % 12
+    else:
+        # Dwadashamsha: twelve equal 2°30' parts, starting from natal sign.
+        sign_index = (rashi + part) % 12
+    degree = (degree_in_rashi - part * width) * division
+    return {"sign": SIGNS[sign_index], "sign_index": sign_index,
+            "sign_lord": LORDS[sign_index], "division_part": part + 1,
+            "degree": round(degree, 6)}
+
+
+def build_special_divisional_chart(ascendant: dict, planets: dict,
+                                   division: int) -> dict:
+    asc = divisional_sign_special(ascendant["longitude"], division)
+    grahas = {}
+    for name, position in planets.items():
+        item = divisional_sign_special(position["longitude"], division)
+        item["house"] = ((item["sign_index"] - asc["sign_index"]) % 12) + 1
+        item["retrograde"] = bool(position.get("retrograde", False))
+        grahas[name] = item
+    methods = {
+        2: "Hora: odd signs Leo/Cancer; even signs Cancer/Leo.",
+        3: "Drekkana: sign itself, 5th sign, then 9th sign.",
+        12: "Dwadashamsha: twelve equal parts counted from the natal sign.",
+    }
+    return {"division": f"D{division}", "ascendant": asc,
+            "planets": grahas, "method": methods[division]}
+
+
+def analyze_d2(chart: dict) -> dict:
+    rows = [_house_row(chart, h, label) for h, label in
+            ((2,"धन/संचय"),(11,"आय/लाभ"),(5,"बुद्धि/निवेश निर्णय"))]
+    return {"focus_houses": rows, "note":
+            "D2 पारंपरिक धन-संसाधन संकेत है; वास्तविक वित्तीय परिणाम आय, खर्च, निर्णय और परिस्थितियों पर निर्भर हैं।"}
+
+
+def analyze_d3(chart: dict) -> dict:
+    rows = [_house_row(chart, h, label) for h, label in
+            ((3,"साहस/प्रयास"),(11,"नेटवर्क/बड़े भाई-बहन"),(1,"स्व-प्रयास"))]
+    return {"focus_houses": rows, "note":
+            "D3 पारंपरिक पराक्रम और सहोदर-संबंधी संकेत देता है; रिश्तों का निष्कर्ष केवल इस वर्ग से नहीं निकालना चाहिए।"}
+
+
+def analyze_d12(chart: dict) -> dict:
+    rows = [_house_row(chart, h, label) for h, label in
+            ((1,"वंश/स्वभाव"),(4,"माता/गृह"),(9,"पिता/परंपरा"),(10,"कर्तव्य/वंशगत प्रभाव"))]
+    return {"focus_houses": rows, "note":
+            "D12 पारंपरिक माता-पिता और वंशगत विषयों का संकेतक है; इसे D1 तथा वास्तविक पारिवारिक संदर्भ के साथ समझें।"}
