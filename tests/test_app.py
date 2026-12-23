@@ -256,6 +256,19 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
         "vimshottari_dasha": {"birth_nakshatra": "Ashwini", "birth_nakshatra_lord": "Ketu",
                               "mahadasha_periods": [{"lord": "Ketu", "start_date": "2000-01-01T00:00:00+00:00",
                                                      "end_date": "2007-01-01T00:00:00+00:00"}]},
+        "ashtakavarga_d1": {
+            "sarvashtakavarga": {
+                "total_bindus": 337,
+                "by_house": [{"house": i + 1, "sign": "Aries", "bindus": 28}
+                             for i in range(12)],
+            },
+            "bhinna_ashtakavarga": {
+                planet: {"by_house": [{"house": i + 1, "sign": "Aries", "bindus": 4}
+                                      for i in range(12)]}
+                for planet in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")
+            },
+            "interpretation_note": "Traditional bindu indicators.",
+        },
     }
     monkeypatch.setattr(web_app, "calculate_chart", lambda **kwargs: chart)
     response = web_app.app.test_client().post("/api/kundli/report.pdf", json={
