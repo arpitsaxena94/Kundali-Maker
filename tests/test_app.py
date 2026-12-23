@@ -126,6 +126,8 @@ def test_homepage_renders():
     assert "त्रिकोण SAV".encode("utf-8") in response.data
     assert "एकाधिपत्य SAV".encode("utf-8") in response.data
     assert "विंशोत्तरी दशा — धन, करियर और विवाह समय-संकेत".encode("utf-8") in response.data
+    assert "त्रिकोण BAV".encode("utf-8") in response.data
+    assert "वर्तमान महादशा / अंतर्दशा".encode("utf-8") in response.data
 
 
 def test_d1_rejects_non_json_payload():
