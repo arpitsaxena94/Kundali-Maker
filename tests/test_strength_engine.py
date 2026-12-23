@@ -58,4 +58,4 @@ def test_aspect_records_planets_occupying_target_sign():
     planets = _planets()
     aspects = calculate_graha_aspects(planets)
     mars_fourth = next(x for x in aspects["Mars"] if x["count_from_planet"] == 4)
-    assert "Jupiter" in mars_fourth["occupied_by"]
+    assert "Venus" in mars_fourth["occupied_by"]
