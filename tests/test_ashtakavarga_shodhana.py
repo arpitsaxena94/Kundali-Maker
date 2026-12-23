@@ -27,6 +27,12 @@ def test_ekadhipatya_empty_pair_reduces_both_to_smaller():
     assert (result[0], result[7]) == (2,2)
 
 
+def test_ekadhipatya_equal_unoccupied_pair_reduces_to_zero():
+    values = [3] + [0]*6 + [3] + [0]*4
+    result = _ekadhipatya_shodhana(values, set())
+    assert (result[0], result[7]) == (0,0)
+
+
 def test_ekadhipatya_occupied_pair_keeps_both():
     values = [5] + [0]*6 + [2] + [0]*4
     result = _ekadhipatya_shodhana(values, {0,7})
