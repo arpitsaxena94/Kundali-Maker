@@ -252,3 +252,13 @@ conventions (including nodes and Lagna) need verse-by-verse validation against
 a primary edition before describing the implementation as universally
 classical. Pinda's two multiplier interpretations remain separately visible
 because the cited text edition contains conflicting values.
+
+
+### Shadbala indicator refinement
+
+The preliminary strength panel now calculates geometric Dig Bala from the
+Swiss Ephemeris Ascendant/Descendant and MC/IC angles, rather than assigning
+strength by whole-sign house distance. Paksha Bala uses the Moon-Sun phase arc
+with separate waxing/waning benefic and malefic weighting. Uchcha Bala and
+Naisargika Bala remain separate components. This is still a partial indicator
+set: it must not be interpreted as a complete classical six-fold Shadbala.
