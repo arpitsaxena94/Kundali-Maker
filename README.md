@@ -174,3 +174,19 @@ from the 7th sign and D10 even signs begin from the 9th sign. These are
 traditional interpretive indicators, not deterministic predictions or
 medical/fertility assessments. Read D7/D10 alongside D1, dasha, skills,
 circumstances and appropriate professional advice.
+
+
+## D2 Hora, D3 Drekkana and D12 Dwadashamsha
+
+The response includes three additional Parashari divisional charts:
+- D2 Hora: odd signs use Leo then Cancer; even signs use Cancer then Leo.
+  Dashboard focus: houses 2, 11 and 5.
+- D3 Drekkana: each sign is divided into three 10-degree parts counted from
+  the sign itself, its 5th sign and its 9th sign. Dashboard focus: houses
+  3, 11 and 1.
+- D12 Dwadashamsha: twelve 2°30' parts counted sequentially from the natal
+  sign. Dashboard focus: houses 1, 4, 9 and 10.
+
+These are traditional interpretive frameworks, not standalone predictions.
+Wealth, sibling and parent-related conclusions should be read with D1, other
+relevant vargas, dashas and real-world circumstances.
