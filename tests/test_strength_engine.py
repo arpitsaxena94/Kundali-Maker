@@ -65,13 +65,43 @@ def test_aspect_records_planets_occupying_target_sign():
 def test_preliminary_shadbala_indicators_are_bounded_and_transparent():
     from shadbala_engine import calculate_shadbala_indicators
     planets = _planets()
-    result = calculate_shadbala_indicators(planets)
+    result = calculate_shadbala_indicators(planets, 0.0, 270.0)
     assert set(result["by_planet"]) == {
         "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"
     }
     for item in result["by_planet"].values():
         assert 0 <= item["components"]["uchcha_bala"] <= 60
-        assert 0 <= item["components"]["dig_bala_whole_sign_estimate"] <= 60
-        assert 0 <= item["components"]["paksha_bala_estimate"] <= 60
+        assert 0 <= item["components"]["dig_bala_geometric"] <= 60
+        assert 0 <= item["components"]["paksha_bala_phase_estimate"] <= 60
         assert item["partial_total"] == round(sum(item["components"].values()), 2)
     assert "not complete" in result["method"].lower()
+
+
+def test_geometric_dig_bala_is_maximum_at_ideal_angle_and_zero_opposite():
+    from shadbala_engine import calculate_shadbala_indicators
+    planets = _planets()
+    planets["Jupiter"] = _p(0, 1, 0)
+    planets["Saturn"] = _p(0, 1, 180)
+    result = calculate_shadbala_indicators(planets, 0, 270)
+    assert result["by_planet"]["Jupiter"]["components"]["dig_bala_geometric"] == 60
+    assert result["by_planet"]["Saturn"]["components"]["dig_bala_geometric"] == 0
+
+
+def test_paksha_bala_reaches_benefic_maximum_at_full_moon():
+    from shadbala_engine import calculate_shadbala_indicators
+    planets = _planets()
+    planets["Sun"] = _p(0, 1, 0)
+    planets["Moon"] = _p(6, 7, 180)
+    result = calculate_shadbala_indicators(planets, 0, 270)
+    assert result["by_planet"]["Jupiter"]["components"]["paksha_bala_phase_estimate"] == 60
+    assert result["by_planet"]["Mars"]["components"]["paksha_bala_phase_estimate"] == 0
+
+
+def test_paksha_bala_reaches_malefic_maximum_at_new_moon():
+    from shadbala_engine import calculate_shadbala_indicators
+    planets = _planets()
+    planets["Sun"] = _p(0, 1, 0)
+    planets["Moon"] = _p(0, 1, 0)
+    result = calculate_shadbala_indicators(planets, 0, 270)
+    assert result["by_planet"]["Jupiter"]["components"]["paksha_bala_phase_estimate"] == 0
+    assert result["by_planet"]["Mars"]["components"]["paksha_bala_phase_estimate"] == 60
