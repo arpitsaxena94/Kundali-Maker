@@ -142,9 +142,13 @@ def _ekadhipatya_shodhana(values: list[int], occupied: set[int]) -> list[int]:
         if first_occupied and second_occupied:
             continue
         if not first_occupied and not second_occupied:
-            smaller = min(a, b)
-            result[first] = smaller
-            result[second] = smaller
+            if a == b:
+                result[first] = 0
+                result[second] = 0
+            else:
+                smaller = min(a, b)
+                result[first] = smaller
+                result[second] = smaller
         elif first_occupied:
             result[second] = max(0, b - a)
         else:
