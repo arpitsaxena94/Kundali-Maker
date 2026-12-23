@@ -24,7 +24,7 @@ from d9_marriage_engine import analyze_d9_marriage
 from transit_engine import calculate_transit_snapshot
 from dasha_transit_engine import synthesize_dasha_transits
 from pinda_engine import calculate_pinda
-from divisional_engine import build_divisional_chart, analyze_d7, analyze_d10
+from divisional_engine import (build_divisional_chart, analyze_d7, analyze_d10,\n                               build_special_divisional_chart, analyze_d2, analyze_d3, analyze_d12)
 
 SIGNS = (
     "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
@@ -274,6 +274,12 @@ def calculate_chart(
     dashamsha_d10 = build_divisional_chart(ascendant, {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}, 10, 8)
     d7_analysis = analyze_d7(saptamsha_d7)
     d10_analysis = analyze_d10(dashamsha_d10)
+    hora_d2 = build_special_divisional_chart(ascendant, {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}, 2)
+    drekkana_d3 = build_special_divisional_chart(ascendant, {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}, 3)
+    dwadashamsha_d12 = build_special_divisional_chart(ascendant, {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}, 12)
+    d2_analysis = analyze_d2(hora_d2)
+    d3_analysis = analyze_d3(drekkana_d3)
+    d12_analysis = analyze_d12(dwadashamsha_d12)
 
     moon_longitude = longitudes["Moon"]
     dasha = calculate_vimshottari_dasha(moon_longitude, utc_birth)
@@ -342,5 +348,11 @@ def calculate_chart(
         "saptamsha_analysis_d7": d7_analysis,
         "dashamsha_d10": dashamsha_d10,
         "dashamsha_analysis_d10": d10_analysis,
+        "hora_d2": hora_d2,
+        "hora_analysis_d2": d2_analysis,
+        "drekkana_d3": drekkana_d3,
+        "drekkana_analysis_d3": d3_analysis,
+        "dwadashamsha_d12": dwadashamsha_d12,
+        "dwadashamsha_analysis_d12": d12_analysis,
         "vimshottari_dasha": dasha,
     }
