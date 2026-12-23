@@ -609,6 +609,26 @@ html_template = """
             });
             const marriageNote=document.createElement("p");marriageNote.className="km-method";marriageNote.textContent=marriage.interpretation_note||"यह पारंपरिक संरचनात्मक विश्लेषण है, निश्चित भविष्यवाणी नहीं।";marriageGrid.append(marriageNote);
 
+            function renderDivisionalSection(titleText, chartKey, analysisKey, housesKey, noteKey, focusTitle) {
+                const title=document.createElement("h3");title.className="km-subtitle";title.textContent=titleText;root.append(title);
+                const grid=document.createElement("div");grid.className="km-dasha-grid";
+                const division=chart[chartKey]||{};const analysis=chart[analysisKey]||{};
+                const asc=division.ascendant||{};
+                const ascCard=document.createElement("div");ascCard.className="km-dasha";
+                const ascStrong=document.createElement("strong");ascStrong.textContent=division.division+" लग्न · "+(asc.sign||"");
+                const ascDetail=document.createElement("small");ascDetail.textContent="गणना पद्धति: "+(division.method||"");
+                ascCard.append(ascStrong,ascDetail);grid.append(ascCard);
+                (analysis[housesKey]||[]).forEach(row=>{
+                    const card=document.createElement("div");card.className="km-dasha";
+                    const strong=document.createElement("strong");strong.textContent="भाव "+row.house+" · "+row.label+" · "+row.sign;
+                    const detail=document.createElement("small");detail.textContent="भावेश "+row.lord+" → "+row.lord_sign+" / भाव "+row.lord_house+" · ग्रह: "+(row.occupants||[]).join(", ");
+                    card.append(strong,detail);grid.append(card);
+                });
+                const note=document.createElement("p");note.className="km-method";note.textContent=analysis[noteKey]||"";grid.append(note);root.append(grid);
+            }
+            renderDivisionalSection("D10 · दशमांश — करियर / कर्म विश्लेषण","dashamsha_d10","dashamsha_analysis_d10","focus_houses","note","कर्म भाव");
+            renderDivisionalSection("D7 · सप्तमांश — संतान / सृजन संकेत","saptamsha_d7","saptamsha_analysis_d7","focus_houses","note","संतान भाव");
+
             const transitTitle=document.createElement("h3");transitTitle.className="km-subtitle";transitTitle.textContent="वर्तमान गोचर — लाहिड़ी / निरयन";
             const transitGrid=document.createElement("div");transitGrid.className="km-dasha-grid";
             const transit=chart.transit_snapshot||{};
