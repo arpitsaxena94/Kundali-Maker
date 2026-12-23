@@ -133,6 +133,9 @@ def test_homepage_renders():
     assert "D1/D9 तुलना".encode("utf-8") in response.data
     assert "D10 · दशमांश — करियर / कर्म विश्लेषण".encode("utf-8") in response.data
     assert "D7 · सप्तमांश — संतान / सृजन संकेत".encode("utf-8") in response.data
+    assert "D2 · होरा — धन एवं संसाधन".encode("utf-8") in response.data
+    assert "D3 · द्रेष्काण — पराक्रम एवं सहोदर".encode("utf-8") in response.data
+    assert "D12 · द्वादशांश — माता-पिता एवं वंश".encode("utf-8") in response.data
     assert "वर्तमान गोचर — लाहिड़ी / निरयन".encode("utf-8") in response.data
     assert "दशा + गोचर संयुक्त संकेत".encode("utf-8") in response.data
 
