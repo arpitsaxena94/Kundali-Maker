@@ -189,3 +189,50 @@ def test_d1_hides_unexpected_engine_exception(monkeypatch):
     )
     assert response.status_code == 500
     assert "private internal detail" not in response.get_data(as_text=True)
+
+
+def test_location_search_returns_sanitized_place_results(monkeypatch):
+    monkeypatch.setattr(
+        web_app.requests, "get",
+        lambda *args, **kwargs: FakeResponse([{
+            "name": "Jhansi", "display_name": "Jhansi, Uttar Pradesh, India",
+            "lat": "25.4484", "lon": "78.5685", "importance": 0.7
+        }]),
+    )
+    response = web_app.app.test_client().get("/api/location/search?q=Jhansi")
+    assert response.status_code == 200
+    result = response.get_json()["results"][0]
+    assert result == {
+        "name": "Jhansi", "display_name": "Jhansi, Uttar Pradesh, India",
+        "lat": "25.4484", "lon": "78.5685"
+    }
+
+
+def test_location_search_rejects_short_query_without_provider_call(monkeypatch):
+    def unexpected_call(*args, **kwargs):
+        raise AssertionError("Geocoder must not be called for short queries")
+    monkeypatch.setattr(web_app.requests, "get", unexpected_call)
+    response = web_app.app.test_client().get("/api/location/search?q=Jh")
+    assert response.status_code == 400
+
+
+def test_birth_timezone_uses_offset_at_birth_time(monkeypatch):
+    import sys
+    import types
+    class FakeTimezoneFinder:
+        def timezone_at(self, *, lat, lng):
+            assert lat == 40.7 and lng == -74.0
+            return "America/New_York"
+    monkeypatch.setitem(sys.modules, "timezonefinder", types.SimpleNamespace(TimezoneFinder=FakeTimezoneFinder))
+    response = web_app.app.test_client().get(
+        "/api/location/timezone?lat=40.7&lon=-74.0&date=2024-07-01&time=12:00"
+    )
+    assert response.status_code == 200
+    assert response.get_json() == {"timezone": "America/New_York", "utc_offset": "-04:00"}
+
+
+def test_birth_timezone_rejects_invalid_coordinates():
+    response = web_app.app.test_client().get(
+        "/api/location/timezone?lat=100&lon=0&date=2024-01-01"
+    )
+    assert response.status_code == 400
