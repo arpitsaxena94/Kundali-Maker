@@ -316,7 +316,7 @@ def calculate_chart(
         ashtakavarga_shodhana,
         {name: position["sign_index"] for name, position in planets.items()}
     )
-    shadbala_indicators = calculate_shadbala_indicators(planets)
+    shadbala_indicators = calculate_shadbala_indicators(planets, ascmc[0], ascmc[1])
     bhava_bala_indicators = calculate_bhava_bala_indicators(
         ascendant, planets, shadbala_indicators, ashtakavarga, graha_aspects
     )
