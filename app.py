@@ -125,7 +125,7 @@ html_template = """
 
         <section style="margin:28px 0;padding:22px;border:1px solid #ddd;border-radius:12px">
           <h2>Vedic Kundli Generator</h2>
-          <form id="kundliForm" style="display:grid;gap:12px">
+          <form id="kundliForm" style="display:grid;gap:12px">\n            <label>Name (optional) <input id="personName" type="text" maxlength="100"></label>
             <label>Birth date <input id="birthDate" type="date" required></label>
             <label>Birth time <input id="birthTime" type="time" required></label>
             <label>Birth city / place <input id="birthPlace" type="search" placeholder="Search city, e.g. Jhansi" autocomplete="off" required></label>
