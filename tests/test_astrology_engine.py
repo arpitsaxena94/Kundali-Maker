@@ -155,3 +155,7 @@ def test_complete_chart_returns_d1_d9_and_vimshottari_sections():
     assert "ekadhipatya_shodhana" in chart["ashtakavarga_shodhana_d1"]
     assert len(chart["vimshottari_dasha"]["mahadasha_periods"][0]["antardasha_periods"]) == 9
     assert set(chart["dasha_life_area_timing"]["life_area_timing"]) == {"wealth", "career", "marriage"}
+    assert chart["marriage_analysis_d1_d9"]["d1_seventh_house"]["lord"]
+    assert chart["marriage_analysis_d1_d9"]["d9_seventh_house"]["lord"]
+    assert len(chart["transit_snapshot"]["transiting_planets"]) == 9
+    assert chart["dasha_transit_synthesis"]["active_mahadasha"] == chart["vimshottari_dasha"]["active_mahadasha"]
