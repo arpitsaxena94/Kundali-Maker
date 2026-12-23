@@ -27,6 +27,7 @@ from pinda_engine import calculate_pinda
 from shadbala_engine import calculate_shadbala_indicators
 from bhava_bala_engine import calculate_bhava_bala_indicators
 from ashtakavarga_audit import audit_ashtakavarga
+from d60_engine import build_d60_chart, analyze_d60
 from divisional_engine import (
     build_divisional_chart, analyze_d7, analyze_d10,
     build_special_divisional_chart, analyze_d2, analyze_d3, analyze_d12,
@@ -300,6 +301,11 @@ def calculate_chart(
     d30_analysis = analyze_d30(trimsamsha_d30)
     d40_analysis = analyze_d40(khavedamsha_d40)
     d45_analysis = analyze_d45(akshavedamsha_d45)
+    shashtiamsha_d60 = build_d60_chart(
+        ascendant,
+        {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}
+    )
+    d60_analysis = analyze_d60(shashtiamsha_d60)
 
     moon_longitude = longitudes["Moon"]
     dasha = calculate_vimshottari_dasha(moon_longitude, utc_birth)
@@ -396,5 +402,7 @@ def calculate_chart(
         "khavedamsha_analysis_d40": d40_analysis,
         "akshavedamsha_d45": akshavedamsha_d45,
         "akshavedamsha_analysis_d45": d45_analysis,
+        "shashtiamsha_d60": shashtiamsha_d60,
+        "shashtiamsha_analysis_d60": d60_analysis,
         "vimshottari_dasha": dasha,
     }
