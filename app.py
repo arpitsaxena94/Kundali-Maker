@@ -523,6 +523,31 @@ html_template = """
             }
             ashtaModes.forEach(([mode,label])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.mode=mode;b.addEventListener("click",()=>renderAshta(mode));ashtaTabs.append(b);});
             renderAshta("SAV");
+            const pindaTitle=document.createElement("h3");pindaTitle.className="km-subtitle";pindaTitle.textContent="अष्टकवर्ग पिण्ड साधना — राशि, ग्रह और शोध्य पिण्ड";
+            const pindaTabs=document.createElement("div");pindaTabs.className="km-tabs";
+            const pindaGrid=document.createElement("div");pindaGrid.className="km-dasha-grid";
+            const pindaData=chart.ashtakavarga_pinda_d1||{};
+            const pindaVariants=pindaData.variants||{};
+            const pindaLabels={Sun:"सूर्य",Moon:"चंद्र",Mars:"मंगल",Mercury:"बुध",Jupiter:"गुरु",Venus:"शुक्र",Saturn:"शनि"};
+            function renderPinda(variant){
+                pindaGrid.replaceChildren();
+                pindaTabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.variant===variant));
+                const data=pindaVariants[variant]||{};
+                const rows=data.by_planet||{};
+                Object.entries(pindaLabels).forEach(([key,label])=>{
+                    const row=rows[key];if(!row)return;
+                    const item=document.createElement("div");item.className="km-dasha";
+                    const strong=document.createElement("strong");strong.textContent=label+" · शोध्य पिण्ड: "+row.shodhya_pinda;
+                    const detail=document.createElement("small");detail.textContent="राशि पिण्ड: "+row.rashi_pinda+" · ग्रह पिण्ड: "+row.graha_pinda;
+                    item.append(strong,detail);pindaGrid.append(item);
+                });
+                const note=document.createElement("p");note.className="km-method";note.textContent=pindaData.note||"पिण्ड गणना एक पारंपरिक गणितीय संकेत है।";pindaGrid.append(note);
+            }
+            [["prose_reading","BPHS गद्य-पाठ"],["parenthetical_table_reading","कोष्ठक गुणक-सारणी"]].forEach(([variant,label])=>{
+                const b=document.createElement("button");b.type="button";b.textContent=label;b.dataset.variant=variant;
+                b.addEventListener("click",()=>renderPinda(variant));pindaTabs.append(b);
+            });
+            renderPinda(pindaData.default_variant||"prose_reading");
             const timingTitle=document.createElement("h3");timingTitle.className="km-subtitle";timingTitle.textContent="विंशोत्तरी दशा — धन, करियर और विवाह समय-संकेत";
             const timingTabs=document.createElement("div");timingTabs.className="km-tabs";
             const timingGrid=document.createElement("div");timingGrid.className="km-dasha-grid";
@@ -596,7 +621,7 @@ html_template = """
                 item.append(strong,detail);synthesisGrid.append(item);
             });
             const synthesisNote=document.createElement("p");synthesisNote.className="km-method";synthesisNote.textContent=synthesis.note||"यह दशा-गोचर overlap है, घटना की गारंटी नहीं।";synthesisGrid.append(synthesisNote);
-            root.append(dashaTitle,balance,currentDasha,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,ashtaTitle,ashtaTabs,ashtaGrid,timingTitle,timingTabs,timingGrid,marriageTitle,marriageGrid,transitTitle,transitGrid,synthesisTitle,synthesisGrid,method);
+            root.append(dashaTitle,balance,currentDasha,dashaGrid,yogaTitle,yogaGrid,interpTitle,interpTabs,interpGrid,strengthTitle,strengthTabs,strengthGrid,lifeTitle,lifeTabs,lifeGrid,ashtaTitle,ashtaTabs,ashtaGrid,pindaTitle,pindaTabs,pindaGrid,timingTitle,timingTabs,timingGrid,marriageTitle,marriageGrid,transitTitle,transitGrid,synthesisTitle,synthesisGrid,method);
             return root;
         }
 
