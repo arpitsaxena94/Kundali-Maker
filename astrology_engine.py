@@ -1,18 +1,15 @@
 """Vedic chart calculations for KundliMaker.
 
 Conventions:
-- Sidereal zodiac with Lahiri ayanamsha.
-- Swiss Ephemeris planetary positions.
+- Sidereal zodiac with Lahiri ayanamsha and Swiss Ephemeris.
 - Mean lunar node for Rahu; Ketu is exactly opposite.
-- Whole-sign houses counted from the Ascendant sign.
-- 27 equal nakshatras and 4 padas per nakshatra.
-
-The API accepts an ISO-8601 birth datetime with an explicit UTC offset. This
-avoids guessing a timezone from latitude/longitude.
+- Whole-sign houses for D1 and D9.
+- 27 equal nakshatras and four padas per nakshatra.
+- Vimshottari dates use a 365.2425-day year.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import swisseph as swe
@@ -39,6 +36,8 @@ VIMSHOTTARI_LORDS = (
 VIMSHOTTARI_YEARS = (7, 20, 6, 10, 7, 18, 16, 19, 17)
 NAKSHATRA_SPAN = 360.0 / 27.0
 PADA_SPAN = NAKSHATRA_SPAN / 4.0
+NAVAMSHA_SPAN = 30.0 / 9.0
+DAYS_PER_VIMSHOTTARI_YEAR = 365.2425
 PLANETS = (
     ("Sun", swe.SUN),
     ("Moon", swe.MOON),
@@ -104,8 +103,79 @@ def zodiac_position(longitude: float) -> dict[str, Any]:
     }
 
 
+def navamsha_position(longitude: float) -> dict[str, Any]:
+    """Map a sidereal longitude to its D9 sign using movable/fixed/dual rules."""
+    normalized = float(longitude) % 360.0
+    rashi_index = int(normalized // 30)
+    degree_in_rashi = normalized - rashi_index * 30.0
+    part = min(int(degree_in_rashi / NAVAMSHA_SPAN), 8)
+
+    # Movable signs start from themselves, fixed signs from the 9th,
+    # and dual signs from the 5th sign of the zodiac.
+    modality_offset = (0, 8, 4)[rashi_index % 3]
+    navamsha_sign_index = (rashi_index + modality_offset + part) % 12
+    degree_in_navamsha = (degree_in_rashi % NAVAMSHA_SPAN) * 9.0
+    return {
+        "sign": SIGNS[navamsha_sign_index],
+        "sign_index": navamsha_sign_index,
+        "sign_lord": SIGN_LORDS[navamsha_sign_index],
+        "navamsha_number_in_rashi": part + 1,
+        "degree": round(degree_in_navamsha, 6),
+    }
+
+
 def whole_sign_house(planet_sign_index: int, ascendant_sign_index: int) -> int:
     return ((planet_sign_index - ascendant_sign_index) % 12) + 1
+
+
+def calculate_vimshottari_dasha(
+    moon_longitude: float,
+    birth_datetime: datetime,
+) -> dict[str, Any]:
+    """Calculate birth balance and the nine sequential mahadasha date ranges."""
+    if birth_datetime.tzinfo is None or birth_datetime.utcoffset() is None:
+        raise ChartInputError("birth_datetime must be timezone-aware for dasha calculation")
+    birth_utc = birth_datetime.astimezone(timezone.utc)
+    normalized = float(moon_longitude) % 360.0
+    nak_index = min(int(normalized / NAKSHATRA_SPAN), 26)
+    nak_start = nak_index * NAKSHATRA_SPAN
+    traversed_fraction = (normalized - nak_start) / NAKSHATRA_SPAN
+    first_lord_index = nak_index % 9
+    first_lord_years = VIMSHOTTARI_YEARS[first_lord_index]
+    elapsed_days = traversed_fraction * first_lord_years * DAYS_PER_VIMSHOTTARI_YEAR
+    remaining_days = (1.0 - traversed_fraction) * first_lord_years * DAYS_PER_VIMSHOTTARI_YEAR
+    period_start = birth_utc - timedelta(days=elapsed_days)
+
+    periods = []
+    cursor = period_start
+    for offset in range(9):
+        lord_index = (first_lord_index + offset) % 9
+        years = VIMSHOTTARI_YEARS[lord_index]
+        end = cursor + timedelta(days=years * DAYS_PER_VIMSHOTTARI_YEAR)
+        periods.append({
+            "lord": VIMSHOTTARI_LORDS[lord_index],
+            "duration_years": years,
+            "start_date": cursor.isoformat(),
+            "end_date": end.isoformat(),
+            "remaining_at_birth_days": round(remaining_days, 3) if offset == 0 else None,
+        })
+        cursor = end
+
+    return {
+        "system": "Vimshottari",
+        "year_length_days": DAYS_PER_VIMSHOTTARI_YEAR,
+        "birth_nakshatra": NAKSHATRAS[nak_index],
+        "birth_nakshatra_lord": VIMSHOTTARI_LORDS[first_lord_index],
+        "elapsed_fraction_of_birth_nakshatra": round(traversed_fraction, 8),
+        "balance_at_birth": {
+            "mahadasha_lord": VIMSHOTTARI_LORDS[first_lord_index],
+            "total_years": first_lord_years,
+            "elapsed_days": round(elapsed_days, 3),
+            "remaining_days": round(remaining_days, 3),
+            "ends_at": (birth_utc + timedelta(days=remaining_days)).isoformat(),
+        },
+        "mahadasha_periods": periods,
+    }
 
 
 def calculate_chart(
@@ -113,7 +183,7 @@ def calculate_chart(
     latitude: float,
     longitude: float,
 ) -> dict[str, Any]:
-    """Calculate a basic D1/Rashi chart from timezone-aware birth details."""
+    """Calculate D1, D9/Navamsha and Vimshottari mahadasha from birth details."""
     try:
         lat = float(latitude)
         lon = float(longitude)
@@ -137,18 +207,33 @@ def calculate_chart(
     ascendant = zodiac_position(ascmc[0])
     asc_sign = ascendant["sign_index"]
 
+    longitudes: dict[str, float] = {}
     planets: dict[str, Any] = {}
     for name, body in PLANETS:
         values, _ = swe.calc_ut(jd_ut, body, flags)
+        longitudes[name] = values[0] % 360.0
         position = zodiac_position(values[0])
         position["retrograde"] = values[3] < 0
         position["house"] = whole_sign_house(position["sign_index"], asc_sign)
         planets[name] = position
 
-    ketu = zodiac_position((planets["Rahu"]["longitude"] + 180.0) % 360.0)
+    longitudes["Ketu"] = (longitudes["Rahu"] + 180.0) % 360.0
+    ketu = zodiac_position(longitudes["Ketu"])
     ketu["retrograde"] = True
     ketu["house"] = whole_sign_house(ketu["sign_index"], asc_sign)
     planets["Ketu"] = ketu
+
+    nav_asc = navamsha_position(ascendant["longitude"])
+    nav_planets = {}
+    for name, longitude_value in longitudes.items():
+        nav_position = navamsha_position(longitude_value)
+        nav_position["house"] = whole_sign_house(
+            nav_position["sign_index"], nav_asc["sign_index"]
+        )
+        nav_planets[name] = nav_position
+
+    moon_longitude = longitudes["Moon"]
+    dasha = calculate_vimshottari_dasha(moon_longitude, utc_birth)
 
     return {
         "system": {
@@ -157,7 +242,9 @@ def calculate_chart(
             "house_system": "Whole Sign",
             "lunar_node": "Mean Node",
             "nakshatra_system": "27 equal nakshatras, 4 padas each",
+            "navamsha_method": "Parashara movable/fixed/dual sign sequence",
             "vimshottari_sequence": list(zip(VIMSHOTTARI_LORDS, VIMSHOTTARI_YEARS)),
+            "vimshottari_year_length_days": DAYS_PER_VIMSHOTTARI_YEAR,
         },
         "birth": {
             "datetime_input": birth_datetime,
@@ -171,4 +258,9 @@ def calculate_chart(
                            f'{ascendant["second"]:05.2f}"',
         },
         "planets": planets,
+        "navamsha_d9": {
+            "ascendant": nav_asc,
+            "planets": nav_planets,
+        },
+        "vimshottari_dasha": dasha,
     }
