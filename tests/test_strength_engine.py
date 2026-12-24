@@ -105,3 +105,80 @@ def test_paksha_bala_reaches_malefic_maximum_at_new_moon():
     result = calculate_shadbala_indicators(planets, 0, 270)
     assert result["by_planet"]["Jupiter"]["components"]["paksha_bala_phase_estimate"] == 0
     assert result["by_planet"]["Mars"]["components"]["paksha_bala_phase_estimate"] == 60
+
+
+import math
+import pytest
+
+from strength_engine import COMBUSTION_LIMITS, angular_distance
+
+
+@pytest.mark.parametrize("planet,limit", sorted(COMBUSTION_LIMITS.items()))
+def test_combustion_threshold_is_inclusive_and_next_value_is_not(planet, limit):
+    planets = _planets()
+    planets["Sun"] = _p(0, 1, 100.0)
+    planets[planet] = _p(3, 4, 100.0 + limit)
+    at_limit = planet_strength_details(planets)[planet]
+    planets[planet] = _p(3, 4, 100.0 + limit + 1e-5)
+    beyond_limit = planet_strength_details(planets)[planet]
+    assert at_limit["combust"] is True
+    assert beyond_limit["combust"] is False
+
+
+@pytest.mark.parametrize("planet,sign,expected", [
+    ("Sun", 0, "उच्च राशि"), ("Moon", 1, "उच्च राशि"),
+    ("Mars", 9, "उच्च राशि"), ("Mercury", 5, "उच्च राशि"),
+    ("Jupiter", 3, "उच्च राशि"), ("Venus", 11, "उच्च राशि"),
+    ("Saturn", 6, "उच्च राशि"),
+    ("Sun", 6, "नीच राशि"), ("Moon", 7, "नीच राशि"),
+    ("Mars", 3, "नीच राशि"), ("Mercury", 11, "नीच राशि"),
+    ("Jupiter", 9, "नीच राशि"), ("Venus", 5, "नीच राशि"),
+    ("Saturn", 0, "नीच राशि"),
+])
+def test_each_classical_graha_exaltation_and_debilitation_sign(planet, sign, expected):
+    planets = _planets()
+    planets[planet] = _p(sign, 1, sign * 30.0 + 1.0)
+    assert planet_strength_details(planets)[planet]["dignity"] == expected
+
+
+@pytest.mark.parametrize("planet,sign", [
+    ("Sun", 4), ("Moon", 3), ("Mars", 0), ("Mars", 7),
+    ("Mercury", 2), ("Mercury", 5), ("Jupiter", 8), ("Jupiter", 11),
+    ("Venus", 1), ("Venus", 6), ("Saturn", 9), ("Saturn", 10),
+])
+def test_all_documented_own_signs(planet, sign):
+    planets = _planets()
+    planets[planet] = _p(sign, 1, sign * 30.0 + 1.0)
+    assert planet_strength_details(planets)[planet]["dignity"] == "स्वराशि"
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf"), None, "bad"])
+def test_strength_rejects_invalid_longitudes_and_components(bad):
+    planets = _planets()
+    planets["Moon"]["longitude"] = bad
+    with pytest.raises(ValueError):
+        planet_strength_details(planets)
+
+
+@pytest.mark.parametrize("bad", [-1, 12, 1.5, None, "x"])
+def test_strength_rejects_invalid_sign_indices(bad):
+    planets = _planets()
+    planets["Mars"]["sign_index"] = bad
+    with pytest.raises(ValueError):
+        planet_strength_details(planets)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf"), None])
+def test_angular_distance_rejects_non_finite_values(bad):
+    with pytest.raises(ValueError):
+        angular_distance(0.0, bad)
+
+
+@pytest.mark.parametrize("field,bad", [
+    ("sign_index", 12), ("sign_index", -1), ("house", 0), ("house", 13),
+])
+def test_graha_aspects_reject_invalid_source_positions(field, bad):
+    planets = _planets()
+    planets["Mars"][field] = bad
+    with pytest.raises(ValueError):
+        calculate_graha_aspects(planets)
