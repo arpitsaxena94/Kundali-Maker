@@ -78,7 +78,7 @@ def main() -> int:
         if register.status_code != 201:
             raise RuntimeError(f"Temporary test account setup failed: {register.status_code}")
 
-        chart_payload = {key: REFERENCE[key] for key in ("birth_datetime", "latitude", "longitude")}
+        auth_headers = {"X-CSRF-Token": register.get_json()["csrf_token"]}\n\n        chart_payload = {key: REFERENCE[key] for key in ("birth_datetime", "latitude", "longitude")}
         chart_warm = client.post("/api/kundli/d1", json=chart_payload)
         if chart_warm.status_code != 200:
             raise RuntimeError(f"Chart warm-up failed: {chart_warm.status_code}")
@@ -97,7 +97,7 @@ def main() -> int:
         }
         save_warm = client.post("/api/kundlis", json=save_payload, headers=auth_headers)
         if save_warm.status_code != 201:
-            raise RuntimeError(f"Saved-Kundli warm-up failed: {save_warm.status_code}")
+            raise RuntimeError(f"Saved-Kundli warm-up failed: {save_warm.status_code}: {save_warm.get_data(as_text=True)[:500]}")
         saved_id = save_warm.get_json()["id"]
 
         measurements = {}
