@@ -82,3 +82,23 @@ def test_partial_scope_is_explicit_and_never_claimed_as_complete_shadbala():
     result = calculate_shadbala_indicators(_chart(), 0.0, 90.0)
     assert "not complete classical Shadbala" in result["method"]
     assert len(result["omitted_components"]) == 4
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf"), "not-a-number"])
+def test_angular_distance_rejects_non_finite_or_invalid_angles(bad):
+    with pytest.raises(ValueError, match="finite angle"):
+        angular_distance(bad, 0.0)
+
+
+@pytest.mark.parametrize("field", ["ascendant", "mc", "planet"])
+def test_shadbala_rejects_non_finite_required_longitudes(field):
+    chart = _chart()
+    asc, mc = 0.0, 90.0
+    if field == "ascendant":
+        asc = float("nan")
+    elif field == "mc":
+        mc = float("inf")
+    else:
+        chart["Mars"]["longitude"] = float("-inf")
+    with pytest.raises(ValueError, match="finite angle"):
+        calculate_shadbala_indicators(chart, asc, mc)
