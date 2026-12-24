@@ -17,7 +17,7 @@ import swisseph as swe
 
 from yoga_engine import detect_yogas
 from interpretation_engine import interpret_d1
-from strength_engine import planet_strength_details, calculate_graha_aspects
+from strength_engine import planet_strength_details, calculate_graha_aspects, calculate_graha_friendships
 from bhavesh_engine import analyze_bhavesh
 from ashtakavarga_engine import calculate_ashtakavarga, calculate_shodhana
 from dasha_timing_engine import build_dasha_life_area_timing
@@ -530,6 +530,7 @@ def calculate_chart(
     dasha = calculate_vimshottari_dasha(moon_longitude, utc_birth)
     strength_details = planet_strength_details(planets)
     graha_aspects = calculate_graha_aspects(planets)
+    graha_friendships = calculate_graha_friendships(planets)
     bhavesh_analysis = analyze_bhavesh(ascendant, planets, strength_details, graha_aspects)
     ashtakavarga = calculate_ashtakavarga(
         {name: position["sign_index"] for name, position in planets.items()}, asc_sign
@@ -584,6 +585,7 @@ def calculate_chart(
         "interpretation_d1": interpret_d1(ascendant, planets),
         "planetary_strength_d1": strength_details,
         "graha_aspects_d1": graha_aspects,
+        "graha_friendships_d1": graha_friendships,
         "bhavesh_analysis_d1": bhavesh_analysis,
         "ashtakavarga_d1": ashtakavarga,
         "ashtakavarga_shodhana_d1": ashtakavarga_shodhana,
