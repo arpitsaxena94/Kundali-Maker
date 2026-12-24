@@ -120,3 +120,77 @@ def calculate_graha_aspects(planets: dict) -> dict:
             })
         result[name] = aspects
     return result
+
+
+# Classical Parashari naisargika (natural) relationship table for the seven
+# visible planets. Rahu/Ketu are deliberately excluded from this scheme.
+NATURAL_FRIENDS = {
+    "Sun": {"Moon", "Mars", "Jupiter"},
+    "Moon": {"Sun", "Mercury"},
+    "Mars": {"Sun", "Moon", "Jupiter"},
+    "Mercury": {"Sun", "Venus"},
+    "Jupiter": {"Sun", "Moon", "Mars"},
+    "Venus": {"Mercury", "Saturn"},
+    "Saturn": {"Mercury", "Venus"},
+}
+NATURAL_ENEMIES = {
+    "Sun": {"Venus", "Saturn"},
+    "Moon": set(),
+    "Mars": {"Mercury"},
+    "Mercury": {"Moon"},
+    "Jupiter": {"Mercury", "Venus"},
+    "Venus": {"Sun", "Moon"},
+    "Saturn": {"Sun", "Moon", "Mars"},
+}
+TEMPORARY_FRIEND_OFFSETS = {2, 3, 4, 10, 11, 12}
+
+
+def calculate_graha_friendships(planets: dict) -> dict:
+    """Calculate natural, temporary and five-fold relationships by sign.
+
+    This implements the commonly used Parashari seven-graha table. It is a
+    sign-based relationship classification, not a strength score or prediction.
+    """
+    positions = {}
+    for name in PLANET_KEYS:
+        if name not in planets:
+            raise ValueError(f"{name} position is required for friendship calculations")
+        positions[name] = _position_index(
+            planets[name].get("sign_index"), f"{name} sign index", 0, 11
+        )
+
+    result = {}
+    for source in PLANET_KEYS:
+        result[source] = {}
+        for target in PLANET_KEYS:
+            if source == target:
+                continue
+            natural = (
+                "friend" if target in NATURAL_FRIENDS[source]
+                else "enemy" if target in NATURAL_ENEMIES[source]
+                else "neutral"
+            )
+            offset = ((positions[target] - positions[source]) % 12) + 1
+            temporary = "friend" if offset in TEMPORARY_FRIEND_OFFSETS else "enemy"
+
+            if natural == "friend":
+                five_fold = "intimate_friend" if temporary == "friend" else "neutral"
+            elif natural == "enemy":
+                five_fold = "neutral" if temporary == "friend" else "bitter_enemy"
+            else:
+                five_fold = "friend" if temporary == "friend" else "enemy"
+
+            result[source][target] = {
+                "natural": natural,
+                "temporary": temporary,
+                "five_fold": five_fold,
+                "house_distance": offset,
+            }
+    return {
+        "relationships": result,
+        "method": (
+            "Parashari seven-graha natural friendship table combined with "
+            "temporary friendship from sign distances 2, 3, 4, 10, 11, 12. "
+            "Rahu/Ketu excluded; no numeric strength score is implied."
+        ),
+    }
