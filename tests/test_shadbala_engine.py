@@ -50,7 +50,7 @@ def test_geometric_dig_bala_is_maximum_at_declared_ideal_angle(planet, angle):
     chart = _chart()
     chart[planet]["longitude"] = angles[angle]
     result = calculate_shadbala_indicators(chart, 0.0, 90.0)
-    assert result["by_planet"][planet]["dig_bala_geometric"] == pytest.approx(60.0)
+    assert result["by_planet"][planet]["components"]["dig_bala_geometric"] == pytest.approx(60.0)
     assert result["by_planet"][planet]["dig_bala_ideal_point"] == angle
 
 
