@@ -264,7 +264,8 @@ def _equal_varga_position(longitude: float, division: int):
     rashi = int(value // 30.0)
     within = value % 30.0
     width = 30.0 / division
-    part = min(int(within / width), division - 1)
+    # Guard exact mathematical boundaries against binary-float underflow (e.g. D45 thirds).
+    part = min(int((within + 1e-10) / width), division - 1)
     return rashi, part, (within - part * width) * division
 
 
