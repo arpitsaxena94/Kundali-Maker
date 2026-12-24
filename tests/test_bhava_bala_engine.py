@@ -62,3 +62,53 @@ def test_bhava_indicators_keep_lord_strength_sav_occupants_and_aspects_separate(
     assert first["occupants"] == ["Sun"]
     assert first["aspected_by"] == ["Mars"]
     assert "score" not in first and "total" not in first
+
+
+@pytest.mark.parametrize("bad", [-1, 12, 1.5, None, "bad"])
+def test_bhava_bala_rejects_invalid_ascendant_sign(bad):
+    asc = {"sign_index": bad}
+    shadbala = {"by_planet": {name: {"partial_total": 10.0} for name in
+        ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")}}
+    sav = {"sarvashtakavarga": {"by_house": [{"bindus": 25} for _ in range(12)]}}
+    with pytest.raises(ValueError):
+        calculate_bhava_bala_indicators(asc, {}, shadbala, sav, {})
+
+
+@pytest.mark.parametrize("bad", [-1, 12, 1.5, None, "bad"])
+def test_bhava_bala_rejects_invalid_occupant_sign(bad):
+    asc = {"sign_index": 0}
+    shadbala = {"by_planet": {name: {"partial_total": 10.0} for name in
+        ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")}}
+    sav = {"sarvashtakavarga": {"by_house": [{"bindus": 25} for _ in range(12)]}}
+    with pytest.raises(ValueError):
+        calculate_bhava_bala_indicators(asc, {"Moon": {"sign_index": bad}}, shadbala, sav, {})
+
+
+@pytest.mark.parametrize("bad", [0, 13, 1.5, None, "bad"])
+def test_bhava_bala_rejects_invalid_aspect_target_house(bad):
+    asc = {"sign_index": 0}
+    shadbala = {"by_planet": {name: {"partial_total": 10.0} for name in
+        ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")}}
+    sav = {"sarvashtakavarga": {"by_house": [{"bindus": 25} for _ in range(12)]}}
+    with pytest.raises(ValueError):
+        calculate_bhava_bala_indicators(asc, {}, shadbala, sav, {"Mars": [{"target_house": bad}]})
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf"), "bad", None])
+def test_bhava_bala_rejects_invalid_partial_strength(bad):
+    asc = {"sign_index": 0}
+    shadbala = {"by_planet": {name: {"partial_total": 10.0} for name in
+        ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")}}
+    shadbala["by_planet"]["Mars"]["partial_total"] = bad
+    sav = {"sarvashtakavarga": {"by_house": [{"bindus": 25} for _ in range(12)]}}
+    with pytest.raises(ValueError):
+        calculate_bhava_bala_indicators(asc, {}, shadbala, sav, {})
+
+
+def test_bhava_bala_requires_exactly_twelve_sav_house_rows():
+    asc = {"sign_index": 0}
+    shadbala = {"by_planet": {name: {"partial_total": 10.0} for name in
+        ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")}}
+    sav = {"sarvashtakavarga": {"by_house": [{"bindus": 25} for _ in range(11)]}}
+    with pytest.raises(ValueError):
+        calculate_bhava_bala_indicators(asc, {}, shadbala, sav, {})
