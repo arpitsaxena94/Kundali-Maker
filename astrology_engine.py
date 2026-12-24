@@ -10,6 +10,7 @@ Conventions:
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import math
 from typing import Any
 
 import swisseph as swe
@@ -236,10 +237,10 @@ def calculate_chart(
         lon = float(longitude)
     except (TypeError, ValueError) as exc:
         raise ChartInputError("latitude and longitude must be numeric") from exc
-    if not (-90 <= lat <= 90):
-        raise ChartInputError("latitude must be between -90 and 90")
-    if not (-180 <= lon <= 180):
-        raise ChartInputError("longitude must be between -180 and 180")
+    if not math.isfinite(lat) or not (-90 <= lat <= 90):
+        raise ChartInputError("latitude must be a finite number between -90 and 90")
+    if not math.isfinite(lon) or not (-180 <= lon <= 180):
+        raise ChartInputError("longitude must be a finite number between -180 and 180")
 
     utc_birth = parse_birth_datetime(birth_datetime)
     hour = utc_birth.hour + utc_birth.minute / 60 + (
