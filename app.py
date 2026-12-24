@@ -481,15 +481,21 @@ html_template = """
             const shadbalaGrid=document.createElement("div");shadbalaGrid.className="km-dasha-grid";
             Object.entries(shadbalaData.by_planet||{}).forEach(([planet,item])=>{
                 const card=document.createElement("div");card.className="km-dasha";
-                const heading=document.createElement("strong");heading.textContent=planet+" · "+item.partial_total+" अंक";
+                const heading=document.createElement("strong");heading.textContent=planet+" · आंशिक योग "+item.partial_total+" "+(shadbalaData.units||"विरूप");
                 const parts=document.createElement("small");parts.textContent=Object.entries(item.components||{}).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");
                 const note=document.createElement("small");note.textContent=item.notes||"";
                 card.append(heading,parts,note);shadbalaGrid.append(card);
             });
             root.append(shadbalaGrid);
             const shadbalaNote=document.createElement("p");shadbalaNote.className="km-method";
-            shadbalaNote.textContent=(shadbalaData.disclaimer||"यह पूर्ण शास्त्रीय षड्बल नहीं है.")+" शामिल: उच्चबल, अनुमानित दिग्बल, अनुमानित पक्षबल और नैसर्गिक बल।";
+            shadbalaNote.textContent=(shadbalaData.disclaimer||"यह पूर्ण शास्त्रीय षड्बल नहीं है.")+" यह केवल चार घटकों का आंशिक योग है, पूर्ण षड्बल या ग्रहों की अंतिम रैंकिंग नहीं। शामिल: उच्चबल, ज्यामितीय अनुमानित दिग्बल, पक्षबल का phase अनुमान और नैसर्गिक बल।";
             root.append(shadbalaNote);
+            const omitted=shadbalaData.omitted_components||[];
+            if(omitted.length){
+                const omittedNote=document.createElement("small");omittedNote.className="km-method";
+                omittedNote.textContent="अभी शामिल नहीं: "+omitted.join(" · ");
+                root.append(omittedNote);
+            }
 
             const bhavaTitle=document.createElement("h3");bhavaTitle.className="km-subtitle";bhavaTitle.textContent="भावबल संकेतक · 12 भाव";
             root.append(bhavaTitle);
