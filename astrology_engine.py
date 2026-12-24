@@ -278,6 +278,82 @@ def calculate_d60_time_sensitivity(
     }
 
 
+def calculate_d1_d9_time_sensitivity(
+    birth_utc: datetime,
+    latitude: float,
+    longitude: float,
+    baseline_ascendant: dict[str, Any],
+    baseline_planets: dict[str, Any],
+    baseline_nav_ascendant: dict[str, Any],
+    baseline_nav_planets: dict[str, Any],
+) -> dict[str, Any]:
+    """Compare D1 and D9 placements around the recorded birth time."""
+    offsets = (-5, -2, -1, 1, 2, 5)
+    samples = []
+    for offset in offsets:
+        shifted = birth_utc + timedelta(minutes=offset)
+        hour = shifted.hour + shifted.minute / 60 + (
+            shifted.second + shifted.microsecond / 1_000_000
+        ) / 3600
+        jd_ut = swe.julday(shifted.year, shifted.month, shifted.day, hour)
+        _, ascmc = swe.houses_ex(jd_ut, latitude, longitude, b"P", swe.FLG_SIDEREAL)
+        asc = zodiac_position(ascmc[0])
+        shifted_longitudes = {}
+        for name, body in PLANETS:
+            values, _ = swe.calc_ut(
+                jd_ut, body, swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED
+            )
+            shifted_longitudes[name] = values[0] % 360.0
+        shifted_longitudes["Ketu"] = (shifted_longitudes["Rahu"] + 180.0) % 360.0
+
+        d1_changed, d9_changed = [], []
+        for name, base in {"Ascendant": baseline_ascendant, **baseline_planets}.items():
+            longitude_value = asc["longitude"] if name == "Ascendant" else shifted_longitudes[name]
+            house = 1 if name == "Ascendant" else whole_sign_house(
+                zodiac_position(longitude_value)["sign_index"], asc["sign_index"]
+            )
+            if name == "Ascendant":
+                changed = asc["sign_index"] != base["sign_index"]
+            else:
+                shifted_position = zodiac_position(longitude_value)
+                changed = (
+                    shifted_position["sign_index"] != base["sign_index"]
+                    or house != base["house"]
+                )
+            if changed:
+                d1_changed.append(name)
+
+        nav_asc = navamsha_position(asc["longitude"])
+        for name, base in {"Ascendant": baseline_nav_ascendant, **baseline_nav_planets}.items():
+            longitude_value = asc["longitude"] if name == "Ascendant" else shifted_longitudes[name]
+            shifted_position = navamsha_position(longitude_value)
+            house = 1 if name == "Ascendant" else whole_sign_house(
+                shifted_position["sign_index"], nav_asc["sign_index"]
+            )
+            if (
+                shifted_position["sign_index"] != base["sign_index"]
+                or shifted_position["navamsha_number_in_rashi"] != base["navamsha_number_in_rashi"]
+                or (name != "Ascendant" and house != base["house"])
+            ):
+                d9_changed.append(name)
+
+        samples.append({
+            "offset_minutes": offset,
+            "d1_changed_count": len(d1_changed),
+            "d1_changed_positions": d1_changed,
+            "d9_changed_count": len(d9_changed),
+            "d9_changed_positions": d9_changed,
+        })
+    return {
+        "tested_offsets_minutes": list(offsets),
+        "samples": samples,
+        "note": (
+            "यह रिपोर्ट दर्ज जन्म-समय के आसपास D1 और D9 की गणितीय संवेदनशीलता दिखाती है; "
+            "यह जन्म-समय सुधार या जीवन-घटनाओं का प्रमाण नहीं है।"
+        ),
+    }
+
+
 def calculate_chart(
     birth_datetime: str,
     latitude: float,
@@ -361,6 +437,9 @@ def calculate_chart(
     d60_analysis = analyze_d60(shashtiamsha_d60)
     d60_time_sensitivity = calculate_d60_time_sensitivity(
         utc_birth, lat, lon, shashtiamsha_d60
+    )
+    d1_d9_time_sensitivity = calculate_d1_d9_time_sensitivity(
+        utc_birth, lat, lon, ascendant, planets, nav_asc, nav_planets
     )
 
     moon_longitude = longitudes["Moon"]
@@ -461,5 +540,6 @@ def calculate_chart(
         "shashtiamsha_d60": shashtiamsha_d60,
         "shashtiamsha_analysis_d60": d60_analysis,
         "d60_time_sensitivity": d60_time_sensitivity,
+        "d1_d9_time_sensitivity": d1_d9_time_sensitivity,
         "vimshottari_dasha": dasha,
     }
