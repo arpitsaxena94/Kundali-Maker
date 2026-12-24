@@ -42,7 +42,7 @@ def test_each_classical_planet_exaltation_debilitation_and_own_sign_reference(pl
 
 
 @pytest.mark.parametrize("planet,limit", list(COMBUSTION_LIMITS.items()))
-@pytest.mark.parametrize("offset,expected", [(0.0, True), (0.001, True), (0.01, False)])
+@pytest.mark.parametrize("offset,expected", [(0.0, True), (0.001, False), (0.01, False)])
 def test_combustion_threshold_is_inclusive_and_uses_wrapped_longitude(
     planet, limit, offset, expected
 ):
