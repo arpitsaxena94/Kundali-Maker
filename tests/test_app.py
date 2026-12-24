@@ -109,7 +109,25 @@ def test_image_generation_rejects_oversized_prompt(monkeypatch):
 def test_healthz_returns_ready():
     response = web_app.app.test_client().get("/healthz")
     assert response.status_code == 200
-    assert response.get_json() == {"status": "ok"}
+    assert response.get_json() == {"status": "ok", "database": "ok"}
+
+
+def test_healthz_hides_database_failure_details(monkeypatch):
+    class FailingSession:
+        def execute(self, statement):
+            raise RuntimeError("private database connection details")
+
+        def rollback(self):
+            pass
+
+    class FailingDatabase:
+        session = FailingSession()
+
+    monkeypatch.setattr(web_app, "db", FailingDatabase())
+    response = web_app.app.test_client().get("/healthz")
+    assert response.status_code == 503
+    assert response.get_json() == {"status": "unavailable"}
+    assert b"private database connection details" not in response.data
 
 
 def test_homepage_renders():
