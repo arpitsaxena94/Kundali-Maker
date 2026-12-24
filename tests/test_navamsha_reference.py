@@ -5,19 +5,19 @@ from astrology_engine import navamsha_position, whole_sign_house
 
 
 @pytest.mark.parametrize(("longitude", "expected_sign"), [
-    # Movable signs start from themselves.
+    # Movable signs start from themselves; fixed from the 9th; dual from the 5th.
     (0.0, "Aries"),
-    (30.0, "Capricorn"),       # fixed Taurus starts from its 9th sign
-    (60.0, "Sagittarius"),    # dual Gemini starts from its 5th sign
+    (30.0, "Capricorn"),
+    (60.0, "Libra"),
     (90.0, "Cancer"),
-    (120.0, "Pisces"),
-    (150.0, "Aquarius"),
+    (120.0, "Aries"),
+    (150.0, "Capricorn"),
     (180.0, "Libra"),
-    (210.0, "Virgo"),
-    (240.0, "Leo"),
+    (210.0, "Cancer"),
+    (240.0, "Aries"),
     (270.0, "Capricorn"),
-    (300.0, "Aquarius"),
-    (330.0, "Pisces"),
+    (300.0, "Libra"),
+    (330.0, "Cancer"),
 ])
 def test_navamsha_first_part_starts_by_sign_modality(longitude, expected_sign):
     assert navamsha_position(longitude)["sign"] == expected_sign
