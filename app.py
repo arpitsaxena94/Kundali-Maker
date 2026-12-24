@@ -8,6 +8,7 @@ import re
 import secrets
 from datetime import datetime, timezone
 from werkzeug.security import generate_password_hash, check_password_hash
+from sqlalchemy import text
 from account_store import db, User, SavedKundli
 from astrology_engine import ChartInputError, calculate_chart
 from timezone_utils import (
@@ -1022,8 +1023,14 @@ html_template = """
 # ==== ROUTES ====
 @app.route("/healthz")
 def healthz():
-    """Lightweight readiness endpoint for Render and monitoring."""
-    return jsonify({"status": "ok"}), 200
+    """Readiness endpoint that verifies both the web process and database."""
+    try:
+        db.session.execute(text("SELECT 1"))
+    except Exception:
+        db.session.rollback()
+        app.logger.exception("Readiness check failed")
+        return jsonify({"status": "unavailable"}), 503
+    return jsonify({"status": "ok", "database": "ok"}), 200
 
 
 @app.route("/")
