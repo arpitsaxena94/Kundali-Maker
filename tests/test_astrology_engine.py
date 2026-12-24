@@ -254,3 +254,27 @@ def test_d60_time_sensitivity_baseline_is_stable_for_identical_positions():
     )
 
     assert all(sample["changed_count"] >= 0 for sample in report["samples"])
+
+
+def test_d1_d9_time_sensitivity_reports_all_offsets_and_both_divisions():
+    from astrology_engine import calculate_d1_d9_time_sensitivity
+
+    asc = zodiac_position(15.0)
+    planets = {
+        name: {**zodiac_position(15.0), "house": 1}
+        for name in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu")
+    }
+    nav_asc = navamsha_position(15.0)
+    nav_planets = {
+        name: {**navamsha_position(15.0), "house": 1}
+        for name in planets
+    }
+    report = calculate_d1_d9_time_sensitivity(
+        datetime(2000, 1, 1, tzinfo=timezone.utc), 0.0, 0.0,
+        asc, planets, nav_asc, nav_planets,
+    )
+
+    assert report["tested_offsets_minutes"] == [-5, -2, -1, 1, 2, 5]
+    assert len(report["samples"]) == 6
+    assert all("d1_changed_count" in sample and "d9_changed_count" in sample for sample in report["samples"])
+    assert "जन्म-समय सुधार" in report["note"]
