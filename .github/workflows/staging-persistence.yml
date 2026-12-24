@@ -1,0 +1,31 @@
+name: Staging persistence verification
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "tools/smoke_staging.py"
+      - ".github/workflows/staging-persistence.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging-persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out development
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install HTTP client
+        run: python -m pip install requests
+      - name: Verify live staging APIs and persistence
+        env:
+          STAGING_BASE_URL: https://kundli-maker-staging.onrender.com
+        run: python tools/smoke_staging.py
