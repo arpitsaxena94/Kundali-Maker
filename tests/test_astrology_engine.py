@@ -197,3 +197,26 @@ def test_complete_chart_returns_d1_d9_and_vimshottari_sections():
     assert set(pinda["variants"]["prose_reading"]["by_planet"]) == {
         "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"
     }
+
+
+@pytest.mark.parametrize("latitude", [float("nan"), float("inf"), float("-inf")])
+def test_chart_rejects_non_finite_latitude(latitude):
+    with pytest.raises(ChartInputError, match="latitude must be a finite number"):
+        calculate_chart("2001-08-14T05:30:00+05:30", latitude, 72.8777)
+
+
+@pytest.mark.parametrize("longitude", [float("nan"), float("inf"), float("-inf")])
+def test_chart_rejects_non_finite_longitude(longitude):
+    with pytest.raises(ChartInputError, match="longitude must be a finite number"):
+        calculate_chart("2001-08-14T05:30:00+05:30", 19.0760, longitude)
+
+
+@pytest.mark.parametrize(("latitude", "longitude"), [
+    (-90.000001, 0),
+    (90.000001, 0),
+    (0, -180.000001),
+    (0, 180.000001),
+])
+def test_chart_rejects_coordinates_outside_geographic_ranges(latitude, longitude):
+    with pytest.raises(ChartInputError):
+        calculate_chart("2001-08-14T05:30:00+05:30", latitude, longitude)
