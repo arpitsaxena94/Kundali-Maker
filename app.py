@@ -445,10 +445,11 @@ html_template = """
             const strengthTabs=document.createElement("div");strengthTabs.className="km-tabs";
             const dignityBtn=document.createElement("button");dignityBtn.type="button";dignityBtn.textContent="उच्च-नीच / अस्त";
             const aspectBtn=document.createElement("button");aspectBtn.type="button";aspectBtn.textContent="ग्रह दृष्टि";
+            const friendshipBtn=document.createElement("button");friendshipBtn.type="button";friendshipBtn.textContent="ग्रह मैत्री";
             const strengthGrid=document.createElement("div");strengthGrid.className="km-dasha-grid";
             function renderStrength(mode){
                 strengthGrid.replaceChildren();
-                dignityBtn.classList.toggle("active",mode==="dignity");aspectBtn.classList.toggle("active",mode==="aspect");
+                dignityBtn.classList.toggle("active",mode==="dignity");aspectBtn.classList.toggle("active",mode==="aspect");friendshipBtn.classList.toggle("active",mode==="friendship");
                 if(mode==="dignity"){
                     const details=chart.planetary_strength_d1||{};
                     Object.entries(details).forEach(([planet,detail])=>{
@@ -458,7 +459,7 @@ html_template = """
                         const note=document.createElement("small");note.textContent=detail.notes;
                         item.append(heading,state,note);strengthGrid.append(item);
                     });
-                } else {
+                } else if(mode==="aspect") {
                     const details=chart.graha_aspects_d1||{};
                     Object.entries(details).forEach(([planet,items])=>{
                         const item=document.createElement("div");item.className="km-dasha";
@@ -467,13 +468,24 @@ html_template = """
                         const occupied=document.createElement("small");occupied.textContent=items.filter(x=>x.occupied_by.length).map(x=>"भाव "+x.target_house+": "+x.occupied_by.join(", ")).join(" | ")||"लक्षित भावों में अन्य ग्रह नहीं";
                         item.append(heading,detail,occupied);strengthGrid.append(item);
                     });
+                } else {
+                    const matrix=chart.graha_friendships_d1||{};
+                    const labels={intimate_friend:"अति मित्र",friend:"मित्र",neutral:"सम",enemy:"शत्रु",bitter_enemy:"अति शत्रु"};
+                    Object.entries(matrix.relationships||{}).forEach(([planet,relations])=>{
+                        const item=document.createElement("div");item.className="km-dasha";
+                        const heading=document.createElement("strong");heading.textContent=planet+" की मैत्री";
+                        const detail=document.createElement("small");
+                        detail.textContent=Object.entries(relations).map(([other,value])=>other+": "+labels[value.five_fold]+" (नैसर्गिक "+labels[value.natural]+", तात्कालिक "+(value.temporary==="friend"?"मित्र":"शत्रु")+")").join(" · ");
+                        item.append(heading,detail);strengthGrid.append(item);
+                    });
                 }
             }
             dignityBtn.addEventListener("click",()=>renderStrength("dignity"));
             aspectBtn.addEventListener("click",()=>renderStrength("aspect"));
-            strengthTabs.append(dignityBtn,aspectBtn);renderStrength("dignity");
+            friendshipBtn.addEventListener("click",()=>renderStrength("friendship"));
+            strengthTabs.append(dignityBtn,aspectBtn,friendshipBtn);renderStrength("dignity");
             const method=document.createElement("p");method.className="km-method";
-            method.textContent=(interp.disclaimer||"पारंपरिक ज्योतिषीय संकेत; निश्चित भविष्यवाणी नहीं।")+" उच्च-नीच/स्वराशि, औसत अस्त-सीमा और पराशरी ग्रह-दृष्टि के प्रारंभिक नियम; पूर्ण षड्बल नहीं। राहु-केतु की विशेष दृष्टि शामिल नहीं।";
+            method.textContent=(interp.disclaimer||"पारंपरिक ज्योतिषीय संकेत; निश्चित भविष्यवाणी नहीं।")+" उच्च-नीच/स्वराशि, औसत अस्त-सीमा, पराशरी ग्रह-दृष्टि और सात ग्रहों की नैसर्गिक/तात्कालिक/पंचधा मैत्री; पूर्ण षड्बल नहीं। राहु-केतु मैत्री तालिका में शामिल नहीं।";
 
             const shadbalaTitle=document.createElement("h3");shadbalaTitle.className="km-subtitle";shadbalaTitle.textContent="षड्बल संकेतक (प्रारंभिक घटक)";
             root.append(shadbalaTitle);
