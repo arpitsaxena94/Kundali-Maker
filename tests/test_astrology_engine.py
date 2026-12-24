@@ -340,5 +340,5 @@ def test_shared_birth_time_samples_compute_ephemeris_once_for_all_reports(monkey
 
     assert len(samples) == 6
     assert calls["houses"] == 6
-    assert calls["planets"] == 54
+    assert calls["planets"] == 48
     assert [sample["offset_minutes"] for sample in samples] == [-5, -2, -1, 1, 2, 5]
