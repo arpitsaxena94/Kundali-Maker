@@ -150,6 +150,9 @@ def test_homepage_renders():
     assert "आंशिक योग".encode("utf-8") in response.data
     assert "अभी शामिल नहीं".encode("utf-8") in response.data
     assert "पूर्ण षड्बल या ग्रहों की अंतिम रैंकिंग नहीं".encode("utf-8") in response.data
+    assert "ग्रह मैत्री".encode("utf-8") in response.data
+    assert "graha_friendships_d1".encode("utf-8") in response.data
+    assert "पंचधा मैत्री".encode("utf-8") in response.data
     assert "D1 + D9 विवाह / साझेदारी विश्लेषण".encode("utf-8") in response.data
     assert "D1/D9 तुलना".encode("utf-8") in response.data
     assert "D10 · दशमांश — करियर / कर्म विश्लेषण".encode("utf-8") in response.data
