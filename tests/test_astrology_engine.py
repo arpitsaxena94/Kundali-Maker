@@ -314,3 +314,31 @@ def test_all_divisional_time_sensitivity_reports_11_vargas():
     assert len(report["samples"]) == 6
     assert all(set(sample["divisions"]) == set(report["divisions"]) for sample in report["samples"])
     assert "11 वर्ग कुंडलियों" in report["note"]
+
+
+def test_shared_birth_time_samples_compute_ephemeris_once_for_all_reports(monkeypatch):
+    import astrology_engine as engine
+
+    calls = {"houses": 0, "planets": 0}
+    original_houses = engine.swe.houses_ex
+    original_calc = engine.swe.calc_ut
+
+    def counted_houses(*args, **kwargs):
+        calls["houses"] += 1
+        return original_houses(*args, **kwargs)
+
+    def counted_calc(*args, **kwargs):
+        calls["planets"] += 1
+        return original_calc(*args, **kwargs)
+
+    monkeypatch.setattr(engine.swe, "houses_ex", counted_houses)
+    monkeypatch.setattr(engine.swe, "calc_ut", counted_calc)
+
+    samples = engine._build_birth_time_samples(
+        datetime(2000, 1, 1, tzinfo=timezone.utc), 0.0, 0.0
+    )
+
+    assert len(samples) == 6
+    assert calls["houses"] == 6
+    assert calls["planets"] == 54
+    assert [sample["offset_minutes"] for sample in samples] == [-5, -2, -1, 1, 2, 5]
