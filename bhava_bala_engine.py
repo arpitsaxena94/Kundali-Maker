@@ -12,7 +12,7 @@ LORDS = ("Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury",
 def _index(value, field: str, minimum: int, maximum: int) -> int:
     try:
         result = int(value)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError(f"{field} must be an integer from {minimum} to {maximum}") from exc
     if result != value or not minimum <= result <= maximum:
         raise ValueError(f"{field} must be an integer from {minimum} to {maximum}")
