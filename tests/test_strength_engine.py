@@ -226,7 +226,11 @@ def test_fivefold_relationship_combination_rules():
     result = calculate_graha_friendships(planets)["relationships"]
     # Sun-Mars: natural friend, temporary friend at 3rd -> intimate friend.
     assert result["Sun"]["Mars"]["five_fold"] == "intimate_friend"
-    # Sun-Saturn: natural enemy, temporary friend at 7th -> neutral.
+    # Sun-Saturn: natural enemy, temporary enemy at 7th -> bitter enemy.
+    assert result["Sun"]["Saturn"]["five_fold"] == "bitter_enemy"
+    # Move Saturn to 11th from Sun: temporary friend + natural enemy -> neutral.
+    planets["Saturn"]["sign_index"] = 10
+    result = calculate_graha_friendships(planets)["relationships"]
     assert result["Sun"]["Saturn"]["five_fold"] == "neutral"
     # Sun-Venus: natural enemy, temporary enemy at 6th -> bitter enemy.
     planets["Venus"]["sign_index"] = 5
