@@ -6,6 +6,8 @@ Rahu/Ketu special aspects are intentionally omitted because traditions differ.
 """
 from __future__ import annotations
 
+import math
+
 EXALTATION = {
  "Sun": (0, 10.0), "Moon": (1, 3.0), "Mars": (9, 28.0),
  "Mercury": (5, 15.0), "Jupiter": (3, 5.0), "Venus": (11, 27.0),
@@ -28,16 +30,43 @@ SPECIAL_ASPECTS = {"Mars": {4, 7, 8}, "Jupiter": {5, 7, 9}, "Saturn": {3, 7, 10}
 PLANET_KEYS = ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")
 
 
+def _finite_number(value: float, field: str) -> float:
+    try:
+        result = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} must be a finite number") from exc
+    if not math.isfinite(result):
+        raise ValueError(f"{field} must be a finite number")
+    return result
+
+
+def _position_index(value, field: str, minimum: int, maximum: int) -> int:
+    try:
+        result = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} must be an integer from {minimum} to {maximum}") from exc
+    if result != value or not minimum <= result <= maximum:
+        raise ValueError(f"{field} must be an integer from {minimum} to {maximum}")
+    return result
+
+
 def angular_distance(a: float, b: float) -> float:
-    return abs((float(a) - float(b) + 180.0) % 360.0 - 180.0)
+    a = _finite_number(a, "first longitude")
+    b = _finite_number(b, "second longitude")
+    return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
 def planet_strength_details(planets: dict) -> dict:
-    sun_lon = planets["Sun"]["longitude"]
+    if "Sun" not in planets:
+        raise ValueError("Sun position is required for combustion calculations")
+    sun_lon = _finite_number(planets["Sun"].get("longitude"), "Sun longitude")
     details = {}
     for name, p in planets.items():
-        sign = int(p["sign_index"])
-        degree = float(p["degree"]) + float(p.get("minute", 0)) / 60 + float(p.get("second", 0)) / 3600
+        sign = _position_index(p.get("sign_index"), f"{name} sign index", 0, 11)
+        longitude = _finite_number(p.get("longitude"), f"{name} longitude")
+        degree = (_finite_number(p.get("degree", 0), f"{name} degree") +
+                  _finite_number(p.get("minute", 0), f"{name} minute") / 60 +
+                  _finite_number(p.get("second", 0), f"{name} second") / 3600)
         if name not in EXALTATION:
             dignity = "परंपरागत विशेष स्थिति निर्धारित नहीं"
         elif sign == EXALTATION[name][0]:
@@ -49,7 +78,7 @@ def planet_strength_details(planets: dict) -> dict:
         else:
             dignity = "अन्य राशि"
 
-        distance = angular_distance(p["longitude"], sun_lon)
+        distance = angular_distance(longitude, sun_lon)
         limit = COMBUSTION_LIMITS.get(name)
         combust = bool(limit is not None and name != "Sun" and distance <= limit)
         details[name] = {
@@ -72,8 +101,8 @@ def calculate_graha_aspects(planets: dict) -> dict:
     result = {}
     for name in PLANET_KEYS:
         source = planets[name]
-        source_sign = int(source["sign_index"])
-        source_house = int(source["house"])
+        source_sign = _position_index(source.get("sign_index"), f"{name} sign index", 0, 11)
+        source_house = _position_index(source.get("house"), f"{name} house", 1, 12)
         offsets = SPECIAL_ASPECTS.get(name, {7})
         aspects = []
         for count in sorted(offsets):
@@ -81,7 +110,7 @@ def calculate_graha_aspects(planets: dict) -> dict:
             target_house = ((source_house + count - 2) % 12) + 1
             occupants = sorted(
                 other for other, pos in planets.items()
-                if other != name and int(pos["sign_index"]) == target_sign
+                if other != name and _position_index(pos.get("sign_index"), f"{other} sign index", 0, 11) == target_sign
             )
             aspects.append({
                 "count_from_planet": count,
