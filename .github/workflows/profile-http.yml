@@ -1,0 +1,38 @@
+name: Kundli HTTP and PDF profiler
+
+on:
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: "Measured requests per route"
+        required: false
+        default: "3"
+  push:
+    branches:
+      - development
+    paths:
+      - "tools/profile_http.py"
+      - ".github/workflows/profile-http.yml"
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Profile API and PDF routes
+        run: python tools/profile_http.py --iterations "${{ inputs.iterations || '3' }}" --top 50
+      - name: Upload profiling report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kundli-http-pdf-profile
+          path: profile-output/
+          if-no-files-found: error
+          retention-days: 14
