@@ -147,6 +147,9 @@ def test_homepage_renders():
     assert "विंशोत्तरी दशा — धन, करियर और विवाह समय-संकेत".encode("utf-8") in response.data
     assert "त्रिकोण BAV".encode("utf-8") in response.data
     assert "वर्तमान महादशा / अंतर्दशा".encode("utf-8") in response.data
+    assert "आंशिक योग".encode("utf-8") in response.data
+    assert "अभी शामिल नहीं".encode("utf-8") in response.data
+    assert "पूर्ण षड्बल या ग्रहों की अंतिम रैंकिंग नहीं".encode("utf-8") in response.data
     assert "D1 + D9 विवाह / साझेदारी विश्लेषण".encode("utf-8") in response.data
     assert "D1/D9 तुलना".encode("utf-8") in response.data
     assert "D10 · दशमांश — करियर / कर्म विश्लेषण".encode("utf-8") in response.data
