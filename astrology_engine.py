@@ -266,8 +266,9 @@ def calculate_d60_time_sensitivity(
 ) -> dict[str, Any]:
     """Compare D60 placements after small birth-time shifts; this is sensitivity, not rectification."""
     baseline = {"Ascendant": baseline_d60["ascendant"], **baseline_d60["planets"]}
+    active_time_samples = time_samples if time_samples is not None else _build_birth_time_samples(birth_utc, latitude, longitude)
     samples = []
-    for shifted_sample in time_samples or _build_birth_time_samples(birth_utc, latitude, longitude):
+    for shifted_sample in active_time_samples:
         offset = shifted_sample["offset_minutes"]
         asc = shifted_sample["ascendant"]
         shifted_planets = shifted_sample["planets"]
@@ -288,7 +289,7 @@ def calculate_d60_time_sensitivity(
             "changed_positions": changed,
         })
     return {
-        "tested_offsets_minutes": [sample["offset_minutes"] for sample in (time_samples or _build_birth_time_samples(birth_utc, latitude, longitude))],
+        "tested_offsets_minutes": [sample["offset_minutes"] for sample in active_time_samples],
         "samples": samples,
         "note": (
             "यह रिपोर्ट दिए गए जन्म-समय के आसपास D60 की गणितीय संवेदनशीलता दिखाती है; "
@@ -308,8 +309,9 @@ def calculate_d1_d9_time_sensitivity(
     time_samples: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Compare D1 and D9 placements around the recorded birth time."""
+    active_time_samples = time_samples if time_samples is not None else _build_birth_time_samples(birth_utc, latitude, longitude)
     samples = []
-    for shifted_sample in time_samples or _build_birth_time_samples(birth_utc, latitude, longitude):
+    for shifted_sample in active_time_samples:
         offset = shifted_sample["offset_minutes"]
         asc = shifted_sample["ascendant"]
         shifted_longitudes = {
@@ -355,7 +357,7 @@ def calculate_d1_d9_time_sensitivity(
             "d9_changed_positions": d9_changed,
         })
     return {
-        "tested_offsets_minutes": [sample["offset_minutes"] for sample in (time_samples or _build_birth_time_samples(birth_utc, latitude, longitude))],
+        "tested_offsets_minutes": [sample["offset_minutes"] for sample in active_time_samples],
         "samples": samples,
         "note": (
             "यह रिपोर्ट दर्ज जन्म-समय के आसपास D1 और D9 की गणितीय संवेदनशीलता दिखाती है; "
@@ -385,8 +387,9 @@ def calculate_divisional_time_sensitivity(
         "D40": lambda asc, planets: build_d40_d45_chart(asc, planets, 40),
         "D45": lambda asc, planets: build_d40_d45_chart(asc, planets, 45),
     }
+    active_time_samples = time_samples if time_samples is not None else _build_birth_time_samples(birth_utc, latitude, longitude)
     samples = []
-    for shifted_sample in time_samples or _build_birth_time_samples(birth_utc, latitude, longitude):
+    for shifted_sample in active_time_samples:
         offset = shifted_sample["offset_minutes"]
         asc = shifted_sample["ascendant"]
         planets = shifted_sample["planets"]
@@ -416,7 +419,7 @@ def calculate_divisional_time_sensitivity(
         })
     return {
         "divisions": list(divisions.keys()),
-        "tested_offsets_minutes": [sample["offset_minutes"] for sample in (time_samples or _build_birth_time_samples(birth_utc, latitude, longitude))],
+        "tested_offsets_minutes": [sample["offset_minutes"] for sample in active_time_samples],
         "samples": samples,
         "note": (
             "यह परीक्षण दर्ज समय के आसपास 11 वर्ग कुंडलियों की गणितीय संवेदनशीलता दिखाता है; "
