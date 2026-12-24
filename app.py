@@ -196,7 +196,7 @@ html_template = """
           <h2>Vedic Kundli Generator</h2>
           <form id="kundliForm" style="display:grid;gap:12px">\n            <label>Name (optional) <input id="personName" type="text" maxlength="100"></label>
             <label>Birth date <input id="birthDate" type="date" required></label>
-            <label>Birth time <input id="birthTime" type="time" required></label>
+            <label>Birth time (seconds supported) <input id="birthTime" type="time" step="1" required></label>
             <label>Birth city / place <input id="birthPlace" type="search" placeholder="Enter city, e.g. Jhansi" autocomplete="off" required></label>
             <button id="searchBirthPlace" type="button">Search birthplace</button>
             <small>Place search powered by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.</small>
