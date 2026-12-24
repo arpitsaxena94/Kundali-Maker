@@ -226,16 +226,14 @@ def calculate_vimshottari_dasha(
     }
 
 
-def calculate_d60_time_sensitivity(
-    birth_utc: datetime,
-    latitude: float,
-    longitude: float,
-    baseline_d60: dict[str, Any],
-) -> dict[str, Any]:
-    """Compare D60 placements after small birth-time shifts; this is sensitivity, not rectification."""
+def _build_birth_time_samples(
+    birth_utc: datetime, latitude: float, longitude: float
+) -> list[dict[str, Any]]:
+    """Compute shifted ascendant and planetary longitudes once for all sensitivity reports."""
     offsets = (-5, -2, -1, 1, 2, 5)
-    baseline = {"Ascendant": baseline_d60["ascendant"], **baseline_d60["planets"]}
+    swe.set_sid_mode(swe.SIDM_LAHIRI)
     samples = []
+    flags = swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED
     for offset in offsets:
         shifted = birth_utc + timedelta(minutes=offset)
         hour = shifted.hour + shifted.minute / 60 + (
@@ -244,14 +242,35 @@ def calculate_d60_time_sensitivity(
         jd_ut = swe.julday(shifted.year, shifted.month, shifted.day, hour)
         _, ascmc = swe.houses_ex(jd_ut, latitude, longitude, b"P", swe.FLG_SIDEREAL)
         asc = zodiac_position(ascmc[0])
-        shifted_planets = {}
+        planets = {}
         for name, body in PLANETS:
-            values, _ = swe.calc_ut(jd_ut, body, swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED)
-            shifted_planets[name] = {"longitude": values[0], "retrograde": values[3] < 0}
-        shifted_planets["Ketu"] = {
-            "longitude": (shifted_planets["Rahu"]["longitude"] + 180.0) % 360.0,
+            values, _ = swe.calc_ut(jd_ut, body, flags)
+            planets[name] = {
+                "longitude": values[0] % 360.0,
+                "retrograde": values[3] < 0,
+            }
+        planets["Ketu"] = {
+            "longitude": (planets["Rahu"]["longitude"] + 180.0) % 360.0,
             "retrograde": True,
         }
+        samples.append({"offset_minutes": offset, "ascendant": asc, "planets": planets})
+    return samples
+
+
+def calculate_d60_time_sensitivity(
+    birth_utc: datetime,
+    latitude: float,
+    longitude: float,
+    baseline_d60: dict[str, Any],
+    time_samples: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Compare D60 placements after small birth-time shifts; this is sensitivity, not rectification."""
+    baseline = {"Ascendant": baseline_d60["ascendant"], **baseline_d60["planets"]}
+    samples = []
+    for shifted_sample in time_samples or _build_birth_time_samples(birth_utc, latitude, longitude):
+        offset = shifted_sample["offset_minutes"]
+        asc = shifted_sample["ascendant"]
+        shifted_planets = shifted_sample["planets"]
         sample = build_d60_chart(asc, shifted_planets)
         current = {"Ascendant": sample["ascendant"], **sample["planets"]}
         changed = []
@@ -269,7 +288,7 @@ def calculate_d60_time_sensitivity(
             "changed_positions": changed,
         })
     return {
-        "tested_offsets_minutes": list(offsets),
+        "tested_offsets_minutes": [sample["offset_minutes"] for sample in (time_samples or _build_birth_time_samples(birth_utc, latitude, longitude))],
         "samples": samples,
         "note": (
             "यह रिपोर्ट दिए गए जन्म-समय के आसपास D60 की गणितीय संवेदनशीलता दिखाती है; "
@@ -286,25 +305,16 @@ def calculate_d1_d9_time_sensitivity(
     baseline_planets: dict[str, Any],
     baseline_nav_ascendant: dict[str, Any],
     baseline_nav_planets: dict[str, Any],
+    time_samples: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Compare D1 and D9 placements around the recorded birth time."""
-    offsets = (-5, -2, -1, 1, 2, 5)
     samples = []
-    for offset in offsets:
-        shifted = birth_utc + timedelta(minutes=offset)
-        hour = shifted.hour + shifted.minute / 60 + (
-            shifted.second + shifted.microsecond / 1_000_000
-        ) / 3600
-        jd_ut = swe.julday(shifted.year, shifted.month, shifted.day, hour)
-        _, ascmc = swe.houses_ex(jd_ut, latitude, longitude, b"P", swe.FLG_SIDEREAL)
-        asc = zodiac_position(ascmc[0])
-        shifted_longitudes = {}
-        for name, body in PLANETS:
-            values, _ = swe.calc_ut(
-                jd_ut, body, swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED
-            )
-            shifted_longitudes[name] = values[0] % 360.0
-        shifted_longitudes["Ketu"] = (shifted_longitudes["Rahu"] + 180.0) % 360.0
+    for shifted_sample in time_samples or _build_birth_time_samples(birth_utc, latitude, longitude):
+        offset = shifted_sample["offset_minutes"]
+        asc = shifted_sample["ascendant"]
+        shifted_longitudes = {
+            name: values["longitude"] for name, values in shifted_sample["planets"].items()
+        }
 
         d1_changed, d9_changed = [], []
         for name, base in {"Ascendant": baseline_ascendant, **baseline_planets}.items():
@@ -345,7 +355,7 @@ def calculate_d1_d9_time_sensitivity(
             "d9_changed_positions": d9_changed,
         })
     return {
-        "tested_offsets_minutes": list(offsets),
+        "tested_offsets_minutes": [sample["offset_minutes"] for sample in (time_samples or _build_birth_time_samples(birth_utc, latitude, longitude))],
         "samples": samples,
         "note": (
             "यह रिपोर्ट दर्ज जन्म-समय के आसपास D1 और D9 की गणितीय संवेदनशीलता दिखाती है; "
@@ -359,9 +369,9 @@ def calculate_divisional_time_sensitivity(
     latitude: float,
     longitude: float,
     baseline_charts: dict[str, dict[str, Any]],
+    time_samples: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Compare all supported non-D9/non-D60 vargas at nearby birth times."""
-    offsets = (-5, -2, -1, 1, 2, 5)
     divisions = {
         "D2": lambda asc, planets: build_special_divisional_chart(asc, planets, 2),
         "D3": lambda asc, planets: build_special_divisional_chart(asc, planets, 3),
@@ -376,24 +386,10 @@ def calculate_divisional_time_sensitivity(
         "D45": lambda asc, planets: build_d40_d45_chart(asc, planets, 45),
     }
     samples = []
-    for offset in offsets:
-        shifted = birth_utc + timedelta(minutes=offset)
-        hour = shifted.hour + shifted.minute / 60 + (
-            shifted.second + shifted.microsecond / 1_000_000
-        ) / 3600
-        jd_ut = swe.julday(shifted.year, shifted.month, shifted.day, hour)
-        _, ascmc = swe.houses_ex(jd_ut, latitude, longitude, b"P", swe.FLG_SIDEREAL)
-        asc = zodiac_position(ascmc[0])
-        planets = {}
-        for name, body in PLANETS:
-            values, _ = swe.calc_ut(
-                jd_ut, body, swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED
-            )
-            planets[name] = {"longitude": values[0] % 360.0, "retrograde": values[3] < 0}
-        planets["Ketu"] = {
-            "longitude": (planets["Rahu"]["longitude"] + 180.0) % 360.0,
-            "retrograde": True,
-        }
+    for shifted_sample in time_samples or _build_birth_time_samples(birth_utc, latitude, longitude):
+        offset = shifted_sample["offset_minutes"]
+        asc = shifted_sample["ascendant"]
+        planets = shifted_sample["planets"]
         division_changes = {}
         total_changes = 0
         for division, builder in divisions.items():
@@ -420,7 +416,7 @@ def calculate_divisional_time_sensitivity(
         })
     return {
         "divisions": list(divisions.keys()),
-        "tested_offsets_minutes": list(offsets),
+        "tested_offsets_minutes": [sample["offset_minutes"] for sample in (time_samples or _build_birth_time_samples(birth_utc, latitude, longitude))],
         "samples": samples,
         "note": (
             "यह परीक्षण दर्ज समय के आसपास 11 वर्ग कुंडलियों की गणितीय संवेदनशीलता दिखाता है; "
@@ -510,11 +506,12 @@ def calculate_chart(
         {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}
     )
     d60_analysis = analyze_d60(shashtiamsha_d60)
+    birth_time_samples = _build_birth_time_samples(utc_birth, lat, lon)
     d60_time_sensitivity = calculate_d60_time_sensitivity(
-        utc_birth, lat, lon, shashtiamsha_d60
+        utc_birth, lat, lon, shashtiamsha_d60, birth_time_samples
     )
     d1_d9_time_sensitivity = calculate_d1_d9_time_sensitivity(
-        utc_birth, lat, lon, ascendant, planets, nav_asc, nav_planets
+        utc_birth, lat, lon, ascendant, planets, nav_asc, nav_planets, birth_time_samples
     )
     divisional_time_sensitivity = calculate_divisional_time_sensitivity(
         utc_birth, lat, lon, {
@@ -523,7 +520,7 @@ def calculate_chart(
             "D16": shodashamsha_d16, "D20": vimshamsha_d20,
             "D24": siddhamsha_d24, "D30": trimsamsha_d30,
             "D40": khavedamsha_d40, "D45": akshavedamsha_d45,
-        }
+        }, birth_time_samples
     )
 
     moon_longitude = longitudes["Moon"]
