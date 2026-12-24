@@ -12,7 +12,7 @@ def divisional_sign(longitude: float, division: int, even_sign_start: int) -> di
     value = float(longitude) % 360.0
     rashi = int(value // 30.0)
     part_width = 30.0 / division
-    part = min(int((value % 30.0) / part_width), division - 1)
+    part = min(int(((value % 30.0) + 1e-10) / part_width), division - 1)
     start = rashi if rashi % 2 == 0 else (rashi + even_sign_start) % 12
     sign_index = (start + part) % 12
     degree = ((value % 30.0) - part * part_width) * division
@@ -77,7 +77,7 @@ def divisional_sign_special(longitude: float, division: int) -> dict:
     rashi = int(value // 30.0)
     degree_in_rashi = value % 30.0
     width = 30.0 / division
-    part = min(int(degree_in_rashi / width), division - 1)
+    part = min(int((degree_in_rashi + 1e-10) / width), division - 1)
     if division == 2:
         # Hora: odd signs Leo then Cancer; even signs Cancer then Leo.
         if rashi % 2 == 0:
