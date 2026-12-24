@@ -736,6 +736,24 @@ html_template = """
             const d1d9Note=document.createElement("p");d1d9Note.className="km-method";d1d9Note.textContent=d1d9Sensitivity.note||"यह केवल गणितीय संवेदनशीलता परीक्षण है।";
             d1d9Grid.append(d1d9Note);root.append(d1d9Title,d1d9Grid);
 
+            const vargaSensitivity=chart.divisional_time_sensitivity||{};
+            const vargaTitle=document.createElement("h3");vargaTitle.className="km-subtitle";vargaTitle.textContent="अन्य 11 वर्ग कुंडलियों की समय-संवेदनशीलता";
+            const vargaWrap=document.createElement("div");vargaWrap.className="km-table-wrap";
+            const vargaTable=document.createElement("table");vargaTable.className="km-table";
+            const vargaHead=document.createElement("thead");const vargaHeadRow=document.createElement("tr");
+            ["समय बदलाव","कुल बदलाव",...(vargaSensitivity.divisions||[])].forEach(label=>{const th=document.createElement("th");th.textContent=label;vargaHeadRow.append(th);});
+            vargaHead.append(vargaHeadRow);vargaTable.append(vargaHead);
+            const vargaBody=document.createElement("tbody");
+            (vargaSensitivity.samples||[]).forEach(sample=>{
+                const row=document.createElement("tr");
+                const vals=[(sample.offset_minutes>0?"+":"")+sample.offset_minutes+" मिनट",String(sample.total_changed_positions),...(vargaSensitivity.divisions||[]).map(key=>String(sample.divisions[key]?.changed_count??0))];
+                vals.forEach(value=>{const td=document.createElement("td");td.textContent=value;row.append(td);});
+                vargaBody.append(row);
+            });
+            vargaTable.append(vargaBody);vargaWrap.append(vargaTable);
+            const vargaNote=document.createElement("p");vargaNote.className="km-method";vargaNote.textContent=vargaSensitivity.note||"यह केवल गणितीय संवेदनशीलता परीक्षण है।";
+            root.append(vargaTitle,vargaWrap,vargaNote);
+
             const transitTitle=document.createElement("h3");transitTitle.className="km-subtitle";transitTitle.textContent="वर्तमान गोचर — लाहिड़ी / निरयन";
             const transitGrid=document.createElement("div");transitGrid.className="km-dasha-grid";
             const transit=chart.transit_snapshot||{};
