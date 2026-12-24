@@ -196,7 +196,7 @@ html_template = """
             <label>Birth time <input id="birthTime" type="time" required></label>
             <label>Birth city / place <input id="birthPlace" type="search" placeholder="Enter city, e.g. Jhansi" autocomplete="off" required></label>
             <button id="searchBirthPlace" type="button">Search birthplace</button>
-            <small>Place search powered by OpenStreetMap contributors.</small>
+            <small>Place search powered by <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.</small>
             <div id="placeResults"></div><p id="placeSelected">Choose your birthplace from search results.</p>
             <button type="submit">Generate Vedic Kundli</button>
           </form>
