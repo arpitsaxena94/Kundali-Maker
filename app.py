@@ -10,6 +10,9 @@ from datetime import datetime, timezone
 from werkzeug.security import generate_password_hash, check_password_hash
 from account_store import db, User, SavedKundli
 from astrology_engine import ChartInputError, calculate_chart
+from timezone_utils import (
+    AmbiguousLocalTimeError, NonexistentLocalTimeError, local_utc_offset,
+)
 HUGGING_FACE_TOKEN = os.environ.get("HUGGING_FACE_TOKEN")
 
 # ==== SETUP ====
@@ -1086,7 +1089,6 @@ def birth_timezone():
     try:
         from timezonefinder import TimezoneFinder
         from datetime import date as date_type, datetime, time as time_type
-        from zoneinfo import ZoneInfo
         lat = float(request.args.get("lat", ""))
         lon = float(request.args.get("lon", ""))
         birth_date = date_type.fromisoformat(request.args.get("date", ""))
@@ -1096,12 +1098,11 @@ def birth_timezone():
         zone_name = TimezoneFinder().timezone_at(lat=lat, lng=lon)
         if not zone_name:
             return jsonify({"error": "Could not determine timezone for this location."}), 422
-        local_birth = datetime.combine(birth_date, birth_time, tzinfo=ZoneInfo(zone_name))
-        offset = local_birth.utcoffset()
-        minutes = int(offset.total_seconds() // 60)
-        sign = "+" if minutes >= 0 else "-"
-        hours, mins = divmod(abs(minutes), 60)
-        return jsonify({"timezone": zone_name, "utc_offset": f"{sign}{hours:02d}:{mins:02d}"})
+        local_naive = datetime.combine(birth_date, birth_time)
+        utc_offset = local_utc_offset(local_naive, zone_name)
+        return jsonify({"timezone": zone_name, "utc_offset": utc_offset})
+    except (AmbiguousLocalTimeError, NonexistentLocalTimeError) as exc:
+        return jsonify({"error": str(exc)}), 422
     except (ValueError, TypeError):
         return jsonify({"error": "Provide valid coordinates and birth date."}), 400
     except Exception:
