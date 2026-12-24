@@ -41,7 +41,7 @@ def test_unrelated_dasha_lords_are_not_marked_as_house_connected():
         as_of=datetime(2025,6,1,tzinfo=timezone.utc)
     )
     for area in result["life_area_timing"].values():
-        assert result["life_area_timing"][area["title"]]["current_periods"][0]["has_house_connection"] is False
+        assert area["current_periods"][0]["has_house_connection"] is False
 
 
 @pytest.mark.parametrize(
