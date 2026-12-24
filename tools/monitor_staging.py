@@ -30,8 +30,41 @@ def main() -> int:
     checks = []
     failures = []
 
+    # A push-triggered monitor can start a few seconds before Render finishes
+    # deploying that same commit. Retry the health endpoint while the previous
+    # version is still serving its legacy payload, up to five minutes.
+    health_started = time.perf_counter()
+    health_item = None
+    for attempt in range(20):
+        try:
+            response = session.get(BASE_URL + "/healthz", timeout=60)
+            payload = response.json() if response.headers.get("content-type", "").startswith("application/json") else {}
+            health_item = {
+                "path": "/healthz",
+                "status_code": response.status_code,
+                "elapsed_seconds": round(time.perf_counter() - health_started, 4),
+                "database_ready": payload.get("database") == "ok",
+                "deployment_wait_attempts": attempt + 1,
+            }
+            if response.status_code == 200 and payload.get("status") == "ok" and payload.get("database") == "ok":
+                break
+            if response.status_code not in (200, 503):
+                health_item["error"] = f"Unexpected HTTP {response.status_code}"
+                break
+        except requests.RequestException as exc:
+            health_item = {
+                "path": "/healthz",
+                "elapsed_seconds": round(time.perf_counter() - health_started, 4),
+                "error_type": type(exc).__name__,
+                "deployment_wait_attempts": attempt + 1,
+            }
+        if attempt < 19:
+            time.sleep(15)
+    checks.append(health_item or {"path": "/healthz", "error": "No health response"})
+    if not health_item or health_item.get("status_code") != 200 or not health_item.get("database_ready"):
+        failures.append("/healthz: web or database readiness check failed")
+
     for path, expected_status in (
-        ("/healthz", 200),
         ("/api/auth/csrf", 200),
         ("/", 200),
     ):
@@ -47,12 +80,6 @@ def main() -> int:
             if response.status_code != expected_status:
                 item["error"] = f"Expected HTTP {expected_status}"
                 failures.append(path + ": unexpected HTTP status")
-            elif path == "/healthz":
-                payload = response.json()
-                item["database_ready"] = payload.get("database") == "ok"
-                if payload.get("status") != "ok" or payload.get("database") != "ok":
-                    item["error"] = "Web or database readiness check failed"
-                    failures.append(path + ": readiness payload not healthy")
             elif path == "/api/auth/csrf":
                 if not response.json().get("csrf_token"):
                     item["error"] = "CSRF endpoint returned no token"
