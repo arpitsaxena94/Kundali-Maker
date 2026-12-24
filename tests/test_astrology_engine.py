@@ -148,6 +148,9 @@ def test_complete_chart_returns_d1_d9_and_vimshottari_sections():
     assert chart["vimshottari_dasha"]["balance_at_birth"]["mahadasha_lord"]
     assert set(chart["planetary_strength_d1"]) == set(chart["planets"])
     assert set(chart["graha_aspects_d1"]) == {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"}
+    assert set(chart["graha_friendships_d1"]["relationships"]) == {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"}
+    assert len(chart["graha_friendships_d1"]["relationships"]["Sun"]) == 6
+    assert "temporary friendship" in chart["graha_friendships_d1"]["method"]
     assert chart["interpretation_d1"]["house_notes"]
     assert chart["ashtakavarga_d1"]["sarvashtakavarga"]["total_bindus"] == 337
     assert chart["shadbala_indicators_d1"]["method"].startswith("Preliminary")
