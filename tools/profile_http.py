@@ -16,6 +16,10 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 REFERENCE = {
     "birth_datetime": "2001-08-14T05:30:00+05:30",
