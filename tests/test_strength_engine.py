@@ -182,3 +182,77 @@ def test_graha_aspects_reject_invalid_source_positions(field, bad):
     planets["Mars"][field] = bad
     with pytest.raises(ValueError):
         calculate_graha_aspects(planets)
+
+
+from strength_engine import calculate_graha_friendships, NATURAL_FRIENDS, NATURAL_ENEMIES
+
+
+def test_friendship_matrix_contains_all_42_ordered_pairs_and_excludes_self():
+    result = calculate_graha_friendships(_planets())["relationships"]
+    assert set(result) == set(NATURAL_FRIENDS)
+    for source in NATURAL_FRIENDS:
+        assert source not in result[source]
+        assert set(result[source]) == set(NATURAL_FRIENDS) - {source}
+
+
+def test_natural_friend_enemy_neutral_tables_are_complete_and_non_overlapping():
+    planets = _planets()
+    result = calculate_graha_friendships(planets)["relationships"]
+    for source in NATURAL_FRIENDS:
+        for target in NATURAL_FRIENDS:
+            if source == target:
+                continue
+            actual = result[source][target]["natural"]
+            expected = ("friend" if target in NATURAL_FRIENDS[source]
+                        else "enemy" if target in NATURAL_ENEMIES[source]
+                        else "neutral")
+            assert actual == expected
+
+
+def test_temporary_friendship_uses_six_classical_sign_offsets():
+    base = _planets()
+    for offset in range(1, 13):
+        planets = {name: dict(p) for name, p in base.items()}
+        planets["Sun"]["sign_index"] = 0
+        planets["Moon"]["sign_index"] = (offset - 1) % 12
+        actual = calculate_graha_friendships(planets)["relationships"]["Sun"]["Moon"]
+        expected = "friend" if offset in {2, 3, 4, 10, 11, 12} else "enemy"
+        assert actual["temporary"] == expected
+        assert actual["house_distance"] == offset
+
+
+def test_fivefold_relationship_combination_rules():
+    planets = _planets()
+    result = calculate_graha_friendships(planets)["relationships"]
+    # Sun-Mars: natural friend, temporary friend at 3rd -> intimate friend.
+    assert result["Sun"]["Mars"]["five_fold"] == "intimate_friend"
+    # Sun-Saturn: natural enemy, temporary friend at 7th -> neutral.
+    assert result["Sun"]["Saturn"]["five_fold"] == "neutral"
+    # Sun-Venus: natural enemy, temporary enemy at 6th -> bitter enemy.
+    planets["Venus"]["sign_index"] = 5
+    result = calculate_graha_friendships(planets)["relationships"]
+    assert result["Sun"]["Venus"]["five_fold"] == "bitter_enemy"
+
+
+def test_temporary_friendship_is_mutual_and_natural_friendship_is_not_assumed_symmetric():
+    result = calculate_graha_friendships(_planets())["relationships"]
+    for source in NATURAL_FRIENDS:
+        for target in NATURAL_FRIENDS:
+            if source == target:
+                continue
+            assert result[source][target]["temporary"] == result[target][source]["temporary"]
+
+
+@pytest.mark.parametrize("bad", [-1, 12, 1.5, None, "invalid"])
+def test_friendship_rejects_invalid_sign_indices(bad):
+    planets = _planets()
+    planets["Venus"]["sign_index"] = bad
+    with pytest.raises(ValueError):
+        calculate_graha_friendships(planets)
+
+
+def test_friendship_requires_all_seven_classical_planets():
+    planets = _planets()
+    del planets["Saturn"]
+    with pytest.raises(ValueError):
+        calculate_graha_friendships(planets)
