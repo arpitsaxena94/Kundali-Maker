@@ -278,3 +278,39 @@ def test_d1_d9_time_sensitivity_reports_all_offsets_and_both_divisions():
     assert len(report["samples"]) == 6
     assert all("d1_changed_count" in sample and "d9_changed_count" in sample for sample in report["samples"])
     assert "जन्म-समय सुधार" in report["note"]
+
+
+def test_all_divisional_time_sensitivity_reports_11_vargas():
+    from astrology_engine import calculate_divisional_time_sensitivity
+    from divisional_engine import (
+        build_divisional_chart, build_special_divisional_chart,
+        build_advanced_divisional_chart, build_d30_chart, build_d40_d45_chart,
+    )
+
+    asc = zodiac_position(15.0)
+    planets = {
+        name: {"longitude": 15.0, "retrograde": False}
+        for name in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu")
+    }
+    baseline = {
+        "D2": build_special_divisional_chart(asc, planets, 2),
+        "D3": build_special_divisional_chart(asc, planets, 3),
+        "D7": build_divisional_chart(asc, planets, 7, 6),
+        "D10": build_divisional_chart(asc, planets, 10, 8),
+        "D12": build_special_divisional_chart(asc, planets, 12),
+        "D16": build_advanced_divisional_chart(asc, planets, 16),
+        "D20": build_advanced_divisional_chart(asc, planets, 20),
+        "D24": build_advanced_divisional_chart(asc, planets, 24),
+        "D30": build_d30_chart(asc, planets),
+        "D40": build_d40_d45_chart(asc, planets, 40),
+        "D45": build_d40_d45_chart(asc, planets, 45),
+    }
+    report = calculate_divisional_time_sensitivity(
+        datetime(2000, 1, 1, tzinfo=timezone.utc), 0.0, 0.0, baseline
+    )
+
+    assert len(report["divisions"]) == 11
+    assert report["tested_offsets_minutes"] == [-5, -2, -1, 1, 2, 5]
+    assert len(report["samples"]) == 6
+    assert all(set(sample["divisions"]) == set(report["divisions"]) for sample in report["samples"])
+    assert "11 वर्ग कुंडलियों" in report["note"]
