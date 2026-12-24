@@ -64,7 +64,7 @@ def test_bhava_indicators_keep_lord_strength_sav_occupants_and_aspects_separate(
     assert "score" not in first and "total" not in first
 
 
-@pytest.mark.parametrize("bad", [-1, 12, 1.5, None, "bad"])
+@pytest.mark.parametrize("bad", [-1, 12, 1.5, float("nan"), float("inf"), None, "bad"])
 def test_bhava_bala_rejects_invalid_ascendant_sign(bad):
     asc = {"sign_index": bad}
     shadbala = {"by_planet": {name: {"partial_total": 10.0} for name in
