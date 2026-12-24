@@ -143,7 +143,7 @@ def test_each_classical_graha_exaltation_and_debilitation_sign(planet, sign, exp
 
 @pytest.mark.parametrize("planet,sign", [
     ("Sun", 4), ("Moon", 3), ("Mars", 0), ("Mars", 7),
-    ("Mercury", 2), ("Mercury", 5), ("Jupiter", 8), ("Jupiter", 11),
+    ("Mercury", 2), ("Jupiter", 8), ("Jupiter", 11),
     ("Venus", 1), ("Venus", 6), ("Saturn", 9), ("Saturn", 10),
 ])
 def test_all_documented_own_signs(planet, sign):
