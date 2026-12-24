@@ -194,7 +194,9 @@ html_template = """
           <form id="kundliForm" style="display:grid;gap:12px">\n            <label>Name (optional) <input id="personName" type="text" maxlength="100"></label>
             <label>Birth date <input id="birthDate" type="date" required></label>
             <label>Birth time <input id="birthTime" type="time" required></label>
-            <label>Birth city / place <input id="birthPlace" type="search" placeholder="Search city, e.g. Jhansi" autocomplete="off" required></label>
+            <label>Birth city / place <input id="birthPlace" type="search" placeholder="Enter city, e.g. Jhansi" autocomplete="off" required></label>
+            <button id="searchBirthPlace" type="button">Search birthplace</button>
+            <small>Place search powered by OpenStreetMap contributors.</small>
             <div id="placeResults"></div><p id="placeSelected">Choose your birthplace from search results.</p>
             <button type="submit">Generate Vedic Kundli</button>
           </form>
@@ -227,7 +229,6 @@ html_template = """
     <script>
         let selectedPlace = null;
         let selectedTimezone = null;
-        let searchTimer = null;
         const kundliForm = document.getElementById("kundliForm");
         const placeInput = document.getElementById("birthPlace");
         const placeResults = document.getElementById("placeResults");
@@ -255,45 +256,56 @@ html_template = """
         placeInput.addEventListener("input", () => {
             selectedPlace = null;
             selectedTimezone = null;
-            placeSelected.textContent = "Select the correct birthplace from the results.";
-            clearTimeout(searchTimer);
-            const query = placeInput.value.trim();
+            placeSelected.textContent = "Enter the full place name, then select Search birthplace.";
             placeResults.replaceChildren();
-            if (query.length < 3) return;
-            searchTimer = setTimeout(async () => {
-                placeResults.textContent = "Searching places...";
-                try {
-                    const response = await fetch("/api/location/search?q=" + encodeURIComponent(query));
-                    const payload = await response.json();
-                    if (!response.ok) throw new Error(payload.error || "Place search failed.");
-                    placeResults.replaceChildren();
-                    if (!payload.results || payload.results.length === 0) {
-                        placeResults.textContent = "No matching places found.";
-                        return;
-                    }
-                    payload.results.forEach((place) => {
-                        const button = document.createElement("button");
-                        button.type = "button";
-                        button.textContent = place.display_name;
-                        button.style.display = "block";
-                        button.style.width = "100%";
-                        button.style.margin = "5px 0";
-                        button.addEventListener("click", async () => {
-                            selectedPlace = place;
-                            placeInput.value = place.name || place.display_name;
-                            placeResults.replaceChildren();
-                            try {
-                                await resolveBirthTimezone();
-                            } catch (error) {
-                                placeSelected.textContent = error.message;
-                            }
-                        });
-                        placeResults.append(button);
-                    });
-                } catch (error) {
-                    placeResults.textContent = error.message || "Place search failed.";
+        });
+
+        async function searchBirthPlaces() {
+            const query = placeInput.value.trim();
+            if (query.length < 3) {
+                placeResults.textContent = "Enter at least 3 characters.";
+                return;
+            }
+            placeResults.textContent = "Searching places...";
+            try {
+                const response = await fetch("/api/location/search?q=" + encodeURIComponent(query));
+                const payload = await response.json();
+                if (!response.ok) throw new Error(payload.error || "Place search failed.");
+                placeResults.replaceChildren();
+                if (!payload.results || payload.results.length === 0) {
+                    placeResults.textContent = "No matching places found.";
+                    return;
                 }
-            }, 350);
+                payload.results.forEach((place) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.textContent = place.display_name;
+                    button.style.display = "block";
+                    button.style.width = "100%";
+                    button.style.margin = "5px 0";
+                    button.addEventListener("click", async () => {
+                        selectedPlace = place;
+                        placeInput.value = place.name || place.display_name;
+                        placeResults.replaceChildren();
+                        try {
+                            await resolveBirthTimezone();
+                        } catch (error) {
+                            placeSelected.textContent = error.message;
+                        }
+                    });
+                    placeResults.append(button);
+                });
+            } catch (error) {
+                placeResults.textContent = error.message || "Place search failed.";
+            }
+        }
+
+        document.getElementById("searchBirthPlace").addEventListener("click", searchBirthPlaces);
+        placeInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                searchBirthPlaces();
+            }
         });
 
         ["birthDate", "birthTime"].forEach((id) => {
