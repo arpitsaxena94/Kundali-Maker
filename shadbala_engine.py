@@ -6,6 +6,8 @@ remaining Sthana, Kala, Chesta and Drik subcomponents are not silently guessed.
 """
 from __future__ import annotations
 
+import math
+
 EXALTATION = {
     "Sun": (0, 10.0), "Moon": (1, 3.0), "Mars": (9, 28.0),
     "Mercury": (5, 15.0), "Jupiter": (3, 5.0), "Venus": (11, 27.0),
@@ -22,8 +24,20 @@ DIG_IDEAL = {
 PAKSHA_BENEFICS = {"Moon", "Jupiter", "Venus", "Mercury"}
 
 
+def _finite_degrees(value: float, field: str) -> float:
+    try:
+        result = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} must be a finite angle") from exc
+    if not math.isfinite(result):
+        raise ValueError(f"{field} must be a finite angle")
+    return result
+
+
 def angular_distance(a: float, b: float) -> float:
-    return abs((float(a) - float(b) + 180.0) % 360.0 - 180.0)
+    a = _finite_degrees(a, "first angle")
+    b = _finite_degrees(b, "second angle")
+    return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
 def calculate_shadbala_indicators(
@@ -33,8 +47,10 @@ def calculate_shadbala_indicators(
     required = {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"}
     if not required.issubset(planets):
         raise ValueError("Seven classical grahas are required")
-    asc = float(ascendant_longitude) % 360.0
-    mc = float(mc_longitude) % 360.0
+    asc = _finite_degrees(ascendant_longitude, "ascendant longitude") % 360.0
+    mc = _finite_degrees(mc_longitude, "MC longitude") % 360.0
+    for name in required:
+        _finite_degrees(planets[name].get("longitude"), f"{name} longitude")
     angles = {"ASC": asc, "DSC": (asc + 180.0) % 360.0,
               "MC": mc, "IC": (mc + 180.0) % 360.0}
 
