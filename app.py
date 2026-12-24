@@ -723,6 +723,19 @@ html_template = """
             const sensitivityNote=document.createElement("p");sensitivityNote.className="km-method";sensitivityNote.textContent=sensitivity.note||"यह केवल गणितीय संवेदनशीलता परीक्षण है, जन्म-समय सुधार नहीं।";
             sensitivityGrid.append(sensitivityNote);root.append(sensitivityTitle,sensitivityGrid);
 
+            const d1d9Sensitivity=chart.d1_d9_time_sensitivity||{};
+            const d1d9Title=document.createElement("h3");d1d9Title.className="km-subtitle";d1d9Title.textContent="D1 / D9 जन्म-समय स्थिरता";
+            const d1d9Grid=document.createElement("div");d1d9Grid.className="km-dasha-grid";
+            (d1d9Sensitivity.samples||[]).forEach(sample=>{
+                const item=document.createElement("div");item.className="km-dasha";
+                const heading=document.createElement("strong");heading.textContent=(sample.offset_minutes>0?"+":"")+sample.offset_minutes+" मिनट";
+                const d1=document.createElement("small");d1.textContent="D1: "+sample.d1_changed_count+" बदलाव · "+((sample.d1_changed_positions||[]).join(", ")||"स्थिर");
+                const d9=document.createElement("small");d9.textContent="D9: "+sample.d9_changed_count+" बदलाव · "+((sample.d9_changed_positions||[]).join(", ")||"स्थिर");
+                item.append(heading,d1,d9);d1d9Grid.append(item);
+            });
+            const d1d9Note=document.createElement("p");d1d9Note.className="km-method";d1d9Note.textContent=d1d9Sensitivity.note||"यह केवल गणितीय संवेदनशीलता परीक्षण है।";
+            d1d9Grid.append(d1d9Note);root.append(d1d9Title,d1d9Grid);
+
             const transitTitle=document.createElement("h3");transitTitle.className="km-subtitle";transitTitle.textContent="वर्तमान गोचर — लाहिड़ी / निरयन";
             const transitGrid=document.createElement("div");transitGrid.className="km-dasha-grid";
             const transit=chart.transit_snapshot||{};
