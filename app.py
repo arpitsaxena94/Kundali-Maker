@@ -710,6 +710,19 @@ html_template = """
             const d60Warning=document.createElement("p");d60Warning.className="km-method";d60Warning.textContent=(d60Data.birth_time_sensitivity||"D60 अत्यधिक जन्म-समय संवेदनशील है.")+" · अंशों की शुभ/अशुभ प्रकृति पारंपरिक वर्गीकरण है, निश्चित परिणाम नहीं।";
             d60Grid.append(d60Warning);root.append(d60Title,d60Grid);
 
+            const sensitivity=chart.d60_time_sensitivity||{};
+            const sensitivityTitle=document.createElement("h3");sensitivityTitle.className="km-subtitle";sensitivityTitle.textContent="D60 जन्म-समय संवेदनशीलता परीक्षण";
+            const sensitivityGrid=document.createElement("div");sensitivityGrid.className="km-dasha-grid";
+            (sensitivity.samples||[]).forEach(sample=>{
+                const item=document.createElement("div");item.className="km-dasha";
+                const heading=document.createElement("strong");heading.textContent=(sample.offset_minutes>0?"+":"")+sample.offset_minutes+" मिनट";
+                const detail=document.createElement("small");detail.textContent=sample.changed_count+" स्थिति बदली";
+                const names=document.createElement("small");names.textContent=(sample.changed_positions||[]).join(", ")||"कोई D60 सीमा पार नहीं हुई";
+                item.append(heading,detail,names);sensitivityGrid.append(item);
+            });
+            const sensitivityNote=document.createElement("p");sensitivityNote.className="km-method";sensitivityNote.textContent=sensitivity.note||"यह केवल गणितीय संवेदनशीलता परीक्षण है, जन्म-समय सुधार नहीं।";
+            sensitivityGrid.append(sensitivityNote);root.append(sensitivityTitle,sensitivityGrid);
+
             const transitTitle=document.createElement("h3");transitTitle.className="km-subtitle";transitTitle.textContent="वर्तमान गोचर — लाहिड़ी / निरयन";
             const transitGrid=document.createElement("div");transitGrid.className="km-dasha-grid";
             const transit=chart.transit_snapshot||{};
