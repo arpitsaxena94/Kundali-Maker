@@ -1,30 +1,55 @@
 """Transparent Bhava Bala indicators, not a classical complete Bhava Bala."""
 from __future__ import annotations
 
+import math
+
 SIGNS = ("Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
          "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces")
 LORDS = ("Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury",
          "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter")
 
 
+def _index(value, field: str, minimum: int, maximum: int) -> int:
+    try:
+        result = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} must be an integer from {minimum} to {maximum}") from exc
+    if result != value or not minimum <= result <= maximum:
+        raise ValueError(f"{field} must be an integer from {minimum} to {maximum}")
+    return result
+
+
+def _finite(value, field: str) -> float:
+    try:
+        result = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field} must be a finite number") from exc
+    if not math.isfinite(result):
+        raise ValueError(f"{field} must be a finite number")
+    return result
+
+
 def calculate_bhava_bala_indicators(ascendant: dict, planets: dict,
                                     shadbala: dict, ashtakavarga: dict,
                                     aspects: dict) -> dict:
-    asc_sign = int(ascendant["sign_index"])
+    asc_sign = _index(ascendant.get("sign_index"), "ascendant sign index", 0, 11)
     sav = ashtakavarga["sarvashtakavarga"]["by_house"]
+    if len(sav) != 12:
+        raise ValueError("Sarvashtakavarga must contain exactly 12 houses")
     rows = []
     for house in range(1, 13):
         sign_index = (asc_sign + house - 1) % 12
         lord = LORDS[sign_index]
         occupants = sorted(name for name, p in planets.items()
-                           if int(p["sign_index"]) == sign_index)
+                           if _index(p.get("sign_index"), f"{name} sign index", 0, 11) == sign_index)
         received = []
         for source, aspect_rows in aspects.items():
             for aspect in aspect_rows:
-                if int(aspect["target_house"]) == house:
+                target_house = _index(aspect.get("target_house"), f"{source} target house", 1, 12)
+                if target_house == house:
                     received.append(source)
-        lord_score = shadbala["by_planet"][lord]["partial_total"]
-        sav_bindus = int(sav[house - 1]["bindus"])
+        lord_score = _finite(shadbala["by_planet"][lord]["partial_total"], f"{lord} partial strength")
+        sav_bindus = _index(sav[house - 1].get("bindus"), f"house {house} SAV bindus", 0, 1000)
         # Keep factors separate: no arbitrary composite Bhava Bala is presented.
         rows.append({
             "house": house, "sign": SIGNS[sign_index], "sign_index": sign_index,
