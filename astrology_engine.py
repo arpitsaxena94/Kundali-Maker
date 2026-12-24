@@ -226,6 +226,58 @@ def calculate_vimshottari_dasha(
     }
 
 
+def calculate_d60_time_sensitivity(
+    birth_utc: datetime,
+    latitude: float,
+    longitude: float,
+    baseline_d60: dict[str, Any],
+) -> dict[str, Any]:
+    """Compare D60 placements after small birth-time shifts; this is sensitivity, not rectification."""
+    offsets = (-5, -2, -1, 1, 2, 5)
+    baseline = {"Ascendant": baseline_d60["ascendant"], **baseline_d60["planets"]}
+    samples = []
+    for offset in offsets:
+        shifted = birth_utc + timedelta(minutes=offset)
+        hour = shifted.hour + shifted.minute / 60 + (
+            shifted.second + shifted.microsecond / 1_000_000
+        ) / 3600
+        jd_ut = swe.julday(shifted.year, shifted.month, shifted.day, hour)
+        _, ascmc = swe.houses_ex(jd_ut, latitude, longitude, b"P", swe.FLG_SIDEREAL)
+        asc = zodiac_position(ascmc[0])
+        shifted_planets = {}
+        for name, body in PLANETS:
+            values, _ = swe.calc_ut(jd_ut, body, swe.FLG_SWIEPH | swe.FLG_SIDEREAL | swe.FLG_SPEED)
+            shifted_planets[name] = {"longitude": values[0], "retrograde": values[3] < 0}
+        shifted_planets["Ketu"] = {
+            "longitude": (shifted_planets["Rahu"]["longitude"] + 180.0) % 360.0,
+            "retrograde": True,
+        }
+        sample = build_d60_chart(asc, shifted_planets)
+        current = {"Ascendant": sample["ascendant"], **sample["planets"]}
+        changed = []
+        for name, base_position in baseline.items():
+            position = current[name]
+            if (
+                position["sign_index"] != base_position["sign_index"]
+                or position["division_part"] != base_position["division_part"]
+                or position["shashtiamsha_number"] != base_position["shashtiamsha_number"]
+            ):
+                changed.append(name)
+        samples.append({
+            "offset_minutes": offset,
+            "changed_count": len(changed),
+            "changed_positions": changed,
+        })
+    return {
+        "tested_offsets_minutes": list(offsets),
+        "samples": samples,
+        "note": (
+            "यह रिपोर्ट दिए गए जन्म-समय के आसपास D60 की गणितीय संवेदनशीलता दिखाती है; "
+            "यह सही जन्म-समय तय नहीं करती। बदलाव न दिखना भी जन्म-समय की शुद्धता का प्रमाण नहीं है।"
+        ),
+    }
+
+
 def calculate_chart(
     birth_datetime: str,
     latitude: float,
@@ -307,6 +359,9 @@ def calculate_chart(
         {name: {**position, "longitude": longitudes[name]} for name, position in planets.items()}
     )
     d60_analysis = analyze_d60(shashtiamsha_d60)
+    d60_time_sensitivity = calculate_d60_time_sensitivity(
+        utc_birth, lat, lon, shashtiamsha_d60
+    )
 
     moon_longitude = longitudes["Moon"]
     dasha = calculate_vimshottari_dasha(moon_longitude, utc_birth)
@@ -405,5 +460,6 @@ def calculate_chart(
         "akshavedamsha_analysis_d45": d45_analysis,
         "shashtiamsha_d60": shashtiamsha_d60,
         "shashtiamsha_analysis_d60": d60_analysis,
+        "d60_time_sensitivity": d60_time_sensitivity,
         "vimshottari_dasha": dasha,
     }
