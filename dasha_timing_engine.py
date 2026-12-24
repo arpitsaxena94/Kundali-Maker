@@ -14,10 +14,20 @@ DOMAINS = {
 }
 
 
+def _aware_utc(value: datetime, field: str) -> datetime:
+    """Require an explicit timezone; never interpret naive dates as local time."""
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError(f"{field} must include a UTC offset")
+    return value.astimezone(timezone.utc)
+
+
 def build_dasha_life_area_timing(dasha: dict, bhavesh_analysis: dict,
                                  planets: dict, as_of: datetime | None = None) -> dict:
     """Map MD/AD lords to life-area houses they own or occupy."""
-    as_of = (as_of or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    if as_of is None:
+        as_of_utc = datetime.now(timezone.utc)
+    else:
+        as_of_utc = _aware_utc(as_of, "as_of")
     maha_periods = dasha.get("mahadasha_periods", [])
     output = {}
     for key, domain in DOMAINS.items():
@@ -41,14 +51,16 @@ def build_dasha_life_area_timing(dasha: dict, bhavesh_analysis: dict,
                         reasons.append("occupies:" + str(occupied_house))
                     if reasons:
                         links.append({"planet": lord, "reasons": reasons})
-                start = datetime.fromisoformat(antar["start_date"])
-                end = datetime.fromisoformat(antar["end_date"])
+                start = _aware_utc(datetime.fromisoformat(antar["start_date"]), "antardasha start_date")
+                end = _aware_utc(datetime.fromisoformat(antar["end_date"]), "antardasha end_date")
+                if end <= start:
+                    raise ValueError("antardasha end_date must be after start_date")
                 relevant_periods.append({
                     "mahadasha_lord": maha_lord,
                     "antardasha_lord": antar_lord,
                     "start_date": antar["start_date"],
                     "end_date": antar["end_date"],
-                    "active": start <= as_of < end,
+                    "active": start <= as_of_utc < end,
                     "related_grahas": links,
                     "has_house_connection": bool(links),
                 })
@@ -60,7 +72,7 @@ def build_dasha_life_area_timing(dasha: dict, bhavesh_analysis: dict,
             "note": "भाव-स्वामित्व/स्थिति से जुड़े पारंपरिक समय-संकेत; शुभ-अशुभ या घटना की गारंटी नहीं। D9, गोचर, ग्रहबल और दशा-अंतर्दशा का संयुक्त परीक्षण आवश्यक है।",
         }
     return {
-        "as_of_utc": as_of.isoformat(),
+        "as_of_utc": as_of_utc.isoformat(),
         "life_area_timing": output,
         "disclaimer": "यह केवल D1 भाव-संबंध और Vimshottari MD/AD की संरचनात्मक mapping है; इसे निश्चित भविष्यवाणी या व्यक्तिगत निर्णय का एकमात्र आधार न मानें।",
     }
