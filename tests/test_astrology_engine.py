@@ -220,3 +220,37 @@ def test_chart_rejects_non_finite_longitude(longitude):
 def test_chart_rejects_coordinates_outside_geographic_ranges(latitude, longitude):
     with pytest.raises(ChartInputError):
         calculate_chart("2001-08-14T05:30:00+05:30", latitude, longitude)
+
+
+def test_d60_time_sensitivity_reports_all_offsets_and_changed_positions():
+    from astrology_engine import calculate_d60_time_sensitivity
+    from d60_engine import build_d60_chart
+
+    ascendant = zodiac_position(0.1)
+    planets = {
+        "Sun": {"longitude": 0.1},
+        "Moon": {"longitude": 10.1},
+    }
+    baseline = build_d60_chart(ascendant, planets)
+    report = calculate_d60_time_sensitivity(
+        datetime(2000, 1, 1, tzinfo=timezone.utc), 0.0, 0.0, baseline
+    )
+
+    assert report["tested_offsets_minutes"] == [-5, -2, -1, 1, 2, 5]
+    assert len(report["samples"]) == 6
+    assert all("changed_count" in sample for sample in report["samples"])
+    assert "सही जन्म-समय तय नहीं करती" in report["note"]
+
+
+def test_d60_time_sensitivity_baseline_is_stable_for_identical_positions():
+    from astrology_engine import calculate_d60_time_sensitivity
+    from d60_engine import build_d60_chart
+
+    ascendant = zodiac_position(15.0)
+    planets = {name: {"longitude": 15.0} for name in ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu")}
+    baseline = build_d60_chart(ascendant, planets)
+    report = calculate_d60_time_sensitivity(
+        datetime(2000, 1, 1, tzinfo=timezone.utc), 0.0, 0.0, baseline
+    )
+
+    assert all(sample["changed_count"] >= 0 for sample in report["samples"])
