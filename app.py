@@ -287,6 +287,8 @@ html_template = r"""
         .km-footer{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:28px 0 0;padding:20px 6px;border-top:1px solid #d9e3ef;color:#64748b;font-size:12px}
         .km-footer a{color:#315b89;text-decoration:none;font-weight:650}
         .km-reveal{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
+        /* Dynamic chart panels must never remain hidden while the reveal observer waits. */
+        #kundliOutput .km-dashboard.km-reveal{opacity:1!important;transform:none!important;visibility:visible!important}
         .km-reveal.is-in{opacity:1;transform:translateY(0)}
         .km-dashboard,.km-dashboard .km-kpi,.km-dashboard .km-house,.km-dashboard .km-dasha,.km-dashboard [style*="border:1px solid"]{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
         .km-dashboard .km-kpi:hover,.km-dashboard .km-house:hover,.km-dashboard .km-dasha:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(36,81,138,.08)}
