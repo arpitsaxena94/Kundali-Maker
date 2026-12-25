@@ -1447,7 +1447,6 @@ def auth_register():
                     "csrf_token": session["csrf_token"]}), 201
 
 
-@app.route("/api/auth/login", methods=["POST"])
 def _login_fingerprint(email):
     # HMAC avoids storing raw email addresses or IPs in the throttle table.
     identity = f"{email}|{request.remote_addr or 'unknown'}".encode("utf-8")
