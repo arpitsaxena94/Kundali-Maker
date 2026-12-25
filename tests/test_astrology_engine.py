@@ -434,7 +434,7 @@ def test_d2_d3_d12_exact_equal_segment_boundaries(division, sign_index):
 def test_d30_exact_unequal_segment_boundaries_advance(sign_index):
     from divisional_engine import divisional_sign_d30
 
-    widths = (5.0, 5.0, 8.0, 7.0, 5.0)
+    widths = (5.0, 5.0, 8.0, 7.0, 5.0) if sign_index % 2 == 0 else (5.0, 7.0, 8.0, 5.0, 5.0)
     cursor = 0.0
     for boundary, width in enumerate(widths[:-1], start=1):
         cursor += width
