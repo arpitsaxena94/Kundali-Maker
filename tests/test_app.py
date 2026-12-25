@@ -1110,3 +1110,12 @@ def test_kundli_dashboard_includes_d7_d10_tabs_and_report_request():
     assert "More Varga Charts" in html
     assert "D2, D3 और D12 गणना सफल" in html
     assert 'fetch("/api/kundli/vargas"' in html
+    assert "Astrology Data Analytics Lab" in html
+    assert "Mean · औसत" in html
+    assert "Median · मध्यिका" in html
+    assert "Mode · बहुलक" in html
+    assert "House Occupancy · Pie / Probability Distribution" in html
+    assert "House × Graha · Matrix Table" in html
+    assert "Calculation Flowchart" in html
+    assert "API Connector Matrix" in html
+    assert "not empirical life-outcome probabilities" in html
