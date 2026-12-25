@@ -1148,6 +1148,15 @@ def test_kundli_dashboard_includes_d7_d10_tabs_and_report_request():
     assert "Sarvashtakavarga · 12-house Bindu Bar Chart" in html
     assert "Bhinna Ashtakavarga · Graha × House Heatmap" in html
     assert "Heatmap रंग केवल तुलनात्मक bindu intensity" in html
+    assert "Shadbala Component Dashboard · ग्रह बल" in html
+    assert "Uchcha Bala" in html
+    assert "Dig Bala · geometric" in html
+    assert "Paksha Bala · phase estimate" in html
+    assert "Naisargika Bala" in html
+    assert "पूर्ण शास्त्रीय षड्बल नहीं है" in html
+    assert "Bhava Bala Indicators · भाव विश्लेषण" in html
+    assert "SAV bindus:" in html
+    assert "Aspected by:" in html
     assert "Calculation Flowchart" in html
     assert "API Connector Matrix" in html
     assert "not empirical life-outcome probabilities" in html
