@@ -861,6 +861,33 @@ html_template = r"""
                 const strong=document.createElement("strong");strong.textContent=value;card.append(small,strong);stats.append(card);
             });
             panel.append(stats);
+            const exportRow = document.createElement("div");
+            exportRow.style.cssText = "display:flex;justify-content:flex-end;margin:10px 0";
+            const exportButton = document.createElement("button");
+            exportButton.type = "button";
+            exportButton.className = "km-button";
+            exportButton.textContent = "Download Analytics CSV";
+            exportButton.addEventListener("click", () => {
+                const csvRows = [
+                    ["Planet", "Sign", "Degree within sign", "Longitude", "House"],
+                    ...values.map(p => [p.name, p.sign || "", p.degree.toFixed(4),
+                        Number.isFinite(p.longitude) ? p.longitude.toFixed(6) : "", p.house || ""])
+                ];
+                const csv = csvRows.map(row => row.map(value =>
+                    '"' + String(value ?? "").replace(/"/g, '""') + '"'
+                ).join(",")).join("\\r\\n");
+                const blob = new Blob(["\\uFEFF", csv], {type: "text/csv;charset=utf-8"});
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "kundli-planet-analytics.csv";
+                document.body.append(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+            });
+            exportRow.append(exportButton);
+            panel.append(exportRow);
 
             const section = (textValue) => { const h=document.createElement("h4");h.className="km-subtitle";h.textContent=textValue;panel.append(h); };
             section("Planetary Degree · Bar Chart");
