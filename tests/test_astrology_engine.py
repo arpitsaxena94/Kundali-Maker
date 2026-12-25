@@ -345,3 +345,49 @@ def test_shared_birth_time_samples_compute_ephemeris_once_for_all_reports(monkey
     assert calls["houses"] == 6
     assert calls["planets"] == 48
     assert [sample["offset_minutes"] for sample in samples] == [-5, -2, -1, 1, 2, 5]
+
+@pytest.mark.parametrize("sign_index", range(12))
+def test_d60_half_degree_parts_advance_sign_and_keep_part_number(sign_index):
+    from d60_engine import shashtiamsha_position
+
+    for part in range(60):
+        longitude = sign_index * 30.0 + part * 0.5 + 0.1
+        position = shashtiamsha_position(longitude)
+        assert position["division_part"] == part + 1
+        assert position["sign_index"] == (sign_index + part) % 12
+        assert position["degree"] == pytest.approx(6.0)
+
+
+@pytest.mark.parametrize("sign_index", range(12))
+def test_d60_exact_half_degree_boundary_belongs_to_new_part(sign_index):
+    from d60_engine import shashtiamsha_position
+
+    for boundary in range(1, 60):
+        longitude = sign_index * 30.0 + boundary * 0.5
+        position = shashtiamsha_position(longitude)
+        assert position["division_part"] == boundary + 1
+        assert position["sign_index"] == (sign_index + boundary) % 12
+
+
+def test_d60_names_run_forward_in_odd_signs_and_reverse_in_even_signs():
+    from d60_engine import NAMES, shashtiamsha_position
+
+    for sign_index in range(12):
+        first = shashtiamsha_position(sign_index * 30.0 + 0.1)
+        last = shashtiamsha_position(sign_index * 30.0 + 29.9)
+        if sign_index % 2 == 0:
+            assert first["shashtiamsha_name"] == NAMES[0]
+            assert last["shashtiamsha_name"] == NAMES[59]
+        else:
+            assert first["shashtiamsha_name"] == NAMES[59]
+            assert last["shashtiamsha_name"] == NAMES[0]
+
+
+def test_d60_last_half_degree_wraps_to_previous_sign_in_next_cycle():
+    from d60_engine import shashtiamsha_position
+
+    position = shashtiamsha_position(29.75)
+    assert position["division_part"] == 60
+    assert position["sign_index"] == 11
+    assert position["sign"] == "Pisces"
+
