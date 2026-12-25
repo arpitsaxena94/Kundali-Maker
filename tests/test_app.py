@@ -68,6 +68,11 @@ def test_horoscope_rejects_unexpected_provider_payload(monkeypatch):
     assert response.status_code == 502
 
 
+def test_image_generation_rejects_get_requests():
+    response = web_app.app.test_client().get("/generate-image?prompt=sunrise")
+    assert response.status_code == 405
+
+
 def test_image_generation_requires_configured_token(monkeypatch):
     monkeypatch.setattr(web_app, "HUGGING_FACE_TOKEN", None)
     response = web_app.app.test_client().post("/generate-image", json={"prompt": "sunrise"})
@@ -1148,5 +1153,5 @@ def test_kundli_dashboard_includes_d7_d10_tabs_and_report_request():
     assert "Horoscope · Birth-chart Reflection" in html
     assert "Vastu + Feng Shui · Room & Direction Guide" in html
     assert "Image Generation Studio" in html
-    assert 'fetch("/generate-image?prompt="' in html
+    assert 'fetch("/generate-image",{method:"POST"' in html
     assert 'fetch("/horoscope?sign="' in html
