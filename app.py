@@ -2098,6 +2098,9 @@ def download_kundli_report():
         canvas.setFillColor(colors.HexColor("#24518a"))
         canvas.drawString(16*mm, page_height - 9*mm, "KUNDALI MAKER")
         canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(colors.HexColor("#24518a"))
+        canvas.drawString(16*mm, 9*mm, "Contents")
+        canvas.linkRect("", "report-contents", (16*mm, 6*mm, 42*mm, 12*mm), relative=0, thickness=0)
         canvas.setFillColor(colors.HexColor("#64748b"))
         canvas.drawRightString(page_width - 16*mm, 9*mm, f"Page {document.page}")
         canvas.line(16*mm, 13*mm, page_width - 16*mm, 13*mm)
@@ -2146,7 +2149,7 @@ def download_kundli_report():
     story.append(Paragraph(f"<b>Coordinates:</b> {chart['birth']['latitude']}, {chart['birth']['longitude']}", styles["BodyText"]))
     story.append(Paragraph(f"<b>Calculation:</b> Sidereal zodiac · Lahiri ayanamsha · Whole Sign houses", styles["BodyText"]))
     story.append(Spacer(1, 8))
-    story.append(Paragraph("Contents", styles["Heading2"]))
+    story.append(section_heading("Contents", "report-contents"))
     contents = [
         ("D1 / Rashi Chart", "section-d1"),
         ("Astrology Data Analytics Summary", "section-analytics"),
