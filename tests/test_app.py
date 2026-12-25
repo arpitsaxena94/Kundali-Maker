@@ -1311,3 +1311,16 @@ def test_kundli_results_include_sticky_section_navigation():
     assert '["D7 / D10","km-chart-divisional"]' in html
     assert 'position:sticky' in html
     assert 'scroll-margin-top:78px' in html
+
+
+def test_chart_dashboard_has_accessible_house_grid_and_planet_tables():
+    response = web_app.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert 'chartGrid.setAttribute("role","group")' in html
+    assert 'aria-label","12-house Vedic chart"' in html
+    assert 'table.setAttribute("aria-label",isD1?' in html
+    assert 'caption.className="km-table-caption"' in html
+    assert 'th.scope="col"' in html
+    assert ".km-table-caption{text-align:left" in html
+    assert ".km-dashboard .km-house{display:flex" in html
