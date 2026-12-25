@@ -164,7 +164,21 @@ html_template = r"""
             color: #777;
             font-style: italic;
         }
-        .km-dashboard{margin-top:22px;color:#1e293b}
+        .km-dashboard{background:#fff;border:1px solid #e1e8f0;border-radius:16px;padding:clamp(14px,2.2vw,24px);box-shadow:0 8px 28px rgba(31,55,85,.05)}
+        .km-dashboard h3{scroll-margin-top:88px}
+        .km-dashboard .km-kpi{transition:border-color .18s ease,transform .18s ease}
+        .km-dashboard .km-kpi:hover{border-color:#a9bfd9;transform:translateY(-1px)}
+        .km-dashboard .km-tabs button:focus-visible,.km-result-nav a:focus-visible{outline:3px solid #7da6d5;outline-offset:2px}
+        .km-dashboard .km-chart-grid{gap:10px}
+        .km-dashboard .km-house{display:flex;flex-direction:column;justify-content:flex-start;min-width:0;background:linear-gradient(180deg,#fff,#f8fbff)}
+        .km-dashboard .km-house:nth-child(4n+1){border-top:3px solid #8aa9ce}
+        .km-dashboard .km-house:nth-child(4n+2){border-top:3px solid #b3c4d8}
+        .km-dashboard .km-house:nth-child(4n+3){border-top:3px solid #d2b78b}
+        .km-dashboard .km-house:nth-child(4n){border-top:3px solid #9dbeb6}
+        .km-table-caption{text-align:left;padding:0 0 9px;color:#334b66;font-weight:700}
+        .km-table thead th{position:sticky;top:0;z-index:1}
+        .km-dashboard .km-dasha{min-width:0;overflow-wrap:anywhere}
+
         .km-dashboard *{box-sizing:border-box}
         .km-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:16px 0}
         .km-kpi{background:#f8fafc;border:1px solid #dbe4ef;border-radius:12px;padding:14px;text-align:left}
@@ -252,7 +266,7 @@ html_template = r"""
           .controls select{max-width:none}
         }
 
-        @media(max-width:560px){.km-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.km-house{min-height:100px;padding:8px}}
+        @media(max-width:560px){.km-dashboard{padding:12px;border-radius:12px}.km-dashboard .km-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.km-dashboard .km-house{min-height:100px;padding:8px}.km-dashboard .km-kpi strong{font-size:15px}.km-table th,.km-table td{padding:8px;font-size:12px}}
     </style>
 </head>
 <body>
@@ -448,7 +462,7 @@ html_template = r"""
             const tabs=document.createElement("div"); tabs.className="km-tabs";
             const d1Button=document.createElement("button"); d1Button.type="button"; d1Button.textContent="D1 · Rashi";
             const d9Button=document.createElement("button"); d9Button.type="button"; d9Button.textContent="D9 · Navamsha";
-            const chartGrid=document.createElement("div"); chartGrid.className="km-chart-grid";
+            const chartGrid=document.createElement("div"); chartGrid.className="km-chart-grid"; chartGrid.setAttribute("role","group"); chartGrid.setAttribute("aria-label","12-house Vedic chart");
             const tableWrap=document.createElement("div"); tableWrap.className="km-table-wrap";
             function renderDivision(division) {
                 const isD1=division==="D1";
@@ -468,9 +482,10 @@ html_template = r"""
                     if(!occupants.childElementCount){const empty=document.createElement("span");empty.className="km-graha";empty.textContent="—";occupants.append(empty);}
                     cell.append(number,signName,occupants); chartGrid.append(cell);
                 }
-                const table=document.createElement("table"); table.className="km-table";
+                const table=document.createElement("table"); table.className="km-table"; table.setAttribute("aria-label",isD1?"D1 planetary positions":"D9 Navamsha planetary positions");
+                const caption=document.createElement("caption"); caption.className="km-table-caption"; caption.textContent=isD1?"D1 · Planetary positions":"D9 · Navamsha positions"; table.append(caption);
                 const head=document.createElement("thead"); const hr=document.createElement("tr");
-                (isD1?["Graha","Rashi","Degree","Nakshatra / Pada","House","Status"]:["Graha","Navamsha Rashi","Degree","House"]).forEach(label=>{const th=document.createElement("th");th.textContent=label;hr.append(th);});
+                (isD1?["Graha","Rashi","Degree","Nakshatra / Pada","House","Status"]:["Graha","Navamsha Rashi","Degree","House"]).forEach(label=>{const th=document.createElement("th");th.textContent=label;th.scope="col";hr.append(th);});
                 head.append(hr); table.append(head);
                 const body=document.createElement("tbody");
                 Object.entries(planets).forEach(([name,p])=>{
