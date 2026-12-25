@@ -1602,6 +1602,9 @@ def request_password_reset():
         fingerprint = _password_reset_fingerprint(email)
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         hour_ago = now - timedelta(hours=1)
+        PasswordResetToken.query.filter(
+            PasswordResetToken.expires_at < now - timedelta(days=1)
+        ).delete(synchronize_session=False)
         recent_requests = PasswordResetToken.query.filter(
             PasswordResetToken.request_fingerprint == fingerprint,
             PasswordResetToken.created_at >= hour_ago,
@@ -1619,9 +1622,9 @@ def request_password_reset():
             )
             db.session.add(reset_record)
             db.session.commit()
-            if not _send_password_reset_email(user, raw_token):
-                db.session.delete(reset_record)
-                db.session.commit()
+            # Keep the hashed attempt record even if SMTP is unavailable so
+            # failed deliveries are still covered by the hourly rate limit.
+            _send_password_reset_email(user, raw_token)
     return jsonify(generic), 200
 
 
