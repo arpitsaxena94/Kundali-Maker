@@ -1172,18 +1172,16 @@ def test_kundli_dashboard_includes_d7_d10_tabs_and_report_request():
     assert "API Connector Matrix" in html
     assert "not empirical life-outcome probabilities" in html
     assert "Astro + Science + Space Design Studio" in html
-    assert "AP · HP · GP Progression Lab" in html
-    assert "Arithmetic Progression (AP)" in html
-    assert "Harmonic Progression (HP)" in html
-    assert "Geometric Progression (GP)" in html
-    assert "Newton's Laws of Motion" in html
-    assert "First Law · जड़त्व" in html
-    assert "Second Law · F = ma" in html
-    assert "Third Law · क्रिया-प्रतिक्रिया" in html
-    assert "Universal Gravitation" in html
-    assert "Calculate gravitational force" in html
-    assert "Calculate g and weight" in html
-    assert "Trigonometry · Logarithm · Logistic Calculator" in html
+    assert "AP · HP · GP Pattern Analysis" in html
+    assert "Vimshottari Mahadasha · AP/HP/GP Duration Pattern" in html
+    assert "Newtonian Gravitation · वास्तविक ephemeris distance" in html
+    assert "Trigonometry · Logarithm · Logistic — Live Kundli Metrics" in html
+    assert "Trigonometric Angular Separation" in html
+    assert "Logistic Transform · Planetary Motion Index" in html
+    assert "Logarithmic Scale · Gravitational Force" in html
+    assert "AP · HP · GP Progression Lab" not in html
+    assert "Newton's Laws of Motion" not in html
+    assert "Calculate gravitational force" not in html
     assert "Tarot · Daily Reflection Card" in html
     assert "Past · Present · Future" in html
     assert "तीनों कार्ड अलग-अलग चुने गए हैं" in html
