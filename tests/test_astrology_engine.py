@@ -34,7 +34,7 @@ def test_astrological_science_metrics_use_ephemeris_speed_distance_and_progressi
     gravity = result["newtonian_gravity"]["earth_body_interactions"]
     assert {item["body"] for item in gravity} == {"Sun", "Moon", "Mars"}
     assert all(item["earth_body_force_newton"] > 0 for item in gravity)
-    assert "ज्योतिषीय प्रभाव का प्रमाण" in result["newtonian_gravity"]["note"]
+    assert "do not validate astrological influence" in result["newtonian_gravity"]["note"]
 
 
 def test_astrological_science_metrics_reject_non_finite_ephemeris_values():
