@@ -1270,3 +1270,18 @@ def test_astrological_science_metrics_reject_non_finite_ephemeris_inputs():
             {"Sun": {"longitude": 0.0, "longitude_speed_deg_day": float("inf")}},
             {"mahadasha_periods": []},
         )
+
+
+def test_homepage_uses_responsive_kundli_workspace_navigation():
+    response = web_app.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert 'class="km-topbar"' in html
+    assert 'href="#kundliForm"' in html
+    assert 'href="#accountPanel"' in html
+    assert 'aria-label="Main navigation"' in html
+    assert "grid-template-columns:repeat(2,minmax(0,1fr))" in html
+    assert "@media(max-width:760px)" in html
+    assert "grid-template-columns:1fr!important" in html
+    assert 'id="kundliForm"' in html
+    assert 'id="savedKundlis"' in html
