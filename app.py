@@ -834,6 +834,103 @@ html_template = r"""
             return root;
         }
 
+        function renderAstrologyAnalytics(chart) {
+            const panel = document.createElement("section");
+            panel.style.cssText = "margin:18px 0;padding:18px;border:1px solid #cbd5e1;border-radius:12px;background:#fff";
+            const title = document.createElement("h3");
+            title.textContent = "Astrology Data Analytics Lab";
+            const intro = document.createElement("p");
+            intro.className = "km-method";
+            intro.textContent = "D1 के ग्रह-स्थान से निकले descriptive statistics और visual distributions; ये ज्योतिषीय घटनाओं की probability या guarantee नहीं हैं।";
+            panel.append(title, intro);
+
+            const planets = Object.entries(chart.planets || {});
+            const values = planets.map(([name, p]) => ({name, degree: Number(p.degree || 0) + Number(p.minute || 0) / 60, longitude: Number(p.longitude), house: Number(p.house), sign: p.sign}));
+            const valid = values.filter(p => Number.isFinite(p.longitude) && Number.isFinite(p.house));
+            const sorted = values.map(p => p.degree).filter(Number.isFinite).sort((a,b) => a-b);
+            const mean = sorted.length ? sorted.reduce((a,b)=>a+b,0)/sorted.length : 0;
+            const median = sorted.length ? (sorted.length%2 ? sorted[(sorted.length-1)/2] : (sorted[sorted.length/2-1]+sorted[sorted.length/2])/2) : 0;
+            const freq = new Map();
+            sorted.forEach(v => { const k=v.toFixed(1); freq.set(k,(freq.get(k)||0)+1); });
+            const maxFreq = Math.max(0,...freq.values());
+            const modes = [...freq.entries()].filter(([,n])=>n===maxFreq && n>1).map(([v])=>v+"°");
+            const stats = document.createElement("div"); stats.className="km-kpis";
+            [["Mean · औसत",mean.toFixed(2)+"°"],["Median · मध्यिका",median.toFixed(2)+"°"],["Mode · बहुलक",modes.length?modes.join(", "):"कोई दोहराव नहीं"],["Planets analysed",String(sorted.length)]].forEach(([label,value])=>{
+                const card=document.createElement("div");card.className="km-kpi";
+                const small=document.createElement("small");small.textContent=label;
+                const strong=document.createElement("strong");strong.textContent=value;card.append(small,strong);stats.append(card);
+            });
+            panel.append(stats);
+
+            const section = (textValue) => { const h=document.createElement("h4");h.className="km-subtitle";h.textContent=textValue;panel.append(h); };
+            section("Planetary Degree · Bar Chart");
+            const barWrap=document.createElement("div");barWrap.style.cssText="display:grid;gap:9px";
+            values.forEach(p=>{
+                const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:82px 1fr 52px;gap:8px;align-items:center";
+                const label=document.createElement("small");label.textContent=p.name;
+                const track=document.createElement("div");track.style.cssText="height:13px;background:#e8eef7;border-radius:8px;overflow:hidden";
+                const bar=document.createElement("div");bar.style.cssText="height:100%;background:#3975b9;border-radius:8px;width:"+Math.max(0,Math.min(100,p.degree/30*100))+"%";
+                track.append(bar);
+                const value=document.createElement("small");value.textContent=p.degree.toFixed(1)+"°";
+                row.append(label,track,value);barWrap.append(row);
+            });
+            panel.append(barWrap);
+
+            section("House Occupancy · Pie / Probability Distribution");
+            const houseCounts=Array.from({length:12},(_,i)=>valid.filter(p=>p.house===i+1).length);
+            const total=houseCounts.reduce((a,b)=>a+b,0);
+            const palette=["#24518a","#3d78b5","#5b9bd5","#7db7dc","#93a4c4","#7b8d42","#b08b45","#a46b65","#6d8b88","#8b75a5","#bf875d","#65758b"];
+            let cursor=0;
+            const stops=houseCounts.map((n,i)=>{const start=cursor;cursor+=total?n/total*100:0;return palette[i]+" "+start+"% "+cursor+"%";});
+            const pieRow=document.createElement("div");pieRow.style.cssText="display:flex;gap:18px;align-items:center;flex-wrap:wrap";
+            const pie=document.createElement("div");pie.setAttribute("role","img");pie.setAttribute("aria-label","Observed planet share by house");
+            pie.style.cssText="width:170px;height:170px;border-radius:50%;background:conic-gradient("+(stops.join(",")||"#e2e8f0 0% 100%")+" );flex:none";
+            const legend=document.createElement("div");legend.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(105px,1fr));gap:6px";
+            houseCounts.forEach((n,i)=>{
+                const item=document.createElement("small");item.textContent="भाव "+(i+1)+": "+n+" · "+(total?(n/total*100).toFixed(1):"0.0")+"%";
+                item.style.color=palette[i];legend.append(item);
+            });
+            pieRow.append(pie,legend);panel.append(pieRow);
+
+            section("House × Graha · Matrix Table");
+            const matrixWrap=document.createElement("div");matrixWrap.className="km-table-wrap";
+            const matrix=document.createElement("table");matrix.className="km-table";
+            const head=document.createElement("thead"),headRow=document.createElement("tr");
+            ["House",...values.map(p=>p.name)].forEach(v=>{const th=document.createElement("th");th.textContent=v;headRow.append(th);});
+            head.append(headRow);matrix.append(head);
+            const body=document.createElement("tbody");
+            for(let house=1;house<=12;house++){
+                const row=document.createElement("tr");const th=document.createElement("th");th.textContent="भाव "+house;row.append(th);
+                values.forEach(p=>{const td=document.createElement("td");td.textContent=p.house===house?"●":"—";row.append(td);});
+                body.append(row);
+            }
+            matrix.append(body);matrixWrap.append(matrix);panel.append(matrixWrap);
+
+            section("Calculation Flowchart");
+            const flow=document.createElement("div");flow.style.cssText="display:flex;gap:7px;align-items:center;flex-wrap:wrap";
+            ["Birth details","Timezone & coordinates","Sidereal D1 calculation","House / sign mapping","Statistics & charts","Varga reports / PDF"].forEach((label,i)=>{
+                const node=document.createElement("div");node.textContent=label;node.style.cssText="padding:10px;border:1px solid #9bb4d0;border-radius:9px;background:#f1f6fc;color:#24466f;font-size:12px;font-weight:600";
+                flow.append(node);
+                if(i<5){const arrow=document.createElement("span");arrow.textContent="→";arrow.style.color="#64748b";flow.append(arrow);}
+            });
+            panel.append(flow);
+
+            section("API Connector Matrix");
+            const apiTable=document.createElement("table");apiTable.className="km-table";
+            const apiHead=document.createElement("thead"),apiHr=document.createElement("tr");
+            ["Connector / API","Purpose","Availability"].forEach(v=>{const th=document.createElement("th");th.textContent=v;apiHr.append(th);});
+            apiHead.append(apiHr);apiTable.append(apiHead);
+            const apiBody=document.createElement("tbody");
+            [["POST /api/kundli/d1","D1 / Rashi calculation","Connected"],["POST /api/kundli/divisional","D7 / D10 varga reports","Connected"],["POST /api/kundli/vargas","D2 / D3 / D12 reports","Connected"],["GET /api/location/timezone","Birthplace timezone lookup","Connected"],["GET /api/location/search","Birthplace search","Connected"],["Account / Saved Kundlis","Login, save and retrieve","Login required"]].forEach(item=>{
+                const row=document.createElement("tr");item.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.style.color=v==="Connected"?"#16734b":"#8a641d";row.append(td);});apiBody.append(row);
+            });
+            apiTable.append(apiBody);panel.append(apiTable);
+            const note=document.createElement("p");note.className="km-method";
+            note.textContent="Statistics are calculated from the displayed D1 planetary degrees. House percentages are observed chart occupancy (count ÷ planets analysed), not empirical life-outcome probabilities. Mean/median/mode are descriptive summaries, not strength scores.";
+            panel.append(note);
+            return panel;
+        }
+
         kundliForm.addEventListener("submit", async (event) => {
             event.preventDefault();
             kundliStatus.textContent = "Calculating your Vedic Kundli...";
@@ -1098,7 +1195,8 @@ html_template = r"""
                         kundliStatus.textContent = error.message || "Could not save Kundli. Please login first.";
                     } finally { saveButton.disabled = false; }
                 });
-                kundliOutput.append(heading, details, divisionalPanel, additionalVargaPanel, pdfButton, saveButton);
+                const analyticsPanel = renderAstrologyAnalytics(chart);
+                kundliOutput.append(heading, details, analyticsPanel, divisionalPanel, additionalVargaPanel, pdfButton, saveButton);
             } catch (error) {
                 kundliStatus.textContent = error.message || "Kundli calculation failed.";
             }
