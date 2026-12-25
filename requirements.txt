@@ -8,3 +8,4 @@ reportlab>=4.2,<5
 Flask-SQLAlchemy>=3.1,<4
 SQLAlchemy>=2.0,<3
 psycopg[binary]>=3.2,<4
+posthog>=8,<9
