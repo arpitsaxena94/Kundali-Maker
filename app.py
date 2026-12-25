@@ -15,7 +15,6 @@ from timezone_utils import (
     AmbiguousLocalTimeError, NonexistentLocalTimeError, local_utc_offset,
 )
 from product_analytics import capture_event, init_analytics
-HUGGING_FACE_TOKEN = os.environ.get("HUGGING_FACE_TOKEN")
 
 # ==== SETUP ====
 app = Flask(__name__)
@@ -39,8 +38,6 @@ init_analytics(app)
 with app.app_context():
     db.create_all()
 
-# Hugging Face API Configuration
-API_URL = "https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-xl-base-1.0"
 
 # ==== HTML UI ====
 html_template = """
@@ -1096,12 +1093,22 @@ def generate_image():
         return jsonify({"error": "No prompt provided."}), 400
     if len(prompt) > 1000:
         return jsonify({"error": "Prompt is too long (maximum 1000 characters)."}), 400
-    if not HUGGING_FACE_TOKEN:
-        app.logger.error("Image generation requested but HUGGING_FACE_TOKEN is not configured")
-        return jsonify({"error": "Image generation is not configured on this server."}), 503
+
+    api_key = os.environ.get("POLLINATIONS_API_KEY", "").strip()
+    if not api_key:
+        app.logger.warning("Image generation requested but POLLINATIONS_API_KEY is not configured")
+        return jsonify({"error": "Image generation is not configured yet. Add a Pollinations API key in server settings."}), 503
+
+    model = os.environ.get("POLLINATIONS_IMAGE_MODEL", "tongyi-mai/z-image-turbo").strip()
     response = None
     try:
-        response = requests.post(API_URL, headers={"Authorization": f"Bearer {HUGGING_FACE_TOKEN}"}, json={"inputs": prompt}, timeout=(5, 120))
+        image_url = "https://gen.pollinations.ai/image/" + requests.utils.quote(prompt, safe="")
+        response = requests.get(
+            image_url,
+            headers={"Authorization": f"Bearer {api_key}"},
+            params={"model": model},
+            timeout=(10, 120),
+        )
         response.raise_for_status()
         content_type = response.headers.get("Content-Type", "").lower()
         if content_type.startswith("image/"):
@@ -1109,27 +1116,31 @@ def generate_image():
                 return jsonify({"error": "Image service returned an empty image."}), 502
             if len(response.content) > 10 * 1024 * 1024:
                 return jsonify({"error": "Generated image is larger than the 10 MB limit."}), 502
-            return jsonify({"image_data": base64.b64encode(response.content).decode("ascii"), "content_type": content_type.split(";")[0]})
-        if "json" in content_type:
-            app.logger.warning("Image provider returned a JSON error response")
-            return jsonify({"error": "Image generation service could not create the image. Please try again later."}), 502
-        app.logger.warning("Image provider returned unsupported content type: %s", content_type or "missing")
+            return jsonify({
+                "image_data": base64.b64encode(response.content).decode("ascii"),
+                "content_type": content_type.split(";")[0],
+            })
+        app.logger.warning("Pollinations returned unsupported content type: %s", content_type or "missing")
         return jsonify({"error": "Image service returned an unsupported response."}), 502
     except requests.exceptions.Timeout:
-        app.logger.warning("Image provider timed out")
+        app.logger.warning("Pollinations image generation timed out")
         return jsonify({"error": "Image generation timed out. Please try again."}), 504
     except requests.exceptions.HTTPError:
         status = response.status_code if response is not None else 502
-        app.logger.warning("Image provider returned HTTP status %s", status)
+        app.logger.warning("Pollinations image provider returned HTTP status %s", status)
+        if status in (401, 403):
+            return jsonify({"error": "Image provider authorization failed. Check the Pollinations API key."}), 503
+        if status == 402:
+            return jsonify({"error": "Pollinations balance is insufficient for image generation."}), 503
+        if status == 429:
+            return jsonify({"error": "Image generation rate limit reached. Please try again shortly."}), 429
         return jsonify({"error": "Image generation service is temporarily unavailable."}), 502
     except requests.exceptions.RequestException:
-        app.logger.exception("Image provider request failed")
+        app.logger.warning("Could not reach Pollinations image service")
         return jsonify({"error": "Could not reach image generation service. Please try again later."}), 502
     except Exception:
-        app.logger.exception("Unexpected image generation failure")
+        app.logger.exception("Unexpected Pollinations image generation failure")
         return jsonify({"error": "An unexpected image generation error occurred."}), 500
-
-
 
 @app.route("/api/location/search")
 def search_birth_places():

@@ -66,42 +66,57 @@ def test_horoscope_rejects_unexpected_provider_payload(monkeypatch):
 
 
 def test_image_generation_requires_configured_token(monkeypatch):
-    monkeypatch.setattr(web_app, "HUGGING_FACE_TOKEN", None)
+    monkeypatch.delenv("POLLINATIONS_API_KEY", raising=False)
     response = web_app.app.test_client().get("/generate-image?prompt=sunrise")
     assert response.status_code == 503
     assert "not configured" in response.get_json()["error"]
 
 
-def test_image_request_connection_error_is_handled_without_unbound_response(monkeypatch):
-    monkeypatch.setattr(web_app, "HUGGING_FACE_TOKEN", "test-token")
+def test_image_request_connection_error_is_handled(monkeypatch):
+    monkeypatch.setenv("POLLINATIONS_API_KEY", "test-token")
 
     def connection_error(*args, **kwargs):
         raise requests.ConnectionError("network unavailable")
 
-    monkeypatch.setattr(web_app.requests, "post", connection_error)
+    monkeypatch.setattr(web_app.requests, "get", connection_error)
     response = web_app.app.test_client().get("/generate-image?prompt=sunrise")
     assert response.status_code == 502
     assert "Could not reach image generation service" in response.get_json()["error"]
 
 
 def test_image_generation_returns_encoded_image_and_mime_type(monkeypatch):
-    monkeypatch.setattr(web_app, "HUGGING_FACE_TOKEN", "test-token")
+    monkeypatch.setenv("POLLINATIONS_API_KEY", "test-token")
     image_bytes = b"fake-png-image"
-    monkeypatch.setattr(
-        web_app.requests, "post",
-        lambda *args, **kwargs: FakeResponse(
-            headers={"Content-Type": "image/png"}, content=image_bytes
-        ),
-    )
+    calls = {}
+
+    def fake_get(url, **kwargs):
+        calls["url"] = url
+        calls.update(kwargs)
+        return FakeResponse(headers={"Content-Type": "image/png"}, content=image_bytes)
+
+    monkeypatch.setattr(web_app.requests, "get", fake_get)
     response = web_app.app.test_client().get("/generate-image?prompt=sunrise")
     assert response.status_code == 200
     payload = response.get_json()
     assert payload["content_type"] == "image/png"
     assert base64.b64decode(payload["image_data"]) == image_bytes
+    assert calls["url"] == "https://gen.pollinations.ai/image/sunrise"
+    assert calls["headers"]["Authorization"] == "Bearer test-token"
+    assert calls["params"]["model"] == "tongyi-mai/z-image-turbo"
+
+
+def test_image_generation_handles_provider_auth_failure(monkeypatch):
+    monkeypatch.setenv("POLLINATIONS_API_KEY", "test-token")
+    monkeypatch.setattr(
+        web_app.requests, "get",
+        lambda *args, **kwargs: FakeResponse(status_code=401),
+    )
+    response = web_app.app.test_client().get("/generate-image?prompt=sunrise")
+    assert response.status_code == 503
+    assert "authorization failed" in response.get_json()["error"]
 
 
 def test_image_generation_rejects_oversized_prompt(monkeypatch):
-    monkeypatch.setattr(web_app, "HUGGING_FACE_TOKEN", "test-token")
     response = web_app.app.test_client().get("/generate-image?prompt=" + ("x" * 1001))
     assert response.status_code == 400
 
