@@ -509,3 +509,64 @@ def test_session_cookie_security_attributes():
 def test_source_does_not_contain_hardcoded_hugging_face_token():
     source = Path(web_app.__file__).read_text()
     assert re.search(r"hf_[A-Za-z0-9]{20,}", source) is None
+
+def test_saved_kundli_endpoints_enforce_auth_csrf_and_input_limits():
+    import uuid
+
+    client = web_app.app.test_client()
+    assert client.get("/api/kundlis").status_code == 401
+    assert client.post("/api/kundlis", json={}).status_code == 401
+
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    email = f"save-guards-{uuid.uuid4().hex}@example.com"
+    registered = client.post("/api/auth/register", json={
+        "email": email, "password": "StrongPass123!"
+    }, headers={"X-CSRF-Token": csrf})
+    assert registered.status_code == 201
+    csrf = registered.get_json()["csrf_token"]
+    headers = {"X-CSRF-Token": csrf}
+
+    valid_payload = {
+        "title": "Guard Test",
+        "birth_datetime": "2000-01-01T05:30:00+05:30",
+        "birth_place": "Jhansi",
+        "latitude": 25.4484,
+        "longitude": 78.5685,
+        "chart": {"ascendant": {"sign": "Taurus"}}
+    }
+
+    # Saving and deleting are state-changing operations and require CSRF.
+    assert client.post("/api/kundlis", json=valid_payload).status_code == 400
+    saved = client.post("/api/kundlis", json=valid_payload, headers=headers)
+    assert saved.status_code == 201
+    kundli_id = saved.get_json()["id"]
+    assert client.post(
+        f"/api/kundlis/{kundli_id}/delete", json={}
+    ).status_code == 400
+
+    invalid_chart = dict(valid_payload, chart=[])
+    assert client.post(
+        "/api/kundlis", json=invalid_chart, headers=headers
+    ).status_code == 400
+
+    invalid_coordinates = dict(valid_payload, latitude=91)
+    assert client.post(
+        "/api/kundlis", json=invalid_coordinates, headers=headers
+    ).status_code == 400
+
+    missing_birth_time = dict(valid_payload, birth_datetime="")
+    assert client.post(
+        "/api/kundlis", json=missing_birth_time, headers=headers
+    ).status_code == 400
+
+    oversized_chart = dict(valid_payload, chart={"payload": "x" * 1_000_001})
+    assert client.post(
+        "/api/kundlis", json=oversized_chart, headers=headers
+    ).status_code == 413
+
+    deleted = client.post(
+        f"/api/kundlis/{kundli_id}/delete", json={}, headers=headers
+    )
+    assert deleted.status_code == 200
+    assert client.get(f"/api/kundlis/{kundli_id}").status_code == 404
+
