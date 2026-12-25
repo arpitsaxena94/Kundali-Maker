@@ -41,7 +41,6 @@ with app.app_context():
 
 # Hugging Face API Configuration
 API_URL = "https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-xl-base-1.0"
-# HUGGING_FACE_TOKEN = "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"
 
 # ==== HTML UI ====
 html_template = """
