@@ -1285,3 +1285,15 @@ def test_homepage_uses_responsive_kundli_workspace_navigation():
     assert "grid-template-columns:1fr!important" in html
     assert 'id="kundliForm"' in html
     assert 'id="savedKundlis"' in html
+
+
+def test_homepage_explains_three_step_kundli_creation_flow():
+    response = web_app.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert 'aria-label="Kundli creation steps"' in html
+    assert 'class="km-step is-current"' in html
+    assert "Birth details" in html
+    assert "Search and confirm" in html
+    assert "Review your chart" in html
+    assert ".km-stepper{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))" in html
