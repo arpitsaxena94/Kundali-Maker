@@ -171,6 +171,10 @@ def test_homepage_renders():
     assert "D45 · अक्षवेदांश — चरित्र एवं संस्कार".encode("utf-8") in response.data
     assert "D60 · षष्ट्यंश — सूक्ष्म पारंपरिक संकेत".encode("utf-8") in response.data
     assert "D60 ग्रह स्थिति · षष्ट्यंश नाम".encode("utf-8") in response.data
+    assert b"Download Analytics CSV" in response.data
+    assert b"kundli-planet-analytics.csv" in response.data
+    assert b"House Occupancy" in response.data
+    assert b"API Connector Matrix" in response.data
     assert "षड्बल संकेतक (प्रारंभिक घटक)".encode("utf-8") in response.data
     assert "भावबल संकेतक · 12 भाव".encode("utf-8") in response.data
     assert "अष्टकवर्ग गणना ऑडिट".encode("utf-8") in response.data
