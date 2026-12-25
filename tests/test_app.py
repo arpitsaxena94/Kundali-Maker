@@ -141,6 +141,11 @@ def test_healthz_hides_database_failure_details(monkeypatch):
 def test_homepage_renders():
     response = web_app.app.test_client().get("/")
     assert response.status_code == 200
+    assert "Live Kundli → Scientific Ephemeris Analysis".encode("utf-8") in response.data
+    assert "Planetary Motion · कोणीय वेग".encode("utf-8") in response.data
+    assert "AP · HP · GP Pattern Analysis".encode("utf-8") in response.data
+    assert "Vimshottari Mahadasha · AP/HP/GP Duration Pattern".encode("utf-8") in response.data
+    assert "Newtonian Gravitation".encode("utf-8") in response.data
     assert b"Horoscope & Image Generator" in response.data
     assert b"Generate Vedic Kundli" in response.data
     assert b"kundliForm.addEventListener" in response.data
