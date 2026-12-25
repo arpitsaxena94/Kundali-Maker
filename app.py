@@ -1541,6 +1541,72 @@ html_template = r"""
             dashaWrap.append(dashaTable);panel.append(dashaWrap);
             const dashaCorrelationCaution=output();
             dashaCorrelationCaution.textContent="Timeline में segment की चौड़ाई Antardasha duration_years के अनुपात में है। गहरे outline वाला segment केवल वर्तमान तारीख के भीतर आने वाली अवधि को चिह्नित करता है। यह पारंपरिक दशा-गणना का calendar view है; chakra mapping प्रतीकात्मक है और परिणाम/स्वास्थ्य/व्यक्तित्व की वैज्ञानिक भविष्यवाणी नहीं करती।";
+            const heatmapTitle=document.createElement("h5");heatmapTitle.textContent="Interactive Dasha–Nakshatra–Graha Heatmap";panel.append(heatmapTitle);
+            const heatmapIntro=output();
+            heatmapIntro.textContent="Rows = सात प्रतीकात्मक chakra-graha groups; columns = नौ Vimshottari lords। प्रत्येक cell बताता है कि उस Dasha lord का ग्रह उस chakra group में शामिल है या नहीं। Cell चुनने पर D1 राशि, नक्षत्र, पाद, नक्षत्र-स्वामी और Mahadasha अवधि दिखेगी। यह केवल mapping lookup है, प्रभाव/शुभता/संतुलन का माप नहीं।";
+            const dashaGrahas=["Ketu","Venus","Sun","Moon","Mars","Rahu","Jupiter","Saturn","Mercury"];
+            const heatmapWrap=document.createElement("div");
+            heatmapWrap.style.cssText="overflow-x:auto;margin:8px 0;border:1px solid #dbe3ee;border-radius:10px;background:#fff";
+            const heatmapTable=document.createElement("table");
+            heatmapTable.style.cssText="width:100%;min-width:740px;border-collapse:collapse;font-size:12px";
+            const heatmapHead=document.createElement("tr");
+            ["Chakra group",...dashaGrahas].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:8px;border:1px solid #dbe3ee;background:#f1f5f9;text-align:center";heatmapHead.append(th);});
+            heatmapTable.append(heatmapHead);
+            const heatmapDetail=output();
+            heatmapDetail.textContent="ऊपर किसी cell को चुनें—उस ग्रह का D1 नक्षत्र-पाद और दशा-संदर्भ यहाँ दिखेगा।";
+            let heatmapMapped=0,heatmapPossible=chakraGrahaMap.length*dashaGrahas.length,heatmapSelected=null;
+            const heatmapButtons=[];
+            chakraGrahaMap.forEach(([chakra,grahas])=>{
+                const tr=document.createElement("tr");
+                const label=document.createElement("th");label.textContent=chakra;label.style.cssText="padding:8px;border:1px solid #dbe3ee;text-align:left;background:#f8fafc";tr.append(label);
+                dashaGrahas.forEach(lord=>{
+                    const td=document.createElement("td");td.style.cssText="padding:4px;border:1px solid #dbe3ee;text-align:center";
+                    const mapped=grahas.includes(lord);
+                    if(mapped)heatmapMapped+=1;
+                    const cell=document.createElement("button");cell.type="button";cell.textContent=mapped?"●":"—";
+                    cell.setAttribute("aria-label",chakra+" × "+lord+(mapped?" mapped":" not mapped"));
+                    cell.title=mapped?chakra+" × "+lord+" · symbolic mapping":"इस framework में mapping assign नहीं है";
+                    cell.style.cssText="width:34px;height:30px;border:1px solid "+(mapped?"#93c5fd":"#e2e8f0")+";border-radius:6px;background:"+(mapped?"#dbeafe":"#f8fafc")+";color:"+(mapped?"#1d4ed8":"#94a3b8")+";font-weight:700;cursor:pointer";
+                    cell.addEventListener("click",()=>{
+                        heatmapSelected={chakra,lord};
+                        heatmapButtons.forEach(entry=>{entry.button.style.outline=entry.chakra===chakra&&entry.lord===lord?"2px solid #1d4ed8":"none";});
+                        const planet=(chart.planets||{})[lord]||{};
+                        const nak=planet.nakshatra||{};
+                        const periodsForLord=dashaPeriods.filter(period=>period.lord===lord);
+                        const duration=periodsForLord.reduce((sum,period)=>sum+(Number(period.duration_years)||0),0);
+                        const antarHits=dashaPeriods.flatMap(period=>(period.antardasha_periods||[]).filter(sub=>sub.lord===lord));
+                        const antarYears=antarHits.reduce((sum,sub)=>sum+(Number(sub.duration_years)||0),0);
+                        heatmapDetail.textContent=chakra+" × "+lord+" · "+(mapped?"इस symbolic framework में mapped":"इस framework में mapping assigned नहीं")+
+                            " | D1: "+(planet.sign||"राशि —")+
+                            " | Nakshatra: "+(nak.name||"—")+
+                            " | Pada: "+(nak.pada??"—")+
+                            " | Nakshatra lord: "+(nak.lord||"—")+
+                            " | Mahadasha total in listed cycles: "+duration.toFixed(2)+" years"+
+                            " | Antardasha total in listed cycles: "+antarYears.toFixed(2)+" years"+
+                            " | Mahadasha periods found: "+periodsForLord.length;
+                    });
+                    heatmapButtons.push({chakra,lord,button:cell});td.append(cell);tr.append(td);
+                });
+                heatmapTable.append(tr);
+            });
+            heatmapWrap.append(heatmapTable);panel.append(heatmapWrap);
+            const heatmapStats=document.createElement("div");
+            heatmapStats.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0";
+            const statCard=(label,value)=>{const card=document.createElement("div");card.style.cssText="padding:10px;border:1px solid #dbe3ee;border-radius:9px;background:#fff";const strong=document.createElement("strong");strong.textContent=value;const small=document.createElement("div");small.className="km-method";small.textContent=label;card.append(strong,small);heatmapStats.append(card);};
+            const uniqueMappedGrahas=dashaGrahas.filter(lord=>chakraGrahaMap.some(([,grahas])=>grahas.includes(lord)));
+            const grahaPlacementCount=dashaGrahas.filter(lord=>(chart.planets||{})[lord]?.nakshatra?.name).length;
+            statCard("Mapped chakra–graha links",String(heatmapMapped)+" / "+heatmapPossible);
+            statCard("Grahas with a symbolic assignment",String(uniqueMappedGrahas.length)+" / 9");
+            statCard("D1 grahas with nakshatra data",String(grahaPlacementCount)+" / 9");
+            statCard("Mapping coverage",((heatmapMapped/heatmapPossible)*100).toFixed(1)+"%");
+            panel.append(heatmapStats);
+            const distributionTitle=document.createElement("h5");distributionTitle.textContent="Statistical Distribution · Mapping counts";panel.append(distributionTitle);
+            const rowStats=chakraGrahaMap.map(([chakra,grahas])=>({name:chakra.split(" · ")[0],value:grahas.length}));
+            makeBarChart("Mapped grahas per chakra group (symbolic count)",rowStats,"value",false);
+            const grahaStats=dashaGrahas.map(lord=>({name:lord,value:chakraGrahaMap.filter(([,grahas])=>grahas.includes(lord)).length}));
+            makeBarChart("Chakra groups per Vimshottari lord (symbolic count)",grahaStats,"value",false);
+            const heatmapCaution=output();
+            heatmapCaution.textContent="Statistical summary केवल इस hand-authored mapping table की गिनती है; यह observed astrological correlation, causal effect, probability या outcome prediction नहीं। Rahu के लिए इस framework में कोई chakra assignment तय नहीं किया गया है। Dasha duration totals केवल chart में उपलब्ध periods को जोड़ते हैं; यदि एक 120-year cycle से अधिक/कम periods हों तो total उसी उपलब्ध सूची का होगा।";
             const chemistryTitle=document.createElement("h5");chemistryTitle.textContent="Material Chemistry · शरीर और जैव-रसायन के वास्तविक तत्व";panel.append(chemistryTitle);
             const chemistryIntro=output();
             chemistryIntro.textContent="नीचे दिए गए तत्व मानव शरीर और जैव-रसायन में वास्तविक भूमिकाएँ निभाते हैं। इन्हें चक्रों का रासायनिक घटक या किसी चक्र के असंतुलन का परीक्षण न समझें।";
