@@ -1204,16 +1204,24 @@ html_template = r"""
             const lawNote=output();lawNote.textContent="Newton I: "+(laws.first_law||"—")+" Newton II: "+(laws.second_law||"—")+" Newton III: "+(laws.third_law||"—");
             const scienceScope=output();scienceScope.textContent=science.newtonian_gravity?.note||science.scope_note||"ग्रह-नोड राहु/केतु गणितीय बिंदु हैं, भौतिक पिंड नहीं। Newtonian values ज्योतिषीय प्रभाव का प्रमाण नहीं हैं।";
 
-            section("Trigonometry · Logarithm · Logistic Calculator");
-            const mathRow=row(), angle=field("Angle (degrees)","number","30"), logValue=field("Log input (x > 0)","number","100"), base=field("Log base (> 0, ≠ 1)","number","10"), logisticX=field("Logistic x","number","0");
-            [angle,logValue,base,logisticX].forEach(x=>mathRow.append(x.wrap));
-            const mathResult=output();
-            mathRow.append(button("Calculate",()=>{
-                const a=Number(angle.input.value),x=Number(logValue.input.value),b=Number(base.input.value),z=Number(logisticX.input.value);
-                if(![a,x,b,z].every(Number.isFinite)||x<=0||b<=0||b===1){mathResult.textContent="Valid numbers दें; log input और base positive हों, base 1 न हो।";return;}
-                const rad=a*Math.PI/180, sigmoid=1/(1+Math.exp(-Math.max(-700,Math.min(700,z))));
-                mathResult.textContent="sin "+Math.sin(rad).toFixed(6)+" · cos "+Math.cos(rad).toFixed(6)+" · tan "+(Math.abs(Math.cos(rad))<1e-10?"undefined":Math.tan(rad).toFixed(6))+" · log base "+b+" ("+x+") = "+(Math.log(x)/Math.log(b)).toFixed(6)+" · logistic σ("+z+") = "+sigmoid.toFixed(6);
-            }));
+            section("Trigonometry · Logarithm · Logistic — Live Kundli Metrics");
+            const trigNote=output();trigNote.textContent="ये transformations इसी D1 chart के वास्तविक planetary longitudes, angular separations, angular speeds और calculated gravitational force पर लागू हैं। Logistic index केवल normalized mathematical scale है—यह probability या फलादेश नहीं।";
+            const trigRows=science.trigonometric_projection||[];
+            const trigGrid=document.createElement("div");trigGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px";
+            trigRows.forEach(item=>{const card=document.createElement("div");card.style.cssText="padding:9px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";const name=document.createElement("strong");name.textContent=item.name;const values=document.createElement("p");values.className="km-method";values.textContent="cos λ = "+item.cos_longitude+" · sin λ = "+item.sin_longitude;card.append(name,values);trigGrid.append(card);});
+            panel.append(trigGrid);
+            const separationTitle=document.createElement("h5");separationTitle.textContent="Trigonometric Angular Separation · निकटतम 12 ग्रह-युग्म";panel.append(separationTitle);
+            const separationGrid=document.createElement("div");separationGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px";
+            (science.angular_separations||[]).slice().sort((x,y)=>x.separation_deg-y.separation_deg).slice(0,12).forEach(item=>{const card=document.createElement("div");card.style.cssText="padding:8px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";card.textContent=item.first+" – "+item.second+": "+Number(item.separation_deg).toFixed(3)+"°";separationGrid.append(card);});
+            panel.append(separationGrid);
+            const logisticTitle=document.createElement("h5");logisticTitle.textContent="Logistic Transform · Planetary Motion Index";panel.append(logisticTitle);
+            const logisticGrid=document.createElement("div");logisticGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px";
+            (science.planetary_motion||[]).forEach(item=>{const wrap=document.createElement("div");wrap.style.cssText="padding:8px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";const label=document.createElement("strong");label.textContent=item.name+" · "+item.logistic_speed_index;const track=document.createElement("div");track.style.cssText="height:8px;border-radius:8px;background:#e2e8f0;overflow:hidden;margin-top:6px";const fill=document.createElement("div");fill.style.cssText="height:100%;width:"+Math.max(0,Math.min(1,Number(item.logistic_speed_index)))*100+"%;background:#2563eb";track.append(fill);wrap.append(label,track);logisticGrid.append(wrap);});
+            panel.append(logisticGrid);
+            const logTitle=document.createElement("h5");logTitle.textContent="Logarithmic Scale · Gravitational Force (log₁₀ N)";panel.append(logTitle);
+            const logGrid=document.createElement("div");logGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px";
+            (science.newtonian_gravity?.earth_body_interactions||[]).forEach(item=>{const card=document.createElement("div");card.style.cssText="padding:8px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";card.textContent=item.body+": log₁₀(F/N) = "+Number(item.log10_force_newton).toFixed(3);logGrid.append(card);});
+            panel.append(logGrid);
 
             section("Tarot · Daily Reflection Card");
             const tarotCards=[
