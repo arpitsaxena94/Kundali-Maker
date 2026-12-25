@@ -418,7 +418,9 @@ def test_kundalini_chakra_and_material_chemistry_are_integrated_in_ui_and_pdf():
     for label in (
         "Kundalini Chakra", "Muladhara", "Svadhisthana", "Manipura",
         "Anahata", "Vishuddha", "Ajna", "Sahasrara",
-        "D1 Rashi Tattva Profile", "Chakra-wise Kundli Mapping",
+        "D1 Rashi Tattva Profile", "Chakra-wise Comparative Kundli",
+        "D1 · Rashi", "D9 · Navamsha", "D7 · Saptamsha", "D10 · Dashamsha",
+        "chart.navamsha_d9", "chart.saptamsha_d7", "chart.dashamsha_d10",
         "प्रतीकात्मक ग्रह", "Saturn", "Ketu", "Material Chemistry",
         "Calcium (Ca)", "Iron (Fe)", "Magnesium (Mg)",
         "Sodium (Na) / Potassium (K)", "Iodine (I)", "Zinc (Zn)",
