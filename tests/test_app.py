@@ -1297,3 +1297,17 @@ def test_homepage_explains_three_step_kundli_creation_flow():
     assert "Search and confirm" in html
     assert "Review your chart" in html
     assert ".km-stepper{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))" in html
+
+
+def test_kundli_results_include_sticky_section_navigation():
+    response = web_app.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert 'aria-label", "Kundli report sections"' in html
+    assert 'className = "km-result-nav"' in html
+    assert '["Overview","km-chart-overview"]' in html
+    assert '["Analytics","km-chart-analytics"]' in html
+    assert '["Science","km-chart-science"]' in html
+    assert '["D7 / D10","km-chart-divisional"]' in html
+    assert 'position:sticky' in html
+    assert 'scroll-margin-top:78px' in html
