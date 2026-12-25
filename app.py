@@ -15,7 +15,10 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import text
 from account_store import db, User, SavedKundli, LoginFailure, PasswordResetToken
 from astrology_engine import ChartInputError, calculate_chart
-from divisional_engine import (\n    build_divisional_chart, analyze_d7, analyze_d10,\n    build_special_divisional_chart, analyze_d2, analyze_d3, analyze_d12,\n)
+from divisional_engine import (
+    build_divisional_chart, analyze_d7, analyze_d10,
+    build_special_divisional_chart, analyze_d2, analyze_d3, analyze_d12,
+)
 from timezone_utils import (
     AmbiguousLocalTimeError, NonexistentLocalTimeError, local_utc_offset,
 )
