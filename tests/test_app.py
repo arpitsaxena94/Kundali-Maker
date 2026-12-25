@@ -1396,3 +1396,24 @@ def test_kundli_results_tables_scroll_with_sticky_headers_on_small_screens():
     assert "-webkit-overflow-scrolling:touch" in html
     assert "@media(max-width:380px){.km-dashboard .km-chart-grid{grid-template-columns:1fr}" in html
     assert ".km-table thead th{position:sticky;top:0;z-index:1}" in html
+
+
+def test_homepage_has_mobile_viewport_and_safe_svg_title_creation():
+    response = web_app.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' in html
+    assert 'const arcTitle=document.createElementNS(svgNS,"title");arcTitle.textContent=' in html
+    assert 'arc.append(arcTitle);dashaCycleSvg.append(arc);' in html
+    assert 'arc.append(document.createElementNS(svgNS,"title")).textContent=' not in html
+
+
+def test_workspace_has_mobile_overflow_and_small_screen_layout_guards():
+    response = web_app.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert "html,body{width:100%;max-width:100%;overflow-x:hidden}" in html
+    assert "@media(max-width:900px)" in html
+    assert "@media(max-width:760px)" in html
+    assert "@media(max-width:420px)" in html
+    assert ".km-dashboard table{max-width:100%;display:block;overflow-x:auto" in html
