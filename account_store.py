@@ -38,3 +38,15 @@ class SavedKundli(db.Model):
 
     owner = db.relationship("User", backref=db.backref("kundlis", lazy=True,
                                                         cascade="all, delete-orphan"))
+
+
+class LoginFailure(db.Model):
+    __tablename__ = "login_failures"
+    __table_args__ = (
+        Index("ix_login_failures_fingerprint_attempted", "fingerprint", "attempted_at"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    fingerprint = db.Column(db.String(64), nullable=False)
+    attempted_at = db.Column(db.DateTime(timezone=False), nullable=False,
+                             default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
