@@ -400,7 +400,8 @@ def test_account_registration_login_and_saved_kundli_isolation():
     }, headers={"X-CSRF-Token": fresh_csrf})
     assert login.status_code == 200
     assert client.get(f"/api/kundlis/{kundli_id}").get_json()["chart"] == chart
-    headers["X-CSRF-Token"] = login.get_json()["csrf_token"]
+    csrf = login.get_json()["csrf_token"]
+    headers["X-CSRF-Token"] = csrf
 
     other_client = web_app.app.test_client()
     assert other_client.get(f"/api/kundlis/{kundli_id}").status_code == 401
