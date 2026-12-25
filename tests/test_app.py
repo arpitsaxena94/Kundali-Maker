@@ -674,3 +674,44 @@ def test_account_registration_normalizes_email_and_rejects_duplicate_account():
     }, headers={"X-CSRF-Token": second_csrf})
     assert duplicate.status_code == 409
     assert "already exists" in duplicate.get_json()["error"]
+
+
+def test_login_throttles_after_five_failed_attempts_and_resets_after_success():
+    import uuid
+
+    client = web_app.app.test_client()
+    email = f"login-throttle-{uuid.uuid4().hex}@example.com"
+    password = "StrongPass123!"
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    registered = client.post("/api/auth/register", json={
+        "email": email, "password": password
+    }, headers={"X-CSRF-Token": csrf})
+    assert registered.status_code == 201
+
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    headers = {"X-CSRF-Token": csrf}
+    for _ in range(2):
+        failed = client.post("/api/auth/login", json={
+            "email": email, "password": "WrongPassword123!"
+        }, headers=headers)
+        assert failed.status_code == 401
+
+    # A valid login clears prior failures for this email/IP pair.
+    successful = client.post("/api/auth/login", json={
+        "email": email, "password": password
+    }, headers=headers)
+    assert successful.status_code == 200
+
+    csrf = successful.get_json()["csrf_token"]
+    headers = {"X-CSRF-Token": csrf}
+    for _ in range(5):
+        failed = client.post("/api/auth/login", json={
+            "email": email, "password": "WrongPassword123!"
+        }, headers=headers)
+        assert failed.status_code == 401
+
+    blocked = client.post("/api/auth/login", json={
+        "email": email, "password": password
+    }, headers=headers)
+    assert blocked.status_code == 429
+    assert "15 minutes" in blocked.get_json()["error"]
