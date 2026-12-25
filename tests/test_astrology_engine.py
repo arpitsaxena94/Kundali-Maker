@@ -13,6 +13,40 @@ from astrology_engine import (
 )
 
 
+def test_astrological_science_metrics_use_ephemeris_speed_distance_and_progressions():
+    from astro_science_engine import calculate_astrological_science_metrics
+
+    planets = {
+        "Sun": {"longitude": 10.0, "longitude_speed_deg_day": 1.0, "distance_au": 1.0},
+        "Moon": {"longitude": 40.0, "longitude_speed_deg_day": 13.0, "distance_au": 0.00257},
+        "Mars": {"longitude": 100.0, "longitude_speed_deg_day": 0.5, "distance_au": 1.5},
+        "Rahu": {"longitude": 220.0, "longitude_speed_deg_day": -0.05, "distance_au": 1.0},
+        "Ketu": {"longitude": 40.0, "longitude_speed_deg_day": 0.05, "distance_au": 1.0},
+    }
+    dasha = {"mahadasha_periods": [
+        {"duration_years": value} for value in (7, 20, 6, 10, 7, 18, 16, 19, 17)
+    ]}
+    result = calculate_astrological_science_metrics(planets, dasha)
+    assert len(result["planetary_motion"]) == 5
+    assert result["planetary_motion"][3]["retrograde"] is True
+    assert result["angular_gap_progressions"]["terms"]
+    assert result["vimshottari_duration_progressions"]["terms"] == [7, 20, 6, 10, 7, 18, 16, 19, 17]
+    gravity = result["newtonian_gravity"]["earth_body_interactions"]
+    assert {item["body"] for item in gravity} == {"Sun", "Moon", "Mars"}
+    assert all(item["earth_body_force_newton"] > 0 for item in gravity)
+    assert "ज्योतिषीय प्रभाव का प्रमाण" in result["newtonian_gravity"]["note"]
+
+
+def test_astrological_science_metrics_reject_non_finite_ephemeris_values():
+    from astro_science_engine import calculate_astrological_science_metrics
+
+    with pytest.raises(ValueError, match="finite"):
+        calculate_astrological_science_metrics(
+            {"Sun": {"longitude": float("nan"), "longitude_speed_deg_day": 1, "distance_au": 1}},
+            {"mahadasha_periods": []},
+        )
+
+
 def test_zodiac_position_wraps_longitude():
     position = zodiac_position(390)
     assert position["sign"] == "Taurus"
