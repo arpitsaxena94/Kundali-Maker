@@ -1466,8 +1466,8 @@ def auth_login():
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     window_start = now - timedelta(minutes=15)
 
+    # Prune expired failures globally so old email/IP pairs do not accumulate forever.
     LoginFailure.query.filter(
-        LoginFailure.fingerprint == fingerprint,
         LoginFailure.attempted_at < window_start,
     ).delete(synchronize_session=False)
     recent_failures = LoginFailure.query.filter(
