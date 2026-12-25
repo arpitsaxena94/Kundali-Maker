@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10183f"/><stop offset="1" stop-color="#273b79"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1b0"/><stop offset=".5" stop-color="#e8bd55"/><stop offset="1" stop-color="#a97524"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+  <circle cx="512" cy="512" r="360" fill="none" stroke="url(#gold)" stroke-width="18"/>
+  <circle cx="512" cy="512" r="320" fill="none" stroke="#e7c36c" stroke-width="5" opacity=".75"/>
+  <g stroke="url(#gold)" stroke-width="12" fill="none" stroke-linejoin="round">
+    <path d="M512 170 L854 512 512 854 170 512 Z"/>
+    <path d="M512 170 L512 854 M170 512 L854 512"/>
+    <path d="M270 270 L754 754 M754 270 L270 754" opacity=".8"/>
+    <path d="M512 170 L612 412 854 512 612 612 512 854 412 612 170 512 412 412 Z" opacity=".75"/>
+  </g>
+  <circle cx="512" cy="512" r="112" fill="#111b46" stroke="url(#gold)" stroke-width="14"/>
+  <path d="M512 430 L594 512 512 594 430 512 Z" fill="none" stroke="url(#gold)" stroke-width="12"/>
+  <circle cx="512" cy="512" r="28" fill="url(#gold)"/>
+  <g fill="#f4d98b">
+    <circle cx="512" cy="116" r="13"/><circle cx="908" cy="512" r="13"/>
+    <circle cx="512" cy="908" r="13"/><circle cx="116" cy="512" r="13"/>
+  </g>
+</svg>
