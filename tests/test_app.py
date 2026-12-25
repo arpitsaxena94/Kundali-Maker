@@ -989,3 +989,53 @@ def test_security_headers_and_sensitive_api_cache_policy():
     auth = client.get("/api/auth/me")
     assert auth.headers["Cache-Control"] == "no-store"
     assert auth.headers["Pragma"] == "no-cache"
+
+
+def test_divisional_endpoint_returns_d7_d10_and_focused_analysis(monkeypatch):
+    planets = {
+        name: {"longitude": longitude, "retrograde": False}
+        for name, longitude in {
+            "Sun": 15.0, "Moon": 42.0, "Mars": 73.0, "Mercury": 104.0,
+            "Jupiter": 135.0, "Venus": 166.0, "Saturn": 197.0,
+            "Rahu": 228.0, "Ketu": 48.0,
+        }.items()
+    }
+    natal = {
+        "ascendant": {"longitude": 10.0},
+        "planets": planets,
+    }
+    monkeypatch.setattr(web_app, "calculate_chart", lambda **kwargs: natal)
+    response = web_app.app.test_client().post(
+        "/api/kundli/divisional",
+        json={
+            "birth_datetime": "2001-08-14T05:30:00+05:30",
+            "latitude": 19.076,
+            "longitude": 72.8777,
+        },
+    )
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["d7_saptamsha"]["chart"]["division"] == "D7"
+    assert payload["d10_dashamsha"]["chart"]["division"] == "D10"
+    assert len(payload["d7_saptamsha"]["analysis"]["focus_houses"]) == 4
+    assert len(payload["d10_dashamsha"]["analysis"]["focus_houses"]) == 5
+    assert payload["d10_dashamsha"]["analysis"]["tenth_house"]["house"] == 10
+    assert "not certain predictions" in payload["interpretation_note"]
+
+
+def test_divisional_endpoint_rejects_missing_birth_fields():
+    response = web_app.app.test_client().post(
+        "/api/kundli/divisional",
+        json={"birth_datetime": "2001-08-14T05:30:00+05:30"},
+    )
+    assert response.status_code == 400
+    assert set(response.get_json()["missing_fields"]) == {"latitude", "longitude"}
+
+
+def test_divisional_endpoint_rejects_non_json_payload():
+    response = web_app.app.test_client().post(
+        "/api/kundli/divisional",
+        data="not-json",
+        content_type="text/plain",
+    )
+    assert response.status_code == 400
