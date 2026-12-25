@@ -933,6 +933,79 @@ html_template = r"""
             }
             matrix.append(body);matrixWrap.append(matrix);panel.append(matrixWrap);
 
+            section("Geometric Yantra · Graha Chakra");
+            const yantraWrap=document.createElement("div");
+            yantraWrap.style.cssText="display:flex;justify-content:center;padding:14px;background:#f8fafc;border-radius:12px";
+            const ns="http://www.w3.org/2000/svg";
+            const yantra=document.createElementNS(ns,"svg");
+            yantra.setAttribute("viewBox","0 0 320 320");yantra.setAttribute("role","img");
+            yantra.setAttribute("aria-label","Decorative geometric yantra with concentric circles, lotus petals and interlocking triangles");
+            yantra.style.cssText="width:min(100%,320px);height:auto";
+            const addShape=(tag,attrs)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));yantra.append(el);return el;};
+            const center=160;
+            [142,122,92,62,22].forEach((r,i)=>addShape("circle",{cx:center,cy:center,r,fill:"none",stroke:i===0?"#b7791f":"#315b83","stroke-width":i===0?2:1.5}));
+            for(let n=0;n<12;n++){
+                const angle=(n*30-90)*Math.PI/180;
+                const x1=center+62*Math.cos(angle),y1=center+62*Math.sin(angle);
+                const x2=center+142*Math.cos(angle),y2=center+142*Math.sin(angle);
+                addShape("line",{x1,y1,x2,y2,stroke:"#b7791f","stroke-width":1});
+                const a1=angle-Math.PI/12,a2=angle+Math.PI/12;
+                const p1=[center+92*Math.cos(a1),center+92*Math.sin(a1)];
+                const p2=[center+142*Math.cos(angle),center+142*Math.sin(angle)];
+                const p3=[center+92*Math.cos(a2),center+92*Math.sin(a2)];
+                addShape("polygon",{points:[p1,p2,p3].map(p=>p.join(",")).join(" "),fill:"none",stroke:"#b7791f","stroke-width":1.2});
+            }
+            const triangle=(rotation)=>{const pts=[[160,75],[86,205],[234,205]].map(([x,y])=>{const a=rotation*Math.PI/180,dx=x-160,dy=y-160;return [160+dx*Math.cos(a)-dy*Math.sin(a),160+dx*Math.sin(a)+dy*Math.cos(a)];});addShape("polygon",{points:pts.map(p=>p.join(",")).join(" "),fill:"none",stroke:"#315b83","stroke-width":2});};
+            triangle(0);triangle(180);
+            addShape("circle",{cx:center,cy:center,r:8,fill:"#b7791f"});
+            yantraWrap.append(yantra);panel.append(yantraWrap);
+            const yantraNote=document.createElement("p");yantraNote.className="km-method";
+            yantraNote.textContent="यह शैक्षिक / सजावटी ज्यामितीय रूपांकन है; पारंपरिक साधना-यंत्र का प्रमाणित अनुष्ठानिक विकल्प नहीं।";
+            panel.append(yantraNote);
+
+            section("Planetary Cycle · Dasha Wheel");
+            const dasha=chart.vimshottari_dasha||{};
+            const periods=Array.isArray(dasha.mahadasha_periods)?dasha.mahadasha_periods:[];
+            const cycleNames=periods.map(p=>p.lord+" · "+p.duration_years+"y");
+            const cycle=document.createElement("div");
+            let cycleCursor=0;
+            const cycleColors=["#315b83","#b7791f","#557c55","#936b9b","#a45c4a","#527f91","#8d8a4b","#6f79a8","#a26f82"];
+            const cycleStops=periods.map((p,i)=>{const duration=Math.max(0,Number(p.duration_years)||0);const start=cycleCursor;cycleCursor+=duration;return cycleColors[i%cycleColors.length]+" "+(start/120*100)+"% "+(cycleCursor/120*100)+"%";});
+            cycle.style.cssText="width:190px;height:190px;margin:10px auto;border-radius:50%;background:conic-gradient("+(cycleStops.join(",")||"#e2e8f0 0% 100%")+");position:relative";
+            const hole=document.createElement("div");hole.style.cssText="position:absolute;inset:28%;border-radius:50%;background:white;display:grid;place-items:center;text-align:center;font-size:12px;font-weight:700;color:#315b83";hole.textContent="Vimshottari 120y";cycle.append(hole);
+            panel.append(cycle);
+            const cycleLegend=document.createElement("p");cycleLegend.className="km-method";cycleLegend.textContent=cycleNames.join("  •  ");panel.append(cycleLegend);
+
+            section("Mahadasha Gantt Timeline · कालरेखा");
+            const gantt=document.createElement("div");gantt.style.cssText="display:grid;gap:9px";
+            const periodsWithDates=periods.map(p=>({...p,start:new Date(p.start_date),end:new Date(p.end_date)}))
+                .filter(p=>Number.isFinite(p.start.getTime())&&Number.isFinite(p.end.getTime())&&p.end>p.start);
+            const minTime=periodsWithDates.length?Math.min(...periodsWithDates.map(p=>p.start.getTime())):0;
+            const maxTime=periodsWithDates.length?Math.max(...periodsWithDates.map(p=>p.end.getTime())):0;
+            periodsWithDates.forEach(p=>{
+                const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:75px 1fr;gap:8px;align-items:center";
+                const label=document.createElement("small");label.textContent=p.lord;
+                const track=document.createElement("div");track.style.cssText="height:18px;background:#edf2f7;border-radius:6px;position:relative;overflow:hidden";
+                const bar=document.createElement("div");const left=(p.start.getTime()-minTime)/(maxTime-minTime||1)*100;
+                const width=(p.end.getTime()-p.start.getTime())/(maxTime-minTime||1)*100;
+                bar.style.cssText="position:absolute;left:"+left+"%;width:"+Math.max(.5,width)+"%;height:100%;background:"+cycleColors[periods.indexOf(p)%cycleColors.length]+";border-radius:5px";
+                track.append(bar);row.append(label,track);gantt.append(row);
+            });
+            panel.append(gantt);
+
+            section("Dasha Calendar · अवधि कैलेंडर");
+            const calendar=document.createElement("div");calendar.className="km-table-wrap";
+            const calendarTable=document.createElement("table");calendarTable.className="km-table";
+            const calendarHead=document.createElement("thead");const calendarHr=document.createElement("tr");
+            ["Mahadasha","Start date","End date","Duration"].forEach(v=>{const th=document.createElement("th");th.textContent=v;calendarHr.append(th);});
+            calendarHead.append(calendarHr);calendarTable.append(calendarHead);
+            const calendarBody=document.createElement("tbody");
+            periodsWithDates.forEach(p=>{const row=document.createElement("tr");[
+                p.lord,p.start.toISOString().slice(0,10),p.end.toISOString().slice(0,10),
+                (Number(p.duration_years)||0).toFixed(2)+" years"
+            ].forEach(v=>{const td=document.createElement("td");td.textContent=v;row.append(td);});calendarBody.append(row);});
+            calendarTable.append(calendarBody);calendar.append(calendarTable);panel.append(calendar);
+
             section("Calculation Flowchart");
             const flow=document.createElement("div");flow.style.cssText="display:flex;gap:7px;align-items:center;flex-wrap:wrap";
             ["Birth details","Timezone & coordinates","Sidereal D1 calculation","House / sign mapping","Statistics & charts","Varga reports / PDF"].forEach((label,i)=>{
