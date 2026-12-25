@@ -1173,6 +1173,57 @@ html_template = r"""
                 mathResult.textContent="sin "+Math.sin(rad).toFixed(6)+" · cos "+Math.cos(rad).toFixed(6)+" · tan "+(Math.abs(Math.cos(rad))<1e-10?"undefined":Math.tan(rad).toFixed(6))+" · log base "+b+" ("+x+") = "+(Math.log(x)/Math.log(b)).toFixed(6)+" · logistic σ("+z+") = "+sigmoid.toFixed(6);
             }));
 
+            section("AP · HP · GP Progression Lab");
+            const progressionRow=row();
+            const progressionType=document.createElement("select");
+            progressionType.style.cssText="padding:9px;border:1px solid #cbd5e1;border-radius:8px;flex:1;min-width:130px";
+            [["ap","Arithmetic Progression (AP)"],["hp","Harmonic Progression (HP)"],["gp","Geometric Progression (GP)"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;progressionType.append(option);});
+            const firstTerm=field("First term (a)","number","2"), common=field("Common difference / ratio","number","3"), terms=field("Number of terms (n)","number","5");
+            [progressionType,firstTerm.wrap,common.wrap,terms.wrap].forEach(item=>progressionRow.append(item));
+            const progressionResult=output();
+            progressionRow.append(button("Calculate progression",()=>{
+                const a=Number(firstTerm.input.value),d=Number(common.input.value),n=Number(terms.input.value);
+                if(![a,d,n].every(Number.isFinite)||n<1||n>500||!Number.isInteger(n)){progressionResult.textContent="Valid a और difference/ratio दें; n 1 से 500 तक पूर्णांक होना चाहिए।";return;}
+                const values=[];
+                if(progressionType.value==="ap"){for(let i=0;i<n;i++)values.push(a+i*d);}
+                else if(progressionType.value==="gp"){for(let i=0;i<n;i++)values.push(a*Math.pow(d,i));}
+                else {if(a===0){progressionResult.textContent="HP के लिए पहला reciprocal term शून्य नहीं हो सकता।";return;}for(let i=0;i<n;i++){const denominator=(1/a)+i*d;if(Math.abs(denominator)<1e-12){progressionResult.textContent="इस HP में एक term undefined है; अलग common difference चुनें।";return;}values.push(1/denominator);}}
+                if(values.some(value=>!Number.isFinite(value))){progressionResult.textContent="इन inputs से बहुत बड़ा या non-finite परिणाम आया।";return;}
+                const sum=values.reduce((total,value)=>total+value,0);
+                progressionResult.textContent=(progressionType.value.toUpperCase())+" terms: "+values.map(value=>Number(value.toPrecision(7))).join(", ")+" | nth term: "+Number(values[values.length-1].toPrecision(9))+" | sum: "+Number(sum.toPrecision(10))+(progressionType.value==="hp"?" | HP reciprocal terms एक AP बनाते हैं।":"");
+            }));
+            const progressionNote=output();progressionNote.textContent="AP: a, a+d… · GP: a, ar… · HP: जिनके reciprocals AP में हों। HP sum यहाँ दिए गए n terms को जोड़कर निकाला जाता है।";
+
+            section("Newton's Laws of Motion · न्यूटन के गति नियम");
+            const lawGrid=document.createElement("div");lawGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:8px 0";
+            [["First Law · जड़त्व","बाहरी net force शून्य हो तो वस्तु विराम में या समान वेग से चलती रहती है।"],["Second Law · F = ma","Net force = mass × acceleration; SI unit न्यूटन (N)।"],["Third Law · क्रिया-प्रतिक्रिया","हर क्रिया के बराबर परिमाण की विपरीत दिशा में प्रतिक्रिया होती है; दोनों अलग वस्तुओं पर लगती हैं।"]].forEach(([titleText,bodyText])=>{const card=document.createElement("div");card.style.cssText="padding:12px;border:1px solid #dbe3ee;border-radius:10px;background:#fff";const title=document.createElement("strong");title.textContent=titleText;const body=document.createElement("p");body.className="km-method";body.textContent=bodyText;card.append(title,body);lawGrid.append(card);});
+            panel.append(lawGrid);
+            const forceRow=row(), mass=field("Mass (kg)","number","10"), acceleration=field("Acceleration (m/s²)","number","2");
+            [mass,acceleration].forEach(item=>forceRow.append(item.wrap));
+            const forceResult=output();
+            forceRow.append(button("Calculate F = ma",()=>{const m=Number(mass.input.value),a=Number(acceleration.input.value);if(!Number.isFinite(m)||!Number.isFinite(a)||m<=0){forceResult.textContent="Mass positive और acceleration finite होना चाहिए।";return;}forceResult.textContent="Net force = "+(m*a).toFixed(6)+" N · दिशा acceleration की दिशा में।";}));
+
+            section("Universal Gravitation · गुरुत्वाकर्षण नियम");
+            const gravityRow=row(), massOne=field("Mass 1 (kg)","number","5"), massTwo=field("Mass 2 (kg)","number","10"), distance=field("Centre distance (m)","number","2");
+            [massOne,massTwo,distance].forEach(item=>gravityRow.append(item.wrap));
+            const gravityResult=output();
+            gravityRow.append(button("Calculate gravitational force",()=>{
+                const m1=Number(massOne.input.value),m2=Number(massTwo.input.value),r=Number(distance.input.value),G=6.67430e-11;
+                if(![m1,m2,r].every(Number.isFinite)||m1<=0||m2<=0||r<=0){gravityResult.textContent="दोनों masses और centre distance positive finite values होने चाहिए।";return;}
+                const force=G*m1*m2/(r*r);
+                gravityResult.textContent="F = Gm₁m₂/r² = "+force.toExponential(6)+" N · G = 6.67430 × 10⁻¹¹ N·m²/kg². यह point-mass / spherical-body approximation है।";
+            }));
+            const earthRow=row(), planetMass=field("Planet mass M (kg)","number","5.9722e24"), radius=field("Distance from centre r (m)","number","6371000"), objectMass=field("Object mass (kg)","number","1");
+            [planetMass,radius,objectMass].forEach(item=>earthRow.append(item.wrap));
+            const earthResult=output();
+            earthRow.append(button("Calculate g and weight",()=>{
+                const M=Number(planetMass.input.value),r=Number(radius.input.value),m=Number(objectMass.input.value),G=6.67430e-11;
+                if(![M,r,m].every(Number.isFinite)||M<=0||r<=0||m<=0){earthResult.textContent="Planet mass, centre distance और object mass positive finite values होने चाहिए।";return;}
+                const g=G*M/(r*r),weight=m*g;
+                earthResult.textContent="g = GM/r² = "+g.toFixed(6)+" m/s² · Weight W = mg = "+weight.toFixed(6)+" N. पृथ्वी की सतह के लिए r लगभग 6,371 km लिया गया है; ऊँचाई बढ़ने पर r = R + h होगा।";
+            }));
+            const physicsNote=output();physicsNote.textContent="वैज्ञानिक नोट: ये Newtonian mechanics के शैक्षिक मॉडल हैं। बहुत तेज गति, अत्यधिक मजबूत गुरुत्वीय क्षेत्र या quantum scale पर अधिक उन्नत सिद्धांत आवश्यक हो सकते हैं।";
+
             section("Tarot · Daily Reflection Card");
             const tarotCards=[
                 ["The Fool","नई शुरुआत, जिज्ञासा और सोच-समझकर जोखिम।"],["The Magician","कौशल, संसाधन और इरादे को काम में बदलें।"],["The High Priestess","धैर्य रखें; जानकारी और intuition दोनों पर विचार करें।"],["The Empress","देखभाल, विकास और रचनात्मकता को जगह दें।"],["The Emperor","सीमाएँ, योजना और जिम्मेदारी स्पष्ट करें।"],["The Hierophant","परंपरा, सीख और विश्वसनीय मार्गदर्शन पर विचार करें।"],["The Lovers","मूल्यों के अनुरूप चुनाव और ईमानदार संवाद।"],["The Chariot","अनुशासन के साथ दिशा बनाए रखें।"],["Strength","धैर्य और कोमल दृढ़ता अपनाएँ।"],["The Hermit","थोड़ा विराम लेकर आत्मचिंतन करें।"],["Wheel of Fortune","परिवर्तनशील परिस्थितियों के लिए लचीले रहें।"],["Justice","तथ्यों, निष्पक्षता और परिणामों को तौलें।"],["The Hanged Man","दृष्टिकोण बदलकर देखें; जल्दबाजी न करें।"],["Death","किसी पुराने चरण को छोड़कर बदलाव स्वीकारें।"],["Temperance","संतुलन, संयम और क्रमिक सुधार।"],["The Devil","ऐसी आदत पहचानें जो आपकी स्वतंत्रता सीमित करती है।"],["The Tower","कमजोर आधार की समीक्षा और सुरक्षित पुनर्निर्माण।"],["The Star","आशा के साथ छोटे व्यावहारिक कदम।"],["The Moon","अस्पष्टता में अनुमान को तथ्य न मानें।"],["The Sun","स्पष्टता, ऊर्जा और उपलब्धियों को साझा करें।"],["Judgement","सीखों की समीक्षा कर नया निर्णय लें।"],["The World","समापन, एकीकरण और अगले लक्ष्य की तैयारी।"]
