@@ -1,4 +1,5 @@
 import base64
+import re
 
 import requests
 
@@ -491,3 +492,7 @@ def test_session_cookie_security_attributes():
     assert web_app.app.config["SESSION_COOKIE_HTTPONLY"] is True
     assert web_app.app.config["SESSION_COOKIE_SAMESITE"] == "Lax"
     assert web_app.app.config["PERMANENT_SESSION_LIFETIME"] == 60 * 60 * 24 * 14
+
+def test_source_does_not_contain_hardcoded_hugging_face_token():
+    source = (web_app.__file__ and __import__("pathlib").Path(web_app.__file__).read_text())
+    assert re.search(r"hf_[A-Za-z0-9]{20,}", source) is None
