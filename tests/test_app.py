@@ -431,8 +431,12 @@ def test_kundli_pdf_uses_print_friendly_page_chrome_and_spacing():
     assert 'self.canv.addOutlineEntry(self.getPlainText(), self.bookmark' in source
     assert "from reportlab.platypus.tableofcontents import TableOfContents" in source
     assert "toc = TableOfContents()" in source
-    assert "toc.levelStyles = [toc_style]" in source
-    assert 'self.notify("TOCEntry", (0, flowable.getPlainText(), self.page, flowable.bookmark))' in source
+    assert "toc.levelStyles = [toc_style, toc_sub_style]" in source
+    assert "self.level = level" in source
+    assert "level=self.level" in source
+    assert "flowable.level, flowable.getPlainText(), self.page, flowable.bookmark" in source
+    assert 'section_heading("Ashtakavarga Shodhana (SAV)", "section-shodhana", level=1)' in source
+    assert 'section_heading("Ashtakavarga Pinda Sadhana", "section-pinda", level=1)' in source
     assert "doc.multiBuild(story, onFirstPage=draw_page_chrome, onLaterPages=draw_page_chrome)" in source
     assert 'section-dasha' in source and 'section-ashtakavarga' in source
 
