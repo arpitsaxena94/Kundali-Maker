@@ -6,12 +6,14 @@ import json
 import os
 import re
 import secrets
+import smtplib
+from email.message import EmailMessage
 import hashlib
 import hmac
 from datetime import datetime, timezone, timedelta
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import text
-from account_store import db, User, SavedKundli, LoginFailure
+from account_store import db, User, SavedKundli, LoginFailure, PasswordResetToken
 from astrology_engine import ChartInputError, calculate_chart
 from timezone_utils import (
     AmbiguousLocalTimeError, NonexistentLocalTimeError, local_utc_offset,
@@ -185,6 +187,15 @@ html_template = r"""
               <button id="registerAccount" type="button">Create Account</button>
               <button id="loginAccount" type="button">Login</button>
               <button id="logoutAccount" type="button" style="display:none">Logout</button>
+            </div>
+          </div>
+          <div id="passwordRecovery" style="margin-top:12px;padding-top:12px;border-top:1px solid #dbe3ec">
+            <h3 style="text-align:left">Forgot password?</h3>
+            <p>Enter your account email. If it exists, a reset link will be sent when email delivery is configured.</p>
+            <button id="requestPasswordReset" type="button">Send Password Reset Link</button>
+            <div id="completePasswordReset" style="display:none;margin-top:12px">
+              <label>New password (10–128 characters) <input id="resetNewPassword" type="password" minlength="10" maxlength="128" autocomplete="new-password"></label>
+              <button id="completePasswordResetButton" type="button">Set New Password</button>
             </div>
           </div>
           <p id="accountStatus" role="status" aria-live="polite"></p>
@@ -987,6 +998,35 @@ html_template = r"""
             try { await apiPost("/api/auth/logout", {}); signedInUser = null; await refreshAccount(); }
             catch (error) { document.getElementById("accountStatus").textContent = error.message; }
         });
+        document.getElementById("requestPasswordReset").addEventListener("click", async () => {
+            const status = document.getElementById("accountStatus");
+            status.textContent = "Requesting password reset...";
+            try {
+                await apiPost("/api/auth/password-reset/request", {
+                    email: document.getElementById("accountEmail").value.trim()
+                });
+                status.textContent = "If an account exists and email delivery is configured, a reset link will arrive shortly.";
+            } catch (error) { status.textContent = error.message || "Could not request password reset."; }
+        });
+        const resetTokenFromUrl = new URLSearchParams(window.location.search).get("reset_token");
+        if (resetTokenFromUrl) {
+            document.getElementById("completePasswordReset").style.display = "grid";
+            document.getElementById("accountStatus").textContent = "Choose a new password to complete the reset.";
+        }
+        document.getElementById("completePasswordResetButton").addEventListener("click", async () => {
+            const status = document.getElementById("accountStatus");
+            status.textContent = "Updating password...";
+            try {
+                await apiPost("/api/auth/password-reset/complete", {
+                    token: resetTokenFromUrl,
+                    new_password: document.getElementById("resetNewPassword").value
+                });
+                document.getElementById("resetNewPassword").value = "";
+                window.history.replaceState({}, document.title, window.location.pathname);
+                document.getElementById("completePasswordReset").style.display = "none";
+                status.textContent = "Password updated. Please login with your new password.";
+            } catch (error) { status.textContent = error.message || "Password reset failed."; }
+        });
         const accountReady = refreshAccount().catch((error) => {
             document.getElementById("accountStatus").textContent = error.message || "Account service unavailable.";
         });
@@ -1393,8 +1433,19 @@ def _current_user():
     if not user_id:
         return None
     try:
-        return db.session.get(User, int(user_id))
+        user = db.session.get(User, int(user_id))
+        if not user:
+            session.clear()
+            return None
+        saved_hash = session.get("password_hash")
+        if saved_hash and not hmac.compare_digest(str(saved_hash), str(user.password_hash)):
+            session.clear()
+            return None
+        if not saved_hash:
+            session["password_hash"] = user.password_hash
+        return user
     except (TypeError, ValueError):
+        session.clear()
         return None
 
 
@@ -1440,6 +1491,7 @@ def auth_register():
         return jsonify({"error": "Could not create account. Please try again."}), 500
     session.clear()
     session["user_id"] = user.id
+    session["password_hash"] = user.password_hash
     session["csrf_token"] = secrets.token_urlsafe(32)
     session.permanent = True
     return jsonify({"user": {"id": user.id, "email": user.email,
@@ -1488,11 +1540,124 @@ def auth_login():
     db.session.commit()
     session.clear()
     session["user_id"] = user.id
+    session["password_hash"] = user.password_hash
     session["csrf_token"] = secrets.token_urlsafe(32)
     session.permanent = True
     return jsonify({"user": {"id": user.id, "email": user.email,
                              "display_name": user.display_name},
                     "csrf_token": session["csrf_token"]})
+
+
+def _password_reset_fingerprint(email):
+    identity = f"{email}|{request.remote_addr or 'unknown'}".encode("utf-8")
+    secret = str(app.config["SECRET_KEY"]).encode("utf-8")
+    return hmac.new(secret, identity, hashlib.sha256).hexdigest()
+
+
+def _send_password_reset_email(user, raw_token):
+    host = os.environ.get("SMTP_HOST", "").strip()
+    sender = os.environ.get("SMTP_FROM_EMAIL", "").strip()
+    if not host or not sender:
+        app.logger.warning("Password reset email is not configured; no email sent.")
+        return False
+    try:
+        port = int(os.environ.get("SMTP_PORT", "587"))
+        base_url = os.environ.get("PUBLIC_BASE_URL", request.url_root).rstrip("/")
+        reset_url = f"{base_url}/?reset_token={raw_token}"
+        message = EmailMessage()
+        message["Subject"] = "Reset your Kundali Maker password"
+        message["From"] = sender
+        message["To"] = user.email
+        message.set_content(
+            "A password reset was requested for your Kundali Maker account.\n\n"
+            f"Use this one-time link within 30 minutes: {reset_url}\n\n"
+            "If you did not request this, you can ignore this email."
+        )
+        with smtplib.SMTP(host, port, timeout=10) as smtp:
+            smtp.ehlo()
+            if os.environ.get("SMTP_USE_TLS", "true").strip().lower() not in {"0", "false", "no"}:
+                smtp.starttls()
+                smtp.ehlo()
+            username = os.environ.get("SMTP_USERNAME", "")
+            password = os.environ.get("SMTP_PASSWORD", "")
+            if username:
+                smtp.login(username, password)
+            smtp.send_message(message)
+        return True
+    except Exception:
+        app.logger.exception("Password reset email delivery failed")
+        return False
+
+
+@app.route("/api/auth/password-reset/request", methods=["POST"])
+def request_password_reset():
+    csrf_error = _require_csrf()
+    if csrf_error:
+        return csrf_error
+    data = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip().lower()
+    generic = {"message": "If an account exists and email delivery is configured, a reset link will arrive shortly."}
+    if len(email) > 254 or not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", email):
+        return jsonify(generic), 200
+    user = User.query.filter_by(email=email).first()
+    if user:
+        fingerprint = _password_reset_fingerprint(email)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        hour_ago = now - timedelta(hours=1)
+        recent_requests = PasswordResetToken.query.filter(
+            PasswordResetToken.request_fingerprint == fingerprint,
+            PasswordResetToken.created_at >= hour_ago,
+        ).count()
+        if recent_requests < 3:
+            raw_token = secrets.token_urlsafe(48)
+            token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+            PasswordResetToken.query.filter_by(user_id=user.id, used_at=None).update(
+                {"used_at": now}, synchronize_session=False
+            )
+            reset_record = PasswordResetToken(
+                user_id=user.id, token_hash=token_hash,
+                request_fingerprint=fingerprint,
+                created_at=now, expires_at=now + timedelta(minutes=30),
+            )
+            db.session.add(reset_record)
+            db.session.commit()
+            if not _send_password_reset_email(user, raw_token):
+                db.session.delete(reset_record)
+                db.session.commit()
+    return jsonify(generic), 200
+
+
+@app.route("/api/auth/password-reset/complete", methods=["POST"])
+def complete_password_reset():
+    csrf_error = _require_csrf()
+    if csrf_error:
+        return csrf_error
+    data = request.get_json(silent=True) or {}
+    raw_token = str(data.get("token", ""))
+    new_password = str(data.get("new_password", ""))
+    if len(new_password) < 10 or len(new_password) > 128:
+        return jsonify({"error": "Password must be between 10 and 128 characters."}), 400
+    if not raw_token or len(raw_token) > 256:
+        return jsonify({"error": "This password reset link is invalid or expired."}), 400
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    reset_record = PasswordResetToken.query.filter_by(token_hash=token_hash).first()
+    if not reset_record or reset_record.used_at is not None or reset_record.expires_at <= now:
+        return jsonify({"error": "This password reset link is invalid or expired."}), 400
+    user = db.session.get(User, reset_record.user_id)
+    if not user:
+        return jsonify({"error": "This password reset link is invalid or expired."}), 400
+    user.password_hash = generate_password_hash(new_password)
+    reset_record.used_at = now
+    PasswordResetToken.query.filter(
+        PasswordResetToken.user_id == user.id,
+        PasswordResetToken.id != reset_record.id,
+        PasswordResetToken.used_at.is_(None),
+    ).update({"used_at": now}, synchronize_session=False)
+    LoginFailure.query.delete(synchronize_session=False)
+    db.session.commit()
+    session.clear()
+    return jsonify({"ok": True, "message": "Password updated. Please login again."}), 200
 
 
 @app.route("/api/auth/logout", methods=["POST"])
