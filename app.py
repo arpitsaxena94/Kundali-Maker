@@ -919,6 +919,71 @@ html_template = r"""
             });
             pieRow.append(pie,legend);panel.append(pieRow);
 
+            section("Ashtakavarga Graphical Analysis · अष्टकवर्ग");
+            const ashtaka=chart.ashtakavarga_d1||{};
+            const savRows=(ashtaka.sarvashtakavarga&&ashtaka.sarvashtakavarga.by_house)||[];
+            const bavTables=ashtaka.bhinna_ashtakavarga||{};
+            if(savRows.length===12){
+                const savTitle=document.createElement("strong");savTitle.textContent="Sarvashtakavarga · 12-house Bindu Bar Chart";
+                panel.append(savTitle);
+                const savChart=document.createElementNS("http://www.w3.org/2000/svg","svg");
+                savChart.setAttribute("viewBox","0 0 620 300");savChart.setAttribute("role","img");
+                savChart.setAttribute("aria-label","Sarvashtakavarga bindu scores across twelve houses");
+                savChart.style.cssText="width:100%;height:auto;max-width:700px;display:block;margin:8px auto";
+                const maxSav=Math.max(1,...savRows.map(row=>Number(row.bindus)||0));
+                savRows.forEach((entry,index)=>{
+                    const y=12+index*23,score=Math.max(0,Number(entry.bindus)||0),width=score/maxSav*430;
+                    const label=document.createElementNS("http://www.w3.org/2000/svg","text");
+                    label.setAttribute("x","4");label.setAttribute("y",String(y+13));label.setAttribute("font-size","12");
+                    label.textContent="H"+entry.house+" · "+entry.sign;savChart.append(label);
+                    const track=document.createElementNS("http://www.w3.org/2000/svg","rect");
+                    track.setAttribute("x","150");track.setAttribute("y",String(y));track.setAttribute("width","430");track.setAttribute("height","16");track.setAttribute("rx","4");track.setAttribute("fill","#e8eef7");savChart.append(track);
+                    const bar=document.createElementNS("http://www.w3.org/2000/svg","rect");
+                    bar.setAttribute("x","150");bar.setAttribute("y",String(y));bar.setAttribute("width",String(width));bar.setAttribute("height","16");bar.setAttribute("rx","4");bar.setAttribute("fill","#3975b9");savChart.append(bar);
+                    const value=document.createElementNS("http://www.w3.org/2000/svg","text");
+                    value.setAttribute("x",String(Math.min(600,158+width)));value.setAttribute("y",String(y+13));value.setAttribute("font-size","12");value.setAttribute("font-weight","700");value.textContent=String(score);savChart.append(value);
+                });
+                panel.append(savChart);
+                const heatTitle=document.createElement("strong");heatTitle.textContent="Bhinna Ashtakavarga · Graha × House Heatmap";
+                heatTitle.style.cssText="display:block;margin-top:14px";panel.append(heatTitle);
+                const heatWrap=document.createElement("div");heatWrap.className="km-table-wrap";
+                const heat=document.createElement("table");heat.className="km-table";
+                const heatHead=document.createElement("thead"),heatHr=document.createElement("tr");
+                ["Graha",...savRows.map(entry=>"H"+entry.house)].forEach(label=>{const th=document.createElement("th");th.textContent=label;heatHr.append(th);});
+                heatHead.append(heatHr);heat.append(heatHead);
+                const heatBody=document.createElement("tbody");
+                ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"].forEach(planet=>{
+                    const table=bavTables[planet],houses=table&&table.by_house;
+                    if(!Array.isArray(houses)||houses.length!==12)return;
+                    const tr=document.createElement("tr"),name=document.createElement("th");name.textContent=planet;tr.append(name);
+                    houses.forEach(entry=>{
+                        const score=Math.max(0,Number(entry.bindus)||0),td=document.createElement("td");
+                        const intensity=Math.min(1,score/8);
+                        const red=Math.round(255-35*intensity),green=Math.round(255-75*intensity),blue=Math.round(255-130*intensity);
+                        td.textContent=String(score);td.title=planet+" · House "+entry.house+": "+score+" bindus";
+                        td.style.cssText="text-align:center;font-weight:700;background:rgb("+red+","+green+","+blue+");color:#17324d;min-width:34px";
+                        tr.append(td);
+                    });
+                    heatBody.append(tr);
+                });
+                heat.append(heatBody);heatWrap.append(heat);panel.append(heatWrap);
+                const heatLegend=document.createElement("p");heatLegend.className="km-method";
+                heatLegend.textContent="Heatmap रंग केवल तुलनात्मक bindu intensity दिखाते हैं; गहरे रंग अधिक bindus दर्शाते हैं। मूल BAV/SAV (शोधन से पहले) प्रदर्शित हैं।";
+                panel.append(heatLegend);
+                const shodhana=chart.ashtakavarga_shodhana_d1||{};
+                const tri=shodhana.trikona_shodhana&&shodhana.trikona_shodhana.sarvashtakavarga;
+                const eka=shodhana.ekadhipatya_shodhana&&shodhana.ekadhipatya_shodhana.sarvashtakavarga;
+                if(tri&&eka){
+                    const compare=document.createElement("p");compare.className="km-method";
+                    compare.textContent="Shodhana audit · Trikona SAV total: "+(tri.total_bindus??"—")+" · Ekadhipatya SAV total: "+(eka.total_bindus??"—")+" · Raw SAV: "+(ashtaka.sarvashtakavarga.total_bindus??"—");
+                    panel.append(compare);
+                }
+            }else{
+                const unavailable=document.createElement("p");unavailable.className="km-method";
+                unavailable.textContent="Ashtakavarga bindu data इस chart में उपलब्ध नहीं है।";
+                panel.append(unavailable);
+            }
+
             section("House × Graha · Matrix Table");
             const matrixWrap=document.createElement("div");matrixWrap.className="km-table-wrap";
             const matrix=document.createElement("table");matrix.className="km-table";
