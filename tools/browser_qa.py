@@ -137,20 +137,45 @@ def main() -> int:
         page.get_by_text("No saved Kundlis yet.", exact=True).wait_for(timeout=15000)
         checks["logout_login_round_trip"] = "passed"
 
-        # Separate mobile viewport sanity check.
+        # Real mobile chart-generation smoke test at common phone widths.
         mobile = context.new_page()
+        mobile_errors: list[str] = []
+        mobile.on("pageerror", lambda error: mobile_errors.append(str(error)))
+        mobile.on("console", lambda message: mobile_errors.append(message.text) if message.type == "error" else None)
         mobile.set_viewport_size({"width": 390, "height": 844})
         mobile_response = mobile.goto(BASE_URL + "/", wait_until="domcontentloaded", timeout=180000)
         if mobile_response is None or mobile_response.status != 200:
             raise RuntimeError("Mobile viewport page did not load")
         mobile.locator("#kundliForm").wait_for(state="visible")
-        dimensions = mobile.evaluate(
+        mobile_dimensions = mobile.evaluate(
             "() => ({viewport: window.innerWidth, document: document.documentElement.scrollWidth})"
         )
-        mobile.screenshot(path=str(ARTIFACTS / "kundli-mobile-home.png",), full_page=True)
-        if dimensions["document"] > dimensions["viewport"] + 2:
-            raise RuntimeError(f"Horizontal overflow at mobile viewport: {dimensions}")
-        checks["mobile_layout_no_horizontal_overflow"] = "passed"
+        if mobile_dimensions["document"] > mobile_dimensions["viewport"] + 2:
+            raise RuntimeError(f"Horizontal overflow on mobile home: {mobile_dimensions}")
+
+        mobile.locator("#birthDate").fill("2001-08-14")
+        mobile.locator("#birthTime").fill("05:30:00")
+        mobile.locator("#birthPlace").fill("Mumbai")
+        mobile.locator("#searchBirthPlace").click()
+        mobile.get_by_role("button", name="Mumbai, Maharashtra, India", exact=True).wait_for(timeout=15000)
+        mobile.get_by_role("button", name="Mumbai, Maharashtra, India", exact=True).click()
+        mobile.get_by_role("button", name="Generate Vedic Kundli", exact=True).click()
+        mobile.get_by_text("Kundli calculated successfully.", exact=True).wait_for(timeout=90000)
+        mobile.locator(".km-dashboard").wait_for(state="visible")
+        if mobile.locator(".km-house").count() != 12:
+            raise RuntimeError("Mobile D1 chart did not render all 12 houses")
+
+        mobile.screenshot(path=str(ARTIFACTS / "kundli-mobile-chart.png"), full_page=True)
+        mobile.set_viewport_size({"width": 360, "height": 800})
+        mobile.wait_for_timeout(250)
+        narrow_dimensions = mobile.evaluate(
+            "() => ({viewport: window.innerWidth, document: document.documentElement.scrollWidth})"
+        )
+        if narrow_dimensions["document"] > narrow_dimensions["viewport"] + 2:
+            raise RuntimeError(f"Horizontal overflow on narrow mobile chart: {narrow_dimensions}")
+        if mobile_errors:
+            raise RuntimeError("Mobile browser errors: " + " | ".join(mobile_errors[:5]))
+        checks["mobile_chart_generation_and_360px_overflow"] = "passed"
 
         if page_errors:
             raise RuntimeError("Browser JavaScript errors: " + " | ".join(page_errors[:5]))
@@ -163,12 +188,14 @@ def main() -> int:
         "checks": checks,
         "page_errors": page_errors,
         "console_errors": console_errors[:10],
+        "mobile_errors": mobile_errors,
         "artifacts": [
             "browser-qa-artifacts/kundli-dashboard-desktop.png",
             "browser-qa-artifacts/kundli-mobile-home.png",
+            "browser-qa-artifacts/kundli-mobile-chart.png",
             "browser-qa-artifacts/kundli-report.pdf",
         ],
-        "note": "Birthplace geocoder response was stubbed; live timezone, chart, PDF, auth and saved-Kundli APIs were exercised. Synthetic browser-QA account remains; its saved chart was deleted.",
+        "note": "Birthplace geocoder response was stubbed; live timezone, chart, PDF, auth and saved-Kundli APIs were exercised. Mobile chart generation was tested at 390px and 360px. Synthetic browser-QA account remains; its saved chart was deleted.",
     }
     print(json.dumps(result, indent=2))
     return 0
