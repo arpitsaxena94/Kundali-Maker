@@ -349,6 +349,17 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
         },
     }
     monkeypatch.setattr(web_app, "calculate_chart", lambda **kwargs: chart)
+    monkeypatch.setattr(web_app, "build_divisional_chart", lambda asc, planets, division, start: {
+        "division": f"D{division}",
+        "ascendant": {"sign": "Taurus"},
+        "planets": {"Sun": {"sign": "Aries", "degree": 1.25, "house": 12}},
+    })
+    monkeypatch.setattr(web_app, "analyze_d7", lambda division_chart: {
+        "focus_houses": [], "note": "D7 report note."
+    })
+    monkeypatch.setattr(web_app, "analyze_d10", lambda division_chart: {
+        "focus_houses": [], "note": "D10 report note."
+    })
     response = web_app.app.test_client().post("/api/kundli/report.pdf", json={
         "name": "Test", "birth_place": "Jhansi",
         "birth_datetime": "2000-01-01T05:30:00+05:30",
@@ -1039,3 +1050,12 @@ def test_divisional_endpoint_rejects_non_json_payload():
         content_type="text/plain",
     )
     assert response.status_code == 400
+
+
+def test_kundli_dashboard_includes_d7_d10_tabs_and_report_request():
+    html = web_app.app.test_client().get("/").get_data(as_text=True)
+    assert "Advanced Varga Charts" in html
+    assert "D7 · Saptamsha" in html
+    assert "D10 · Dashamsha" in html
+    assert 'fetch("/api/kundli/divisional"' in html
+    assert "D7 और D10 गणना सफल" in html
