@@ -143,7 +143,8 @@ def divisional_sign_advanced(longitude: float, division: int) -> dict:
     rashi = int(value // 30.0)
     degree_in_rashi = value % 30.0
     width = 30.0 / division
-    part = min(int(degree_in_rashi / width), division - 1)
+    # Keep exact theoretical boundaries in the next segment despite float representation.
+    part = min(int((degree_in_rashi + 1e-10) / width), division - 1)
     if division == 24:
         # Siddhamsha: odd signs begin from Leo, even signs from Cancer.
         start = 4 if rashi % 2 == 0 else 3
