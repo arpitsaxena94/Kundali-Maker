@@ -14,6 +14,7 @@ from astrology_engine import ChartInputError, calculate_chart
 from timezone_utils import (
     AmbiguousLocalTimeError, NonexistentLocalTimeError, local_utc_offset,
 )
+from product_analytics import capture_event, init_analytics
 HUGGING_FACE_TOKEN = os.environ.get("HUGGING_FACE_TOKEN")
 
 # ==== SETUP ====
@@ -34,6 +35,7 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 14,
 )
 db.init_app(app)
+init_analytics(app)
 with app.app_context():
     db.create_all()
 
@@ -1053,6 +1055,7 @@ def healthz():
 
 @app.route("/")
 def home():
+    capture_event("app_opened", {"entry_point": "homepage"})
     return render_template_string(html_template)
 
 
@@ -1073,6 +1076,7 @@ def horoscope():
         if not isinstance(payload, dict) or not isinstance(payload.get("horoscope"), str):
             app.logger.warning("Horoscope provider returned an unexpected payload for sign=%s", sign)
             return jsonify({"error": "Horoscope service returned an unexpected response. Please try again later."}), 502
+        capture_event("horoscope_viewed", {"content_type": "daily_horoscope"})
         return jsonify(payload), 200
     except requests.exceptions.Timeout:
         app.logger.warning("Horoscope provider timed out for sign=%s", sign)
@@ -1342,6 +1346,7 @@ def download_kundli_report():
                   Spacer(1, 8),
                   Paragraph("Note: This report presents traditional Vedic astrology calculations. Interpretations are indicative, not guaranteed predictions.", styles["Italic"])])
     doc.build(story)
+    capture_event("kundli_pdf_exported", {"report_type": "full_kundli"})
     buffer.seek(0)
     from flask import send_file
     return send_file(buffer, mimetype="application/pdf", as_attachment=True,
@@ -1367,6 +1372,7 @@ def create_d1_chart():
             latitude=data["latitude"],
             longitude=data["longitude"],
         )
+        capture_event("kundli_chart_generated", {"chart_type": "D1"})
         return jsonify(chart), 200
     except ChartInputError as exc:
         return jsonify({"error": str(exc)}), 400
@@ -1441,6 +1447,7 @@ def auth_register():
     session["user_id"] = user.id
     session["csrf_token"] = secrets.token_urlsafe(32)
     session.permanent = True
+    capture_event("account_created", {"auth_method": "password"})
     return jsonify({"user": {"id": user.id, "email": user.email,
                              "display_name": user.display_name},
                     "csrf_token": session["csrf_token"]}), 201
@@ -1461,6 +1468,7 @@ def auth_login():
     session["user_id"] = user.id
     session["csrf_token"] = secrets.token_urlsafe(32)
     session.permanent = True
+    capture_event("account_login", {"auth_method": "password"})
     return jsonify({"user": {"id": user.id, "email": user.email,
                              "display_name": user.display_name},
                     "csrf_token": session["csrf_token"]})
@@ -1471,6 +1479,7 @@ def auth_logout():
     csrf_error = _require_csrf()
     if csrf_error:
         return csrf_error
+    capture_event("account_logout", {"auth_method": "password"})
     session.clear()
     return jsonify({"ok": True})
 
@@ -1520,6 +1529,7 @@ def saved_kundlis():
         db.session.rollback()
         app.logger.exception("Saving Kundli failed for user_id=%s", user.id)
         return jsonify({"error": "Could not save Kundli. Please try again."}), 500
+    capture_event("kundli_saved", {"chart_type": "saved_chart"})
     return jsonify({"id": record.id, "title": record.title}), 201
 
 
@@ -1551,6 +1561,7 @@ def delete_saved_kundli(kundli_id):
         return jsonify({"error": "Kundli not found."}), 404
     db.session.delete(record)
     db.session.commit()
+    capture_event("kundli_deleted", {"record_type": "saved_chart"})
     return jsonify({"ok": True})
 
 
