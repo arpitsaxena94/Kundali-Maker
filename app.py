@@ -1061,6 +1061,21 @@ html_template = r"""
             ];
             const tarotRow=row(), tarotResult=output();
             tarotRow.append(button("Draw 1 Card",()=>{const card=tarotCards[Math.floor(Math.random()*tarotCards.length)];tarotResult.textContent=card[0]+" — "+card[1]+" यह आत्मचिंतन का संकेत है, भविष्य की गारंटी नहीं।";}));
+            const spreadResult=output();
+            tarotRow.append(button("Past · Present · Future",()=>{
+                const deck=tarotCards.slice();
+                for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+                const positions=["Past · अतीत","Present · वर्तमान","Future · आगे की दिशा"];
+                spreadResult.replaceChildren();
+                positions.forEach((position,index)=>{
+                    const card=deck[index],item=document.createElement("div");
+                    item.style.cssText="padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:10px;background:#fff";
+                    const title=document.createElement("strong");title.textContent=position+" — "+card[0];
+                    const meaning=document.createElement("p");meaning.className="km-method";meaning.textContent=card[1];
+                    item.append(title,meaning);spreadResult.append(item);
+                });
+                const note=document.createElement("p");note.className="km-method";note.textContent="तीनों कार्ड अलग-अलग चुने गए हैं। यह प्रतीकात्मक आत्मचिंतन है, निश्चित भविष्यवाणी नहीं।";spreadResult.append(note);
+            }));
 
             section("Horoscope · Birth-chart Reflection");
             const birthResult=output();
