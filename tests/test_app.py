@@ -420,7 +420,7 @@ def test_kundalini_chakra_and_material_chemistry_are_integrated_in_ui_and_pdf():
         "Anahata", "Vishuddha", "Ajna", "Sahasrara",
         "D1 Rashi Tattva Profile", "Material Chemistry",
         "Calcium (Ca)", "Iron (Fe)", "Magnesium (Mg)",
-        "Sodium / Potassium", "Iodine (I)", "Zinc (Zn)",
+        "Sodium (Na) / Potassium (K)", "Iodine (I)", "Zinc (Zn)",
         "not chemical constituents of chakras",
     ):
         assert label in source
