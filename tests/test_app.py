@@ -1107,3 +1107,6 @@ def test_kundli_dashboard_includes_d7_d10_tabs_and_report_request():
     assert "D10 · Dashamsha" in html
     assert 'fetch("/api/kundli/divisional"' in html
     assert "D7 और D10 गणना सफल" in html
+    assert "More Varga Charts" in html
+    assert "D2, D3 और D12 गणना सफल" in html
+    assert 'fetch("/api/kundli/vargas"' in html
