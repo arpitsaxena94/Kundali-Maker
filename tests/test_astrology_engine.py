@@ -404,3 +404,56 @@ def test_advanced_varga_exact_boundaries_advance_to_next_part(division, sign_ind
         result = divisional_sign_advanced(longitude, division)
         assert result["division_part"] == boundary + 1
         assert result["degree"] == pytest.approx(0.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("division,even_start", [(7, 6), (10, 8)])
+@pytest.mark.parametrize("sign_index", range(12))
+def test_d7_d10_exact_equal_segment_boundaries(division, even_start, sign_index):
+    from divisional_engine import divisional_sign
+
+    width = 30.0 / division
+    for boundary in range(1, division):
+        result = divisional_sign(sign_index * 30.0 + boundary * width, division, even_start)
+        assert result["division_part"] == boundary + 1
+        assert result["degree"] == pytest.approx(0.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("division", [2, 3, 12])
+@pytest.mark.parametrize("sign_index", range(12))
+def test_d2_d3_d12_exact_equal_segment_boundaries(division, sign_index):
+    from divisional_engine import divisional_sign_special
+
+    width = 30.0 / division
+    for boundary in range(1, division):
+        result = divisional_sign_special(sign_index * 30.0 + boundary * width, division)
+        assert result["division_part"] == boundary + 1
+        assert result["degree"] == pytest.approx(0.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("sign_index", range(12))
+def test_d30_exact_unequal_segment_boundaries_advance(sign_index):
+    from divisional_engine import divisional_sign_d30
+
+    widths = (5.0, 5.0, 8.0, 7.0, 5.0)
+    cursor = 0.0
+    for boundary, width in enumerate(widths[:-1], start=1):
+        cursor += width
+        result = divisional_sign_d30(sign_index * 30.0 + cursor)
+        assert result["division_part"] == boundary + 1
+        assert result["degree"] == pytest.approx(0.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("division", [40, 45])
+@pytest.mark.parametrize("sign_index", range(12))
+def test_d40_d45_exact_equal_segment_boundaries_advance(division, sign_index):
+    from divisional_engine import build_d40_d45_chart
+
+    width = 30.0 / division
+    for boundary in range(1, division):
+        longitude = sign_index * 30.0 + boundary * width
+        chart = build_d40_d45_chart(
+            {"longitude": longitude}, {"Sun": {"longitude": longitude}}, division
+        )
+        assert chart["ascendant"]["division_part"] == boundary + 1
+        assert chart["planets"]["Sun"]["division_part"] == boundary + 1
+        assert chart["ascendant"]["degree"] == pytest.approx(0.0, abs=1e-6)
