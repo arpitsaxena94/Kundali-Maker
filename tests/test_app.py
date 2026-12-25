@@ -413,6 +413,22 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
     assert special_calls == [2, 3, 12]
 
 
+def test_kundalini_chakra_and_material_chemistry_are_integrated_in_ui_and_pdf():
+    source = open(web_app.__file__, encoding="utf-8").read()
+    for label in (
+        "Kundalini Chakra", "Muladhara", "Svadhisthana", "Manipura",
+        "Anahata", "Vishuddha", "Ajna", "Sahasrara",
+        "D1 Rashi Tattva Profile", "Material Chemistry",
+        "Calcium (Ca)", "Iron (Fe)", "Magnesium (Mg)",
+        "Sodium / Potassium", "Iodine (I)", "Zinc (Zn)",
+        "not chemical constituents of chakras",
+    ):
+        assert label in source
+    assert 'section_heading("Kundalini Chakra & Elemental Chemistry", "section-chakra")' in source
+    assert '"Human-body elements and materials"' in source
+    assert "chakra practices cannot diagnose mineral or iodine deficiency" in source.lower()
+
+
 def test_kundli_pdf_uses_print_friendly_page_chrome_and_spacing():
     source = open(web_app.__file__, encoding="utf-8").read()
     assert "def draw_page_chrome(canvas, document):" in source
