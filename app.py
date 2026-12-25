@@ -69,6 +69,7 @@ html_template = r"""
 <html>
 <head>
     <title>Horoscope & Image Generator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <style>
         /* Modern font for better aesthetics */
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
@@ -300,6 +301,25 @@ html_template = r"""
         @media(max-width:760px){.km-library{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.km-library-link{min-height:50px;padding:8px}.km-footer{align-items:flex-start;flex-direction:column}.km-cycle-layout{grid-template-columns:1fr}.km-cycle-ring{max-width:220px}.km-top-button{right:13px;bottom:14px}}
         @media(max-width:380px){.km-library{gap:7px}.km-library-link{font-size:11px;gap:6px}.km-library-link span{flex-basis:26px;height:26px}.km-cycle-legend{grid-template-columns:1fr}}
         @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.km-reveal,.km-library-link,.km-top-button,.km-dashboard *{transition:none!important;animation:none!important}.km-reveal{opacity:1;transform:none}}
+
+        /* Mobile-first safeguards: viewport scaling, intrinsic sizing and overflow control */
+        *,*::before,*::after{box-sizing:border-box}
+        html,body{width:100%;max-width:100%;overflow-x:hidden}
+        .container{width:min(1240px,calc(100% - 40px));min-width:0}
+        .container>*,.km-dashboard,.km-dashboard>*{min-width:0;max-width:100%}
+        .km-topbar,.km-topnav{min-width:0;max-width:100%;flex-wrap:wrap}
+        .km-library{grid-template-columns:repeat(4,minmax(0,1fr));min-width:0}
+        .km-library-link{min-width:0;overflow-wrap:anywhere}
+        #accountPanel,#accountControls,#kundliForm,.container>section{min-width:0;max-width:100%}
+        #kundliForm label,#accountControls label{min-width:0;overflow-wrap:anywhere}
+        .km-dashboard{overflow:hidden}
+        .km-dashboard table{max-width:100%;display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+        .km-dashboard pre{max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+        .km-dashboard svg{max-width:100%;height:auto}
+        @media(max-width:900px){.container{width:calc(100% - 32px)}.km-library{grid-template-columns:repeat(3,minmax(0,1fr))}.km-dashboard .km-chart-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+        @media(max-width:760px){.container{width:calc(100% - 24px);margin:12px auto 28px}.km-topbar{position:relative;gap:10px}.km-topnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.km-topnav a{text-align:center;padding:9px 6px}.km-library{grid-template-columns:repeat(2,minmax(0,1fr))}.km-library-heading{align-items:flex-start;flex-direction:column}.km-dashboard{padding:12px!important}.km-dashboard .km-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.km-cycle-layout{grid-template-columns:minmax(0,1fr)}.km-cycle-legend{grid-template-columns:repeat(2,minmax(0,1fr))}.km-result-nav{max-width:100%;overflow-x:auto}}
+        @media(max-width:420px){.container{width:calc(100% - 20px)}.km-topnav{grid-template-columns:1fr}.km-library{grid-template-columns:1fr}.km-dashboard .km-chart-grid{grid-template-columns:1fr}.km-cycle-legend{grid-template-columns:1fr}.km-stepper{grid-template-columns:1fr}.km-step{flex-direction:row;align-items:center}.km-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.km-footer{overflow-wrap:anywhere}}
+        @media(prefers-reduced-motion:reduce){.km-reveal{opacity:1!important;transform:none!important}}
     </style>
 </head>
 <body>
@@ -1338,7 +1358,7 @@ html_template = r"""
             let dashaCycleOffset=0;
             dashaCyclePeriods.forEach((period,index)=>{
                 const years=Math.max(0,Number(period.duration_years)||0),fraction=dashaCycleTotal>0?years/dashaCycleTotal:0;
-                const arc=document.createElementNS(svgNS,"circle");arc.setAttribute("cx","120");arc.setAttribute("cy","120");arc.setAttribute("r",String(dashaCycleRadius));arc.setAttribute("fill","none");arc.setAttribute("stroke",dashaCycleColors[index%dashaCycleColors.length]);arc.setAttribute("stroke-width","24");arc.setAttribute("stroke-dasharray",String(fraction*dashaCycleCircumference)+" "+String(dashaCycleCircumference));arc.setAttribute("stroke-dashoffset",String(-dashaCycleOffset));arc.setAttribute("transform","rotate(-90 120 120)");arc.setAttribute("stroke-linecap","butt");arc.setAttribute("aria-label",(period.lord||"—")+" "+years.toFixed(2)+" years");arc.append(document.createElementNS(svgNS,"title")).textContent=(period.lord||"—")+" · "+years.toFixed(2)+" years";dashaCycleSvg.append(arc);dashaCycleOffset+=fraction*dashaCycleCircumference;
+                const arc=document.createElementNS(svgNS,"circle");arc.setAttribute("cx","120");arc.setAttribute("cy","120");arc.setAttribute("r",String(dashaCycleRadius));arc.setAttribute("fill","none");arc.setAttribute("stroke",dashaCycleColors[index%dashaCycleColors.length]);arc.setAttribute("stroke-width","24");arc.setAttribute("stroke-dasharray",String(fraction*dashaCycleCircumference)+" "+String(dashaCycleCircumference));arc.setAttribute("stroke-dashoffset",String(-dashaCycleOffset));arc.setAttribute("transform","rotate(-90 120 120)");arc.setAttribute("stroke-linecap","butt");arc.setAttribute("aria-label",(period.lord||"—")+" "+years.toFixed(2)+" years");const arcTitle=document.createElementNS(svgNS,"title");arcTitle.textContent=(period.lord||"—")+" · "+years.toFixed(2)+" years";arc.append(arcTitle);dashaCycleSvg.append(arc);dashaCycleOffset+=fraction*dashaCycleCircumference;
             });
             const cycleCenter=document.createElementNS(svgNS,"text");cycleCenter.setAttribute("x","120");cycleCenter.setAttribute("y","114");cycleCenter.setAttribute("text-anchor","middle");cycleCenter.setAttribute("font-size","24");cycleCenter.setAttribute("font-weight","700");cycleCenter.setAttribute("fill","#183b67");cycleCenter.textContent=dashaCycleTotal.toFixed(0);dashaCycleSvg.append(cycleCenter);
             const cycleCenterLabel=document.createElementNS(svgNS,"text");cycleCenterLabel.setAttribute("x","120");cycleCenterLabel.setAttribute("y","134");cycleCenterLabel.setAttribute("text-anchor","middle");cycleCenterLabel.setAttribute("font-size","10");cycleCenterLabel.setAttribute("fill","#64748b");cycleCenterLabel.textContent="years · listed";dashaCycleSvg.append(cycleCenterLabel);
