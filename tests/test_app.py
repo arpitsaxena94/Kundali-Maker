@@ -924,3 +924,36 @@ def test_password_reset_rejects_missing_csrf_weak_password_and_expired_token():
     }, headers={"X-CSRF-Token": csrf})
     assert expired_response.status_code == 400
     assert "invalid or expired" in expired_response.get_json()["error"]
+
+
+def test_password_reset_rate_limit_counts_failed_email_deliveries(monkeypatch):
+    import uuid
+
+    email = f"reset-throttle-{uuid.uuid4().hex}@example.com"
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    registered = client.post("/api/auth/register", json={
+        "email": email, "password": "StrongPassword123!"
+    }, headers={"X-CSRF-Token": csrf})
+    assert registered.status_code == 201
+    csrf = registered.get_json()["csrf_token"]
+
+    attempts = {"sent": 0}
+    def failed_delivery(user, raw_token):
+        attempts["sent"] += 1
+        return False
+    monkeypatch.setattr(web_app, "_send_password_reset_email", failed_delivery)
+
+    responses = []
+    for _ in range(4):
+        response = client.post("/api/auth/password-reset/request", json={"email": email},
+                               headers={"X-CSRF-Token": csrf})
+        responses.append(response.status_code)
+    assert responses == [200, 200, 200, 200]
+    assert attempts["sent"] == 3
+
+    with web_app.app.app_context():
+        user = web_app.User.query.filter_by(email=email).first()
+        records = web_app.PasswordResetToken.query.filter_by(user_id=user.id).all()
+        assert len(records) == 3
+        assert all(len(record.token_hash) == 64 for record in records)
