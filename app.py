@@ -46,9 +46,10 @@ with app.app_context():
 def add_security_headers(response):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-    if request.path.startswith("/api/auth/") or request.path.startswith("/api/kundlis"):
+    if (request.path.startswith("/api/auth/") or request.path.startswith("/api/kundlis")
+            or "reset_token" in request.args):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Pragma"] = "no-cache"
     if request.is_secure or os.environ.get("RENDER"):
@@ -1626,9 +1627,6 @@ def request_password_reset():
         if recent_requests < 3:
             raw_token = secrets.token_urlsafe(48)
             token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
-            PasswordResetToken.query.filter_by(user_id=user.id, used_at=None).update(
-                {"used_at": now}, synchronize_session=False
-            )
             reset_record = PasswordResetToken(
                 user_id=user.id, token_hash=token_hash,
                 request_fingerprint=fingerprint,
@@ -1638,7 +1636,14 @@ def request_password_reset():
             db.session.commit()
             # Keep the hashed attempt record even if SMTP is unavailable so
             # failed deliveries are still covered by the hourly rate limit.
-            _send_password_reset_email(user, raw_token)
+            delivered = _send_password_reset_email(user, raw_token)
+            if delivered:
+                PasswordResetToken.query.filter(
+                    PasswordResetToken.user_id == user.id,
+                    PasswordResetToken.id != reset_record.id,
+                    PasswordResetToken.used_at.is_(None),
+                ).update({"used_at": now}, synchronize_session=False)
+                db.session.commit()
     return jsonify(generic), 200
 
 
@@ -1656,7 +1661,7 @@ def complete_password_reset():
         return jsonify({"error": "This password reset link is invalid or expired."}), 400
     token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
     now = datetime.now(timezone.utc).replace(tzinfo=None)
-    reset_record = PasswordResetToken.query.filter_by(token_hash=token_hash).first()
+    reset_record = PasswordResetToken.query.filter_by(token_hash=token_hash).with_for_update().first()
     if not reset_record or reset_record.used_at is not None or reset_record.expires_at <= now:
         return jsonify({"error": "This password reset link is invalid or expired."}), 400
     user = db.session.get(User, reset_record.user_id)
