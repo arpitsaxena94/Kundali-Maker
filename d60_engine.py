@@ -16,7 +16,7 @@ NAMES = (
     "Deva", "Ardra", "Kalinasa", "Kshiteesa", "Kamalakara", "Gulika",
     "Mrithyu", "Kaala", "Davagni", "Ghora", "Yama", "Kantaka",
     "Sudha", "Amrita", "Poornachandra", "Vishadagdha", "Kulanaasa",
-    "Vamaskshaya", "Utpata", "Kaala", "Saumya", "Komala", "Seetala",
+    "Vamsakshaya", "Utpata", "Kaala", "Saumya", "Komala", "Seetala",
     "Karaladamshtra", "Chandramukhi", "Praveena", "Kalapavaka",
     "Dandayudha", "Nirmala", "Saumya", "Kroora", "Atiseetala",
     "Amrita", "Payodhi", "Bhramana", "Chandrarekha",
