@@ -1428,9 +1428,9 @@ html_template = r"""
             tattvaNote.textContent=tattvaTotal
                 ? tattvaNames.map((name,index)=>name+": "+tattvaCounts[index]+" ग्रह ("+(100*tattvaCounts[index]/tattvaTotal).toFixed(1)+"%)").join(" · ")+"। यह केवल D1 में ग्रहों की राशि-तत्त्व गिनती है; चक्र-संतुलन या व्यक्तित्व का वैज्ञानिक माप नहीं।"
                 : "इस chart में राशि-तत्त्व की गणना के लिए sign_index उपलब्ध नहीं है।";
-            const chakraMapTitle=document.createElement("h5");chakraMapTitle.textContent="Chakra-wise Kundli Mapping · प्रतीकात्मक ग्रह-संबंध";panel.append(chakraMapTitle);
+            const chakraMapTitle=document.createElement("h5");chakraMapTitle.textContent="Chakra-wise Comparative Kundli · D1 / D9 / D7 / D10";panel.append(chakraMapTitle);
             const chakraMapNote=output();
-            chakraMapNote.textContent="यह एक स्पष्ट रूप से परिभाषित चिंतन-आधारित mapping है, कोई सार्वभौमिक शास्त्रीय नियम, ऊर्जा-मापन या वैज्ञानिक निदान नहीं। ग्रह-समूह केवल प्रतीकात्मक archetypes हैं; नीचे वास्तविक D1 chart से राशि/भाव दिखेंगे।";
+            chakraMapNote.textContent="एक ही प्रतीकात्मक ग्रह-समूह को चार divisional charts में साथ देखें। D1 आधार-कुंडली, D9 नवांश, D7 सप्तांश और D10 दशांश है। ग्रह-संबंध चिंतन के लिए हैं; यह शास्त्रीय रूप से प्रमाणित chakra mapping, ऊर्जा-मापन या स्वास्थ्य-निदान नहीं।";
             const chakraGrahaMap=[
                 ["मूलाधार · Muladhara",["Saturn","Mars"],"स्थिरता, अनुशासन, साहस"],
                 ["स्वाधिष्ठान · Svadhisthana",["Moon","Venus"],"भावना, अनुकूलन, सृजन"],
@@ -1440,25 +1440,39 @@ html_template = r"""
                 ["आज्ञा · Ajna",["Jupiter","Moon"],"विवेक, मनन, अंतर्दृष्टि"],
                 ["सहस्रार · Sahasrara",["Jupiter","Ketu"],"अर्थ, वैराग्य, आध्यात्मिक चिंतन"]
             ];
+            const comparisonCharts=[
+                ["D1 · Rashi",chart],
+                ["D9 · Navamsha",chart.navamsha_d9],
+                ["D7 · Saptamsha",chart.saptamsha_d7],
+                ["D10 · Dashamsha",chart.dashamsha_d10]
+            ];
+            const chakraMapWrap=document.createElement("div");
+            chakraMapWrap.style.cssText="overflow-x:auto;margin:8px 0;border:1px solid #dbe3ee;border-radius:10px;background:#fff";
             const chakraMapTable=document.createElement("table");
-            chakraMapTable.style.cssText="width:100%;border-collapse:collapse;margin:8px 0;background:#fff";
+            chakraMapTable.style.cssText="width:100%;min-width:850px;border-collapse:collapse;font-size:12px";
             const chakraMapHead=document.createElement("tr");
-            ["चक्र","प्रतीकात्मक ग्रह","इस D1 कुंडली में स्थिति","चिंतन-विषय"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:8px;border:1px solid #dbe3ee;text-align:left";chakraMapHead.append(th);});
+            ["चक्र","प्रतीकात्मक ग्रह",...comparisonCharts.map(([label])=>label),"चिंतन-विषय"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:8px;border:1px solid #dbe3ee;text-align:left;background:#f1f5f9";chakraMapHead.append(th);});
             chakraMapTable.append(chakraMapHead);
+            const placementText=(division,grahas)=>{
+                if(!division||!division.planets)return "Chart उपलब्ध नहीं";
+                return grahas.map(name=>{
+                    const p=division.planets[name];
+                    if(!p)return name+": —";
+                    const sign=p.sign||"राशि अज्ञात";
+                    const house=p.house!==undefined&&p.house!==null?"भाव "+p.house:"भाव —";
+                    return name+": "+sign+" · "+house;
+                }).join("; ");
+            };
             chakraGrahaMap.forEach(([chakra,grahas,theme])=>{
-                const placements=grahas.map(name=>{
-                    const p=(chart.planets||{})[name];
-                    if(!p)return name+": उपलब्ध नहीं";
-                    const sign=p.sign||"राशि अज्ञात", house=Number.isInteger(Number(p.house))?"भाव "+p.house:"भाव अज्ञात";
-                    return name+" — "+sign+", "+house;
-                });
                 const tr=document.createElement("tr");
-                [chakra,grahas.join(" / "),placements.join("; "),theme].forEach(value=>{const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:8px;border:1px solid #dbe3ee;vertical-align:top";tr.append(td);});
+                [chakra,grahas.join(" / "),...comparisonCharts.map(([,division])=>placementText(division,grahas)),theme].forEach(value=>{
+                    const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:8px;border:1px solid #dbe3ee;vertical-align:top;line-height:1.5";tr.append(td);
+                });
                 chakraMapTable.append(tr);
             });
-            panel.append(chakraMapTable);
-            const chakraMapCaution=output();
-            chakraMapCaution.textContent="व्याख्या का तरीका: ग्रह-स्थिति को केवल परंपरागत प्रतीक/आत्मचिंतन संकेत की तरह पढ़ें। किसी ग्रह की स्थिति से चक्र खुला/बंद, संतुलित/असंतुलित, स्वास्थ्य, मानसिक स्थिति या शरीर के रासायनिक स्तर का निष्कर्ष नहीं निकाला जाता।";
+            chakraMapWrap.append(chakraMapTable);panel.append(chakraMapWrap);
+            const chakraCompareCaution=output();
+            chakraCompareCaution.textContent="तुलना-पद्धति: प्रत्येक chart में केवल संबंधित ग्रहों की राशि और whole-sign भाव दिखाए गए हैं; कोई score, ranking या chakra-balance निष्कर्ष नहीं निकाला गया। D7/D10 की व्याख्या उनके पारंपरिक जीवन-क्षेत्रों के संदर्भ में करें और जन्म-समय की शुद्धता का ध्यान रखें।";
             const chemistryTitle=document.createElement("h5");chemistryTitle.textContent="Material Chemistry · शरीर और जैव-रसायन के वास्तविक तत्व";panel.append(chemistryTitle);
             const chemistryIntro=output();
             chemistryIntro.textContent="नीचे दिए गए तत्व मानव शरीर और जैव-रसायन में वास्तविक भूमिकाएँ निभाते हैं। इन्हें चक्रों का रासायनिक घटक या किसी चक्र के असंतुलन का परीक्षण न समझें।";
