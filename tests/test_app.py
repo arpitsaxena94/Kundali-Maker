@@ -1324,3 +1324,14 @@ def test_chart_dashboard_has_accessible_house_grid_and_planet_tables():
     assert 'th.scope="col"' in html
     assert ".km-table-caption{text-align:left" in html
     assert ".km-dashboard .km-house{display:flex" in html
+
+
+
+def test_kundli_results_tables_scroll_with_sticky_headers_on_small_screens():
+    response = web_app.app.test_client().get("/")
+    html = response.get_data(as_text=True)
+    assert response.status_code == 200
+    assert ".km-table-wrap{max-height:min(58vh,520px);overflow:auto;overscroll-behavior:contain" in html
+    assert "-webkit-overflow-scrolling:touch" in html
+    assert "@media(max-width:380px){.km-dashboard .km-chart-grid{grid-template-columns:1fr}" in html
+    assert ".km-table thead th{position:sticky;top:0;z-index:1}" in html
