@@ -4,8 +4,8 @@ import logging
 import os
 import secrets
 
-from flask import current_app, has_request_context, session
-from posthog import Posthog
+from flask import has_request_context, session
+from posthog import Client
 
 _client = None
 _logger = logging.getLogger(__name__)
@@ -22,7 +22,7 @@ def init_analytics(app):
         return
 
     try:
-        _client = Posthog(token, host=host, disable_geoip=True)
+        _client = Client(token, host=host, disable_geoip=True)
         app.extensions["posthog"] = _client
         atexit.register(_client.shutdown)
     except Exception:
