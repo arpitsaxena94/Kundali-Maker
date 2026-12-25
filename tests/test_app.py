@@ -938,6 +938,18 @@ def test_password_reset_rate_limit_counts_failed_email_deliveries(monkeypatch):
     assert registered.status_code == 201
     csrf = registered.get_json()["csrf_token"]
 
+    with web_app.app.app_context():
+        user = web_app.User.query.filter_by(email=email).first()
+        prior = web_app.PasswordResetToken(
+            user_id=user.id, token_hash="a" * 64,
+            request_fingerprint="b" * 64,
+            created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=2),
+            expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=28),
+        )
+        web_app.db.session.add(prior)
+        web_app.db.session.commit()
+        prior_id = prior.id
+
     attempts = {"sent": 0}
     def failed_delivery(user, raw_token):
         attempts["sent"] += 1
@@ -955,8 +967,10 @@ def test_password_reset_rate_limit_counts_failed_email_deliveries(monkeypatch):
     with web_app.app.app_context():
         user = web_app.User.query.filter_by(email=email).first()
         records = web_app.PasswordResetToken.query.filter_by(user_id=user.id).all()
-        assert len(records) == 3
+        assert len(records) == 4
         assert all(len(record.token_hash) == 64 for record in records)
+        prior = web_app.db.session.get(web_app.PasswordResetToken, prior_id)
+        assert prior.used_at is None
 
 
 def test_security_headers_and_sensitive_api_cache_policy():
@@ -965,7 +979,10 @@ def test_security_headers_and_sensitive_api_cache_policy():
     assert page.status_code == 200
     assert page.headers["X-Content-Type-Options"] == "nosniff"
     assert page.headers["X-Frame-Options"] == "DENY"
-    assert page.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert page.headers["Referrer-Policy"] == "no-referrer"
+    reset_page = client.get("/?reset_token=sample-token")
+    assert reset_page.headers["Cache-Control"] == "no-store"
+    assert reset_page.headers["Pragma"] == "no-cache"
     assert page.headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
 
     auth = client.get("/api/auth/me")
