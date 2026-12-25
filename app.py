@@ -2086,11 +2086,39 @@ def download_kundli_report():
     total_planets = sum(house_counts.values())
 
     buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm,
-                            topMargin=15*mm, bottomMargin=15*mm)
+
+    def draw_page_chrome(canvas, document):
+        canvas.saveState()
+        page_width, page_height = A4
+        canvas.setStrokeColor(colors.HexColor("#d7e1ed"))
+        canvas.setLineWidth(0.6)
+        canvas.line(16*mm, page_height - 12*mm, page_width - 16*mm, page_height - 12*mm)
+        canvas.setFont("Helvetica-Bold", 8)
+        canvas.setFillColor(colors.HexColor("#24518a"))
+        canvas.drawString(16*mm, page_height - 9*mm, "KUNDALI MAKER")
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(colors.HexColor("#64748b"))
+        canvas.drawRightString(page_width - 16*mm, 9*mm, f"Page {document.page}")
+        canvas.line(16*mm, 13*mm, page_width - 16*mm, 13*mm)
+        canvas.restoreState()
+
+    doc = SimpleDocTemplate(
+        buffer, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm,
+        topMargin=20*mm, bottomMargin=19*mm, title="Vedic Kundli Report",
+        author="Kundali Maker", pageCompression=1,
+    )
     styles = getSampleStyleSheet()
+    styles["Normal"].fontSize = 9
+    styles["Normal"].leading = 13
+    styles["Normal"].spaceAfter = 4
+    styles["BodyText"].fontSize = 9
+    styles["BodyText"].leading = 13
+    styles["Heading2"].keepWithNext = 1
+    styles["Heading2"].spaceBefore = 12
+    styles["Heading2"].spaceAfter = 6
+    styles["Heading3"].keepWithNext = 1
     styles.add(ParagraphStyle(name="ReportTitle", parent=styles["Title"], alignment=TA_CENTER,
-                               textColor=colors.HexColor("#24518a"), spaceAfter=8))
+                               textColor=colors.HexColor("#24518a"), spaceAfter=12, fontSize=20, leading=25))
     story = [Paragraph("Vedic Kundli Report", styles["ReportTitle"])]
     person = escape(str(data.get("name") or "Birth Chart")[:100])
     place = escape(str(data.get("birth_place") or "Not supplied")[:180])
@@ -2314,7 +2342,7 @@ def download_kundli_report():
     story.extend([Paragraph(escape(ashta["interpretation_note"]), styles["Italic"]),
                   Spacer(1, 8),
                   Paragraph("Note: This report presents traditional Vedic astrology calculations. Interpretations are indicative, not guaranteed predictions.", styles["Italic"])])
-    doc.build(story)
+    doc.build(story, onFirstPage=draw_page_chrome, onLaterPages=draw_page_chrome)
     buffer.seek(0)
     from flask import send_file
     return send_file(buffer, mimetype="application/pdf", as_attachment=True,
