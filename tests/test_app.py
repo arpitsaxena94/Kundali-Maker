@@ -715,3 +715,45 @@ def test_login_throttles_after_five_failed_attempts_and_resets_after_success():
     }, headers=headers)
     assert blocked.status_code == 429
     assert "15 minutes" in blocked.get_json()["error"]
+
+
+def test_login_throttle_persists_across_sessions_and_is_scoped_to_email_ip_pair():
+    import uuid
+
+    email = f"throttle-scope-{uuid.uuid4().hex}@example.com"
+    other_email = f"other-{uuid.uuid4().hex}@example.com"
+    password = "StrongPass123!"
+
+    def register(client, address):
+        csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+        response = client.post("/api/auth/register", json={
+            "email": address, "password": password
+        }, headers={"X-CSRF-Token": csrf})
+        assert response.status_code == 201
+
+    client = web_app.app.test_client()
+    register(client, email)
+    register(client, other_email)
+
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    headers = {"X-CSRF-Token": csrf}
+    for _ in range(5):
+        response = client.post("/api/auth/login", json={
+            "email": email, "password": "WrongPassword123!"
+        }, headers=headers)
+        assert response.status_code == 401
+
+    # A fresh browser session from the same IP must still be throttled.
+    fresh_session = web_app.app.test_client()
+    fresh_csrf = fresh_session.get("/api/auth/csrf").get_json()["csrf_token"]
+    blocked = fresh_session.post("/api/auth/login", json={
+        "email": email, "password": password
+    }, headers={"X-CSRF-Token": fresh_csrf})
+    assert blocked.status_code == 429
+
+    # The limit is scoped to the email/IP pair, not shared by every account.
+    other_csrf = fresh_session.get("/api/auth/csrf").get_json()["csrf_token"]
+    other_login = fresh_session.post("/api/auth/login", json={
+        "email": other_email, "password": password
+    }, headers={"X-CSRF-Token": other_csrf})
+    assert other_login.status_code == 200
