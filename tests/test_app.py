@@ -957,3 +957,17 @@ def test_password_reset_rate_limit_counts_failed_email_deliveries(monkeypatch):
         records = web_app.PasswordResetToken.query.filter_by(user_id=user.id).all()
         assert len(records) == 3
         assert all(len(record.token_hash) == 64 for record in records)
+
+
+def test_security_headers_and_sensitive_api_cache_policy():
+    client = web_app.app.test_client()
+    page = client.get("/")
+    assert page.status_code == 200
+    assert page.headers["X-Content-Type-Options"] == "nosniff"
+    assert page.headers["X-Frame-Options"] == "DENY"
+    assert page.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+    assert page.headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
+
+    auth = client.get("/api/auth/me")
+    assert auth.headers["Cache-Control"] == "no-store"
+    assert auth.headers["Pragma"] == "no-cache"
