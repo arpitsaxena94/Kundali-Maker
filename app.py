@@ -268,11 +268,54 @@ html_template = r"""
 
         @media(max-width:560px){.km-dashboard{padding:12px;border-radius:12px}.km-dashboard .km-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.km-dashboard .km-house{min-height:100px;padding:8px}.km-dashboard .km-kpi strong{font-size:15px}.km-table th,.km-table td{padding:8px;font-size:12px}}
         @media(max-width:380px){.km-dashboard .km-chart-grid{grid-template-columns:1fr}.km-dashboard .km-house{min-height:88px}.km-dashboard .km-kpi{padding:11px}}
+
+        /* Workspace polish: parallax atmosphere, responsive masonry library and motion */
+        html{scroll-behavior:smooth;scroll-padding-top:86px}
+        body{position:relative;isolation:isolate;background:#f3f7fc}
+        body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 12% 8%,rgba(104,153,210,.17),transparent 34%),radial-gradient(ellipse at 88% 24%,rgba(184,203,226,.22),transparent 32%),linear-gradient(180deg,#f7faff 0%,#edf3fa 55%,#f8fbff 100%);background-attachment:fixed}
+        .km-topbar{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);background:rgba(255,255,255,.9);transition:box-shadow .25s ease,transform .25s ease}
+        .km-topbar.is-scrolled{box-shadow:0 10px 28px rgba(28,54,85,.12)}
+        .km-topnav a,.km-library-link,.km-top-button{transition:background .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease}
+        .km-library{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 20px;padding:14px;border:1px solid #dce6f1;border-radius:15px;background:rgba(255,255,255,.78);box-shadow:0 6px 20px rgba(28,54,85,.04)}
+        .km-library-heading{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#24466f;font-weight:700;font-size:13px}
+        .km-library-link{display:flex;align-items:center;gap:9px;min-height:56px;padding:10px 12px;border:1px solid #e2eaf3;border-radius:11px;background:linear-gradient(145deg,#fff,#f7faff);color:#28496d;text-decoration:none;font-size:12px;font-weight:650}
+        .km-library-link:hover{transform:translateY(-3px);border-color:#a9c2df;box-shadow:0 8px 18px rgba(36,81,138,.1)}
+        .km-library-link span{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:9px;background:#e8f0fb;color:#24518a;font-size:15px}
+        .km-top-button{position:fixed;right:20px;bottom:22px;z-index:50;width:48px;height:48px;border:1px solid #c7d8eb;border-radius:50%!important;background:#24518a;color:#fff;box-shadow:0 8px 22px rgba(24,59,103,.25)!important;opacity:0;visibility:hidden;transform:translateY(12px);cursor:pointer}
+        .km-top-button.is-visible{opacity:1;visibility:visible;transform:translateY(0)}
+        .km-footer{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:28px 0 0;padding:20px 6px;border-top:1px solid #d9e3ef;color:#64748b;font-size:12px}
+        .km-footer a{color:#315b89;text-decoration:none;font-weight:650}
+        .km-reveal{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.2,1)}
+        .km-reveal.is-in{opacity:1;transform:translateY(0)}
+        .km-dashboard,.km-dashboard .km-kpi,.km-dashboard .km-house,.km-dashboard .km-dasha,.km-dashboard [style*="border:1px solid"]{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+        .km-dashboard .km-kpi:hover,.km-dashboard .km-house:hover,.km-dashboard .km-dasha:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(36,81,138,.08)}
+        .km-cycle-card{margin:12px 0;padding:14px;border:1px solid #dbe5f0;border-radius:14px;background:linear-gradient(145deg,#fff,#f7faff)}
+        .km-cycle-layout{display:grid;grid-template-columns:minmax(190px,260px) minmax(0,1fr);gap:16px;align-items:center}
+        .km-cycle-ring{width:100%;max-width:250px;height:auto;display:block;margin:auto}
+        .km-cycle-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+        .km-cycle-item{display:flex;align-items:center;gap:7px;padding:7px 8px;border:1px solid #e5edf5;border-radius:8px;background:#fff;font-size:12px;color:#334b66}
+        .km-cycle-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+        .km-cycle-item strong{margin-left:auto;color:#183b67;font-variant-numeric:tabular-nums}
+        .km-cycle-note{font-size:12px;color:#64748b;line-height:1.55}
+        @media(max-width:760px){.km-library{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}.km-library-link{min-height:50px;padding:8px}.km-footer{align-items:flex-start;flex-direction:column}.km-cycle-layout{grid-template-columns:1fr}.km-cycle-ring{max-width:220px}.km-top-button{right:13px;bottom:14px}}
+        @media(max-width:380px){.km-library{gap:7px}.km-library-link{font-size:11px;gap:6px}.km-library-link span{flex-basis:26px;height:26px}.km-cycle-legend{grid-template-columns:1fr}}
+        @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.km-reveal,.km-library-link,.km-top-button,.km-dashboard *{transition:none!important;animation:none!important}.km-reveal{opacity:1;transform:none}}
     </style>
 </head>
 <body>
     <div class="container">
         <header class="km-topbar"><div class="km-brand"><span class="km-brand-mark">✦</span><span>KUNDALI MAKER<small style="display:block;font-size:11px;font-weight:400;color:#71839a;letter-spacing:0">Vedic astrology workspace</small></span></div><nav class="km-topnav" aria-label="Main navigation"><a href="#kundliForm">New Kundli</a><a href="#accountPanel">My Kundlis</a><a href="#result">Horoscope</a></nav></header>
+        <nav class="km-library" aria-label="Workspace quick library">
+          <div class="km-library-heading"><span>✦ Workspace Library</span><span style="font-weight:400;color:#71839a">Quick access · responsive shortcuts</span></div>
+          <a class="km-library-link" href="#accountPanel"><span>▤</span>Saved Kundlis</a>
+          <a class="km-library-link" href="#kundliForm"><span>✧</span>Birth Details</a>
+          <a class="km-library-link" href="#result"><span>☼</span>Horoscope</a>
+          <a class="km-library-link" href="#imageResult"><span>▧</span>Image Studio</a>
+          <a class="km-library-link" href="#kundliOutput"><span>◈</span>Chart Dashboard</a>
+          <a class="km-library-link" href="#kundliOutput"><span>◎</span>Cycles & Dasha</a>
+          <a class="km-library-link" href="#kundliOutput"><span>▦</span>Analytics Library</a>
+          <a class="km-library-link" href="#kundliOutput"><span>⌂</span>Back to Workspace</a>
+        </nav>
         <h1>Horoscope & Image Generator</h1>
         <section id="accountPanel" style="margin:28px 0;padding:22px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc">
           <h2>My Kundli Account</h2>
@@ -343,7 +386,9 @@ html_template = r"""
 
         <div id="result"></div>
         <div id="imageResult"></div>
+        <footer class="km-footer"><span>© Kundali Maker · Vedic calculation workspace</span><span><a href="#kundliForm">New chart</a> · <a href="#accountPanel">Saved Kundlis</a> · <a href="#top">Back to top</a></span></footer>
     </div>
+    <button class="km-top-button" id="kmBackToTop" type="button" aria-label="Back to top" title="Back to top">↑</button>
 
     <script>
         let selectedPlace = null;
@@ -1281,6 +1326,33 @@ html_template = r"""
             const dashaSummary=output();dashaSummary.textContent="Actual Mahadasha durations (years): "+(dashaProgression.terms||[]).join(" · ")+" | AP spread: "+(dashaProgression.ap?.spread??"N/A")+" | GP ratio spread: "+(dashaProgression.gp?.spread??"N/A")+" | HP reciprocal spread: "+(dashaProgression.hp?.spread??"N/A");
             const dashaRows=(chart.vimshottari_dasha?.mahadasha_periods||[]).map(period=>({name:period.lord,value:Number(period.duration_years)}));
             makeBarChart("Vimshottari Mahadasha Duration (years)",dashaRows,"value",false);
+            const dashaCycleTitle=document.createElement("h5");dashaCycleTitle.textContent="Vimshottari 120-Year Cycle · Circular Loop";panel.append(dashaCycleTitle);
+            const dashaCyclePeriods=chart.vimshottari_dasha?.mahadasha_periods||[];
+            const dashaCycleTotal=dashaCyclePeriods.reduce((sum,period)=>sum+Math.max(0,Number(period.duration_years)||0),0);
+            const dashaCycleColors=["#24518a","#4f79aa","#7398bf","#9bb5cf","#c49a62","#b77c58","#8c9ab0","#5f8f88","#9b86b6"];
+            const dashaCycleCard=document.createElement("div");dashaCycleCard.className="km-cycle-card";
+            const dashaCycleLayout=document.createElement("div");dashaCycleLayout.className="km-cycle-layout";
+            const dashaCycleSvg=document.createElementNS(svgNS,"svg");dashaCycleSvg.setAttribute("viewBox","0 0 240 240");dashaCycleSvg.setAttribute("role","img");dashaCycleSvg.setAttribute("aria-label","Vimshottari Mahadasha duration cycle ring");dashaCycleSvg.classList.add("km-cycle-ring");
+            const dashaCycleRadius=82,dashaCycleCircumference=2*Math.PI*dashaCycleRadius;
+            const dashaCycleTrack=document.createElementNS(svgNS,"circle");dashaCycleTrack.setAttribute("cx","120");dashaCycleTrack.setAttribute("cy","120");dashaCycleTrack.setAttribute("r",String(dashaCycleRadius));dashaCycleTrack.setAttribute("fill","none");dashaCycleTrack.setAttribute("stroke","#e8eef6");dashaCycleTrack.setAttribute("stroke-width","24");dashaCycleSvg.append(dashaCycleTrack);
+            let dashaCycleOffset=0;
+            dashaCyclePeriods.forEach((period,index)=>{
+                const years=Math.max(0,Number(period.duration_years)||0),fraction=dashaCycleTotal>0?years/dashaCycleTotal:0;
+                const arc=document.createElementNS(svgNS,"circle");arc.setAttribute("cx","120");arc.setAttribute("cy","120");arc.setAttribute("r",String(dashaCycleRadius));arc.setAttribute("fill","none");arc.setAttribute("stroke",dashaCycleColors[index%dashaCycleColors.length]);arc.setAttribute("stroke-width","24");arc.setAttribute("stroke-dasharray",String(fraction*dashaCycleCircumference)+" "+String(dashaCycleCircumference));arc.setAttribute("stroke-dashoffset",String(-dashaCycleOffset));arc.setAttribute("transform","rotate(-90 120 120)");arc.setAttribute("stroke-linecap","butt");arc.setAttribute("aria-label",(period.lord||"—")+" "+years.toFixed(2)+" years");arc.append(document.createElementNS(svgNS,"title")).textContent=(period.lord||"—")+" · "+years.toFixed(2)+" years";dashaCycleSvg.append(arc);dashaCycleOffset+=fraction*dashaCycleCircumference;
+            });
+            const cycleCenter=document.createElementNS(svgNS,"text");cycleCenter.setAttribute("x","120");cycleCenter.setAttribute("y","114");cycleCenter.setAttribute("text-anchor","middle");cycleCenter.setAttribute("font-size","24");cycleCenter.setAttribute("font-weight","700");cycleCenter.setAttribute("fill","#183b67");cycleCenter.textContent=dashaCycleTotal.toFixed(0);dashaCycleSvg.append(cycleCenter);
+            const cycleCenterLabel=document.createElementNS(svgNS,"text");cycleCenterLabel.setAttribute("x","120");cycleCenterLabel.setAttribute("y","134");cycleCenterLabel.setAttribute("text-anchor","middle");cycleCenterLabel.setAttribute("font-size","10");cycleCenterLabel.setAttribute("fill","#64748b");cycleCenterLabel.textContent="years · listed";dashaCycleSvg.append(cycleCenterLabel);
+            const dashaCycleLegend=document.createElement("div");dashaCycleLegend.className="km-cycle-legend";
+            dashaCyclePeriods.forEach((period,index)=>{
+                const item=document.createElement("div");item.className="km-cycle-item";
+                const dot=document.createElement("span");dot.className="km-cycle-dot";dot.style.background=dashaCycleColors[index%dashaCycleColors.length];
+                const name=document.createElement("span");name.textContent=period.lord||"—";
+                const years=document.createElement("strong");years.textContent=(Number(period.duration_years)||0).toFixed(1)+"y";
+                item.append(dot,name,years);dashaCycleLegend.append(item);
+            });
+            dashaCycleLayout.append(dashaCycleSvg,dashaCycleLegend);dashaCycleCard.append(dashaCycleLayout);
+            const dashaCycleNote=document.createElement("p");dashaCycleNote.className="km-cycle-note";dashaCycleNote.textContent="यह circular loop chart में उपलब्ध Mahadasha durations को अनुपात में दिखाता है। कुल "+dashaCycleTotal.toFixed(2)+" वर्ष उपलब्ध अवधि का योग है; पूर्ण Vimshottari cycle के लिए सामान्य मान 120 वर्ष है। यह चक्र केवल कालक्रम का visualization है, शुभ-अशुभ या घटना की संभावना नहीं।";
+            dashaCycleCard.append(dashaCycleNote);panel.append(dashaCycleCard);
             const gravityTitle=document.createElement("h5");gravityTitle.textContent="Newtonian Gravitation · वास्तविक ephemeris distance";panel.append(gravityTitle);
             const gravityTable=document.createElement("div");gravityTable.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px";
             (science.newtonian_gravity?.earth_body_interactions||[]).forEach(item=>{const card=document.createElement("div");card.style.cssText="padding:10px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";const strong=document.createElement("strong");strong.textContent=item.body;const small=document.createElement("p");small.className="km-method";small.textContent="Distance "+item.distance_au+" AU · g = "+Number(item.acceleration_at_earth_m_s2).toExponential(3)+" m/s² · F(Earth–body) = "+Number(item.earth_body_force_newton).toExponential(3)+" N";card.append(strong,small);gravityTable.append(card);});
@@ -2111,6 +2183,27 @@ html_template = r"""
                 }
             }
         }
+
+        (() => {
+            const topButton=document.getElementById("kmBackToTop");
+            const topbar=document.querySelector(".km-topbar");
+            const updateScrollChrome=()=>{
+                const y=window.scrollY||document.documentElement.scrollTop||0;
+                if(topButton)topButton.classList.toggle("is-visible",y>360);
+                if(topbar)topbar.classList.toggle("is-scrolled",y>8);
+            };
+            if(topButton)topButton.addEventListener("click",()=>window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));
+            window.addEventListener("scroll",updateScrollChrome,{passive:true});updateScrollChrome();
+            const revealTargets=()=>document.querySelectorAll("#accountPanel,.container>section,.km-dashboard,.km-library,.km-footer").forEach(el=>{if(!el.classList.contains("km-reveal"))el.classList.add("km-reveal");});
+            revealTargets();
+            if("IntersectionObserver" in window){
+                const revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-in");revealObserver.unobserve(entry.target);}}),{threshold:.08,rootMargin:"0px 0px -24px 0px"});
+                document.querySelectorAll(".km-reveal").forEach(el=>revealObserver.observe(el));
+                const dashboardObserver=new MutationObserver(()=>{revealTargets();document.querySelectorAll(".km-reveal:not(.is-in)").forEach(el=>revealObserver.observe(el));});
+                const output=document.getElementById("kundliOutput");if(output)dashboardObserver.observe(output,{childList:true,subtree:true});
+            }else document.querySelectorAll(".km-reveal").forEach(el=>el.classList.add("is-in"));
+            document.querySelectorAll(".km-library-link").forEach(link=>link.addEventListener("click",()=>{const target=document.querySelector(link.getAttribute("href"));if(target){target.setAttribute("tabindex","-1");target.focus({preventScroll:true});}}));
+        })();
     </script>
 </body>
 </html>
