@@ -2114,8 +2114,13 @@ def download_kundli_report():
     styles["BodyText"].fontSize = 9
     styles["BodyText"].leading = 13
     styles["Heading2"].keepWithNext = 1
-    styles["Heading2"].spaceBefore = 12
-    styles["Heading2"].spaceAfter = 6
+    styles["Heading2"].spaceBefore = 14
+    styles["Heading2"].spaceAfter = 7
+    styles["Heading2"].textColor = colors.HexColor("#24518a")
+    styles["Heading2"].borderColor = colors.HexColor("#d7e4f2")
+    styles["Heading2"].borderWidth = 0.6
+    styles["Heading2"].borderPadding = (0, 0, 5, 7)
+    styles["Heading3"].textColor = colors.HexColor("#355b83")
     styles["Heading3"].keepWithNext = 1
     styles.add(ParagraphStyle(name="ReportTitle", parent=styles["Title"], alignment=TA_CENTER,
                                textColor=colors.HexColor("#24518a"), spaceAfter=12, fontSize=20, leading=25))
@@ -2139,6 +2144,7 @@ def download_kundli_report():
     table.setStyle(TableStyle([
         ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
         ("TEXTCOLOR", (0,0), (-1,0), colors.HexColor("#183b67")),
+        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
         ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
         ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
         ("FONTSIZE", (0,0), (-1,-1), 8),
@@ -2160,6 +2166,7 @@ def download_kundli_report():
     house_table = Table(house_rows, repeatRows=1, colWidths=[35*mm, 55*mm, 55*mm])
     house_table.setStyle(TableStyle([
         ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
         ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
         ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
         ("FONTSIZE", (0,0), (-1,-1), 8), ("PADDING", (0,0), (-1,-1), 4),
@@ -2172,6 +2179,7 @@ def download_kundli_report():
     d9_table = Table(d9_rows, repeatRows=1, colWidths=[45*mm, 70*mm, 25*mm])
     d9_table.setStyle(TableStyle([
         ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
         ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
         ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTSIZE", (0,0), (-1,-1), 8),
         ("PADDING", (0,0), (-1,-1), 5),
@@ -2195,7 +2203,8 @@ def download_kundli_report():
                                colWidths=[32*mm, 45*mm, 35*mm, 25*mm])
         division_table.setStyle(TableStyle([
             ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
-            ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+            ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
             ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
             ("FONTSIZE", (0,0), (-1,-1), 8), ("PADDING", (0,0), (-1,-1), 4),
         ]))
@@ -2211,7 +2220,8 @@ def download_kundli_report():
                             colWidths=[13*mm, 35*mm, 25*mm, 20*mm, 38*mm, 35*mm])
         focus_table.setStyle(TableStyle([
             ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
-            ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+            ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
             ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
             ("FONTSIZE", (0,0), (-1,-1), 7), ("PADDING", (0,0), (-1,-1), 3),
         ]))
@@ -2233,7 +2243,8 @@ def download_kundli_report():
                             colWidths=[32*mm, 45*mm, 35*mm, 25*mm])
         varga_table.setStyle(TableStyle([
             ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
-            ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+            ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
             ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
             ("FONTSIZE", (0,0), (-1,-1), 8), ("PADDING", (0,0), (-1,-1), 4),
         ]))
@@ -2261,6 +2272,7 @@ def download_kundli_report():
     dasha_table = Table(dasha_rows, repeatRows=1, colWidths=[40*mm, 55*mm, 55*mm])
     dasha_table.setStyle(TableStyle([
         ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
         ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
         ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTSIZE", (0,0), (-1,-1), 8),
         ("PADDING", (0,0), (-1,-1), 5),
@@ -2282,6 +2294,7 @@ def download_kundli_report():
                         colWidths=[12*mm, 27*mm, 15*mm, 15*mm, 15*mm, 17*mm, 17*mm, 15*mm, 15*mm, 13*mm])
     ashta_table.setStyle(TableStyle([
         ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
         ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
         ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
         ("FONTSIZE", (0,0), (-1,-1), 6.5),
@@ -2301,7 +2314,8 @@ def download_kundli_report():
         shodhana_table = Table(shodhana_rows, repeatRows=1, colWidths=[18*mm, 42*mm, 45*mm, 50*mm])
         shodhana_table.setStyle(TableStyle([
             ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
-            ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+            ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
             ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
             ("FONTSIZE", (0,0), (-1,-1), 8),
             ("PADDING", (0,0), (-1,-1), 4),
@@ -2329,7 +2343,8 @@ def download_kundli_report():
             pinda_table = Table(pinda_rows, repeatRows=1, colWidths=[35*mm, 38*mm, 38*mm, 42*mm])
             pinda_table.setStyle(TableStyle([
                 ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
-                ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+                ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
                 ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
                 ("FONTSIZE", (0,0), (-1,-1), 8),
                 ("PADDING", (0,0), (-1,-1), 4),
