@@ -391,6 +391,17 @@ def test_account_registration_login_and_saved_kundli_isolation():
     assert detail.status_code == 200
     assert detail.get_json()["chart"] == chart
 
+    # A saved chart must remain in the database after the browser session ends.
+    logout = client.post("/api/auth/logout", json={}, headers=headers)
+    assert logout.status_code == 200
+    fresh_csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    login = client.post("/api/auth/login", json={
+        "email": email, "password": "StrongPass123!"
+    }, headers={"X-CSRF-Token": fresh_csrf})
+    assert login.status_code == 200
+    assert client.get(f"/api/kundlis/{kundli_id}").get_json()["chart"] == chart
+    headers["X-CSRF-Token"] = login.get_json()["csrf_token"]
+
     other_client = web_app.app.test_client()
     assert other_client.get(f"/api/kundlis/{kundli_id}").status_code == 401
     other_csrf = other_client.get("/api/auth/csrf").get_json()["csrf_token"]
