@@ -1555,12 +1555,12 @@ def _password_reset_fingerprint(email):
 def _send_password_reset_email(user, raw_token):
     host = os.environ.get("SMTP_HOST", "").strip()
     sender = os.environ.get("SMTP_FROM_EMAIL", "").strip()
-    if not host or not sender:
+    base_url = os.environ.get("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if not host or not sender or not base_url:
         app.logger.warning("Password reset email is not configured; no email sent.")
         return False
     try:
         port = int(os.environ.get("SMTP_PORT", "587"))
-        base_url = os.environ.get("PUBLIC_BASE_URL", request.url_root).rstrip("/")
         reset_url = f"{base_url}/?reset_token={raw_token}"
         message = EmailMessage()
         message["Subject"] = "Reset your Kundali Maker password"
