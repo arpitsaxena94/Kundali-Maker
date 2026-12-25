@@ -1094,6 +1094,27 @@ html_template = r"""
                 tile.append(title,detail);snapshot.append(tile);
             });
             if(snapshot.childElementCount){const snapshotTitle=document.createElement("strong");snapshotTitle.textContent="Planetary placement snapshot · ग्रह स्थिति";birthResult.append(snapshotTitle,snapshot);}
+            const aspectData=chart.graha_aspects_d1||{};
+            const aspectEntries=Object.entries(aspectData).filter(([name,items])=>Array.isArray(items)&&items.length);
+            if(aspectEntries.length){
+                const aspectTitle=document.createElement("strong");aspectTitle.textContent="Graha Drishti Matrix · ग्रह दृष्टि";
+                const aspectTable=document.createElement("table");
+                aspectTable.style.cssText="width:100%;border-collapse:collapse;margin:8px 0;background:#fff";
+                const header=document.createElement("tr");
+                ["Graha","Aspect count","Target house","Occupied by"].forEach(label=>{
+                    const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:8px;border:1px solid #dbe3ee;text-align:left";header.append(th);
+                });
+                aspectTable.append(header);
+                aspectEntries.forEach(([name,items])=>items.forEach(item=>{
+                    const tr=document.createElement("tr");
+                    [name,String(item.count_from_planet||"—"),String(item.target_house||"—"),(item.occupied_by||[]).join(", ")||"—"].forEach(value=>{
+                        const td=document.createElement("td");td.textContent=value;td.style.cssText="padding:8px;border:1px solid #dbe3ee";tr.append(td);
+                    });
+                    aspectTable.append(tr);
+                }));
+                const aspectNote=document.createElement("p");aspectNote.className="km-method";aspectNote.textContent="पराशरी ग्रह-दृष्टि: सात पारंपरिक ग्रहों की दृष्टि-गणना; यह whole-sign house आधारित पारंपरिक ज्योतिषीय तालिका है, निश्चित फलादेश नहीं।";
+                birthResult.append(aspectTitle,aspectTable,aspectNote);
+            }
             const interpretation=document.createElement("p");interpretation.className="km-method";
             interpretation.textContent="यहाँ ग्रहों की राशि, भाव और retrograde स्थिति दिखाई गई है। इसे पारंपरिक ज्योतिषीय संदर्भ समझें—यह वैज्ञानिक रूप से प्रमाणित भविष्यवाणी या निश्चित परिणाम नहीं है।";
             birthResult.append(interpretation);
