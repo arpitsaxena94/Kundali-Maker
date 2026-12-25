@@ -391,3 +391,16 @@ def test_d60_last_half_degree_wraps_to_previous_sign_in_next_cycle():
     assert position["sign_index"] == 11
     assert position["sign"] == "Pisces"
 
+
+
+@pytest.mark.parametrize("division", [16, 20, 24])
+@pytest.mark.parametrize("sign_index", range(12))
+def test_advanced_varga_exact_boundaries_advance_to_next_part(division, sign_index):
+    from divisional_engine import divisional_sign_advanced
+
+    width = 30.0 / division
+    for boundary in range(1, division):
+        longitude = sign_index * 30.0 + boundary * width
+        result = divisional_sign_advanced(longitude, division)
+        assert result["division_part"] == boundary + 1
+        assert result["degree"] == pytest.approx(0.0, abs=1e-6)
