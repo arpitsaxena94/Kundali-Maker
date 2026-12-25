@@ -757,3 +757,31 @@ def test_login_throttle_persists_across_sessions_and_is_scoped_to_email_ip_pair(
         "email": other_email, "password": password
     }, headers={"X-CSRF-Token": other_csrf})
     assert other_login.status_code == 200
+
+
+def test_login_throttle_prunes_expired_records_for_all_fingerprints():
+    from datetime import datetime, timedelta, timezone
+    import uuid
+
+    stale_fingerprint = uuid.uuid4().hex + ("0" * 32)
+    stale = web_app.LoginFailure(
+        fingerprint=stale_fingerprint,
+        attempted_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=16),
+    )
+    with web_app.app.app_context():
+        web_app.db.session.add(stale)
+        web_app.db.session.commit()
+
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    response = client.post("/api/auth/login", json={
+        "email": f"cleanup-{uuid.uuid4().hex}@example.com",
+        "password": "wrong-password",
+    }, headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 401
+
+    with web_app.app.app_context():
+        remaining = web_app.LoginFailure.query.filter_by(
+            fingerprint=stale_fingerprint
+        ).count()
+        assert remaining == 0
