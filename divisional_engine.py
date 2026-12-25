@@ -211,7 +211,7 @@ def divisional_sign_d30(longitude: float) -> dict:
     parts = odd_parts if rashi % 2 == 0 else even_parts
     cursor = 0.0
     for number, (width, sign_index) in enumerate(parts, start=1):
-        if degree < cursor + width or number == 5:
+        if degree < cursor + width - 1e-10 or number == 5:
             within = (degree - cursor) * (30.0 / width)
             return {"sign": SIGNS[sign_index], "sign_index": sign_index,
                     "sign_lord": LORDS[sign_index], "division_part": number,
