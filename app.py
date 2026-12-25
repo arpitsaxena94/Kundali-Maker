@@ -2123,21 +2123,27 @@ def download_kundli_report():
     styles["Heading3"].textColor = colors.HexColor("#355b83")
     styles["Heading3"].keepWithNext = 1
     class BookmarkedParagraph(Paragraph):
-        def __init__(self, text, style, bookmark):
+        def __init__(self, text, style, bookmark, level=0):
             super().__init__(text, style)
             self.bookmark = bookmark
+            self.level = level
 
         def draw(self):
             self.canv.bookmarkPage(self.bookmark)
-            self.canv.addOutlineEntry(self.getPlainText(), self.bookmark, level=0, closed=False)
+            self.canv.addOutlineEntry(
+                self.getPlainText(), self.bookmark, level=self.level, closed=False
+            )
             super().draw()
 
-    def section_heading(title, bookmark):
-        return BookmarkedParagraph(escape(str(title)), styles["Heading2"], bookmark)
+    def section_heading(title, bookmark, level=0):
+        style = styles["Heading2"] if level == 0 else styles["ReportSubsection"]
+        return BookmarkedParagraph(escape(str(title)), style, bookmark, level)
     class KundliReportDocTemplate(SimpleDocTemplate):
         def afterFlowable(self, flowable):
             if isinstance(flowable, BookmarkedParagraph) and flowable.bookmark != "report-contents":
-                self.notify("TOCEntry", (0, flowable.getPlainText(), self.page, flowable.bookmark))
+                self.notify("TOCEntry", (
+                    flowable.level, flowable.getPlainText(), self.page, flowable.bookmark
+                ))
 
     doc = KundliReportDocTemplate(
         buffer, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm,
@@ -2160,8 +2166,19 @@ def download_kundli_report():
         name="ReportTOCEntry", parent=styles["BodyText"], fontSize=9, leading=15,
         textColor=colors.HexColor("#24518a"), spaceBefore=1, spaceAfter=2,
     )
+    toc_sub_style = ParagraphStyle(
+        name="ReportTOCSubEntry", parent=styles["BodyText"], fontSize=8,
+        leading=12, leftIndent=14, firstLineIndent=0,
+        textColor=colors.HexColor("#52677f"), spaceBefore=0, spaceAfter=1,
+    )
+    styles.add(ParagraphStyle(
+        name="ReportSubsection", parent=styles["Heading3"], fontSize=10,
+        leading=13, leftIndent=7, borderColor=colors.HexColor("#d7e4f2"),
+        borderWidth=0, spaceBefore=8, spaceAfter=5,
+        textColor=colors.HexColor("#355b83"), keepWithNext=1,
+    ))
     toc = TableOfContents()
-    toc.levelStyles = [toc_style]
+    toc.levelStyles = [toc_style, toc_sub_style]
     toc.dotsMinLevel = 0
     story.append(toc)
     story.append(Spacer(1, 10))
@@ -2337,7 +2354,7 @@ def download_kundli_report():
     story.extend([ashta_table, Spacer(1, 10)])
     shodhana = chart.get("ashtakavarga_shodhana_d1", {})
     if shodhana:
-        story.append(section_heading("Ashtakavarga Shodhana (SAV)", "section-shodhana"))
+        story.append(section_heading("Ashtakavarga Shodhana (SAV)", "section-shodhana", level=1))
         shodhana_rows = [["House", "Sign", "Trikona SAV", "Ekadhipatya SAV"]]
         tri_rows = shodhana.get("trikona_shodhana", {}).get("sarvashtakavarga", {}).get("by_house", [])
         eka_rows = shodhana.get("ekadhipatya_shodhana", {}).get("sarvashtakavarga", {}).get("by_house", [])
@@ -2358,7 +2375,7 @@ def download_kundli_report():
                       Paragraph(escape(shodhana.get("note", "")), styles["Italic"])])
     pinda = chart.get("ashtakavarga_pinda_d1", {})
     if pinda:
-        story.append(section_heading("Ashtakavarga Pinda Sadhana", "section-pinda"))
+        story.append(section_heading("Ashtakavarga Pinda Sadhana", "section-pinda", level=1))
         for variant_key, variant_title in (
             ("prose_reading", "BPHS prose multiplier reading"),
             ("parenthetical_table_reading", "BPHS parenthetical multiplier-table reading"),
