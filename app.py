@@ -1162,6 +1162,28 @@ html_template = r"""
             const button=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="km-button";b.textContent=label;b.addEventListener("click",fn);return b;};
             const output=()=>{const p=document.createElement("p");p.className="km-method";p.setAttribute("aria-live","polite");panel.append(p);return p;};
 
+            section("Live Kundli → Scientific Ephemeris Analysis");
+            const science=chart.astrological_science_d1||{};
+            const scienceIntro=output();
+            scienceIntro.textContent="यह panel इसी जन्म-कुंडली के Swiss Ephemeris D1 ग्रह-स्थान, वास्तविक angular speed और geocentric distance से निकला है। AP/HP/GP केवल pattern diagnostics हैं; इन्हें ज्योतिषीय नियम या prediction नहीं माना गया है।";
+            const motionTitle=document.createElement("h5");motionTitle.textContent="Planetary Motion · कोणीय वेग";panel.append(motionTitle);
+            const motionTable=document.createElement("div");motionTable.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px";
+            (science.planetary_motion||[]).forEach(item=>{const card=document.createElement("div");card.style.cssText="padding:9px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";const strong=document.createElement("strong");strong.textContent=item.name;const small=document.createElement("p");small.className="km-method";small.textContent=Number(item.longitude).toFixed(3)+"° · "+Number(item.speed_deg_day).toFixed(5)+"°/day"+(item.retrograde?" · वक्री":"");card.append(strong,small);motionTable.append(card);});
+            panel.append(motionTable);
+            const progressionTitle=document.createElement("h5");progressionTitle.textContent="AP · HP · GP Pattern Analysis · ग्रहों के angular gaps";panel.append(progressionTitle);
+            const gapProgression=science.angular_gap_progressions||{};
+            const gapSummary=output();gapSummary.textContent="Sorted D1 longitudes के cyclic gaps: "+(gapProgression.terms||[]).map(value=>Number(value).toFixed(2)+"°").join(" · ")+" | AP difference spread: "+(gapProgression.ap?.spread??"N/A")+" | GP ratio spread: "+(gapProgression.gp?.spread??"N/A")+" | HP reciprocal-difference spread: "+(gapProgression.hp?.spread??"N/A");
+            const dashaTitle=document.createElement("h5");dashaTitle.textContent="Vimshottari Mahadasha · AP/HP/GP Duration Pattern";panel.append(dashaTitle);
+            const dashaProgression=science.vimshottari_duration_progressions||{};
+            const dashaSummary=output();dashaSummary.textContent="Actual Mahadasha durations (years): "+(dashaProgression.terms||[]).join(" · ")+" | AP spread: "+(dashaProgression.ap?.spread??"N/A")+" | GP ratio spread: "+(dashaProgression.gp?.spread??"N/A")+" | HP reciprocal spread: "+(dashaProgression.hp?.spread??"N/A");
+            const gravityTitle=document.createElement("h5");gravityTitle.textContent="Newtonian Gravitation · वास्तविक ephemeris distance";panel.append(gravityTitle);
+            const gravityTable=document.createElement("div");gravityTable.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px";
+            (science.newtonian_gravity?.earth_body_interactions||[]).forEach(item=>{const card=document.createElement("div");card.style.cssText="padding:10px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";const strong=document.createElement("strong");strong.textContent=item.body;const small=document.createElement("p");small.className="km-method";small.textContent="Distance "+item.distance_au+" AU · g = "+Number(item.acceleration_at_earth_m_s2).toExponential(3)+" m/s² · F(Earth–body) = "+Number(item.earth_body_force_newton).toExponential(3)+" N";card.append(strong,small);gravityTable.append(card);});
+            panel.append(gravityTable);
+            const laws=science.laws_mapping||{};
+            const lawNote=output();lawNote.textContent="Newton I: "+(laws.first_law||"—")+" Newton II: "+(laws.second_law||"—")+" Newton III: "+(laws.third_law||"—");
+            const scienceScope=output();scienceScope.textContent=science.newtonian_gravity?.note||science.scope_note||"ग्रह-नोड राहु/केतु गणितीय बिंदु हैं, भौतिक पिंड नहीं। Newtonian values ज्योतिषीय प्रभाव का प्रमाण नहीं हैं।";
+
             section("Trigonometry · Logarithm · Logistic Calculator");
             const mathRow=row(), angle=field("Angle (degrees)","number","30"), logValue=field("Log input (x > 0)","number","100"), base=field("Log base (> 0, ≠ 1)","number","10"), logisticX=field("Logistic x","number","0");
             [angle,logValue,base,logisticX].forEach(x=>mathRow.append(x.wrap));
