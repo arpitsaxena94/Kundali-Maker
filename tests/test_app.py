@@ -653,3 +653,24 @@ def test_account_registration_rejects_invalid_email_and_password_lengths(email, 
         "password": password,
     }, headers={"X-CSRF-Token": csrf})
     assert response.status_code == 400
+
+
+def test_account_registration_normalizes_email_and_rejects_duplicate_account():
+    import uuid
+
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    email = f"Duplicate-{uuid.uuid4().hex}@Example.com"
+    first = client.post("/api/auth/register", json={
+        "email": email, "password": "StrongPass123!", "display_name": "First"
+    }, headers={"X-CSRF-Token": csrf})
+    assert first.status_code == 201
+    assert first.get_json()["user"]["email"] == email.lower()
+
+    second_client = web_app.app.test_client()
+    second_csrf = second_client.get("/api/auth/csrf").get_json()["csrf_token"]
+    duplicate = second_client.post("/api/auth/register", json={
+        "email": email.upper(), "password": "AnotherStrong123!"
+    }, headers={"X-CSRF-Token": second_csrf})
+    assert duplicate.status_code == 409
+    assert "already exists" in duplicate.get_json()["error"]
