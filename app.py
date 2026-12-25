@@ -6,10 +6,12 @@ import json
 import os
 import re
 import secrets
-from datetime import datetime, timezone
+import hashlib
+import hmac
+from datetime import datetime, timezone, timedelta
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import text
-from account_store import db, User, SavedKundli
+from account_store import db, User, SavedKundli, LoginFailure
 from astrology_engine import ChartInputError, calculate_chart
 from timezone_utils import (
     AmbiguousLocalTimeError, NonexistentLocalTimeError, local_utc_offset,
@@ -1446,6 +1448,14 @@ def auth_register():
 
 
 @app.route("/api/auth/login", methods=["POST"])
+def _login_fingerprint(email):
+    # HMAC avoids storing raw email addresses or IPs in the throttle table.
+    identity = f"{email}|{request.remote_addr or 'unknown'}".encode("utf-8")
+    secret = str(app.config["SECRET_KEY"]).encode("utf-8")
+    return hmac.new(secret, identity, hashlib.sha256).hexdigest()
+
+
+@app.route("/api/auth/login", methods=["POST"])
 def auth_login():
     csrf_error = _require_csrf()
     if csrf_error:
@@ -1453,9 +1463,30 @@ def auth_login():
     data = request.get_json(silent=True) or {}
     email = str(data.get("email", "")).strip().lower()
     password = str(data.get("password", ""))
+    fingerprint = _login_fingerprint(email)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    window_start = now - timedelta(minutes=15)
+
+    LoginFailure.query.filter(
+        LoginFailure.fingerprint == fingerprint,
+        LoginFailure.attempted_at < window_start,
+    ).delete(synchronize_session=False)
+    recent_failures = LoginFailure.query.filter(
+        LoginFailure.fingerprint == fingerprint,
+        LoginFailure.attempted_at >= window_start,
+    ).count()
+    if recent_failures >= 5:
+        db.session.commit()
+        return jsonify({"error": "Too many failed login attempts. Try again in 15 minutes."}), 429
+
     user = User.query.filter_by(email=email).first()
     if not user or not check_password_hash(user.password_hash, password):
+        db.session.add(LoginFailure(fingerprint=fingerprint, attempted_at=now))
+        db.session.commit()
         return jsonify({"error": "Email or password is incorrect."}), 401
+
+    LoginFailure.query.filter_by(fingerprint=fingerprint).delete(synchronize_session=False)
+    db.session.commit()
     session.clear()
     session["user_id"] = user.id
     session["csrf_token"] = secrets.token_urlsafe(32)
