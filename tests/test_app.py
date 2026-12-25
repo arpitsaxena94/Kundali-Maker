@@ -570,3 +570,34 @@ def test_saved_kundli_endpoints_enforce_auth_csrf_and_input_limits():
     assert deleted.status_code == 200
     assert client.get(f"/api/kundlis/{kundli_id}").status_code == 404
 
+@pytest.mark.parametrize(("payload", "expected_error"), [
+    (
+        {"birth_datetime": "2001-08-14T05:30:00", "latitude": 25.4484, "longitude": 78.5685},
+        "timezone offset",
+    ),
+    (
+        {"birth_datetime": "not-a-date", "latitude": 25.4484, "longitude": 78.5685},
+        "valid ISO-8601",
+    ),
+    (
+        {"birth_datetime": "2001-08-14T05:30:00+05:30", "latitude": float("inf"), "longitude": 78.5685},
+        "finite number",
+    ),
+    (
+        {"birth_datetime": "2001-08-14T05:30:00+05:30", "latitude": 25.4484, "longitude": float("nan")},
+        "finite number",
+    ),
+    (
+        {"birth_datetime": "2001-08-14T05:30:00+05:30", "latitude": 91, "longitude": 78.5685},
+        "between -90 and 90",
+    ),
+    (
+        {"birth_datetime": "2001-08-14T05:30:00+05:30", "latitude": 25.4484, "longitude": 181},
+        "between -180 and 180",
+    ),
+])
+def test_d1_api_returns_safe_400_for_invalid_birth_inputs(payload, expected_error):
+    response = web_app.app.test_client().post("/api/kundli/d1", json=payload)
+    assert response.status_code == 400
+    assert expected_error in response.get_json()["error"]
+
