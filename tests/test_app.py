@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 import requests
+import pytest
 
 import app as web_app
 
