@@ -1551,6 +1551,45 @@ def download_kundli_report():
     d10_chart = build_divisional_chart(chart["ascendant"], chart["planets"], 10, 8)
     d7_analysis = analyze_d7(d7_chart)
     d10_analysis = analyze_d10(d10_chart)
+    additional_vargas = []
+    for division_title, division, analyzer in (
+        ("D2 / Hora — wealth and resources", 2, analyze_d2),
+        ("D3 / Drekkana — courage and siblings", 3, analyze_d3),
+        ("D12 / Dwadashamsha — parents and lineage", 12, analyze_d12),
+    ):
+        division_chart = build_special_divisional_chart(
+            chart["ascendant"], chart["planets"], division
+        )
+        additional_vargas.append((division_title, division_chart, analyzer(division_chart)))
+
+    # Descriptive statistics of the D1 within-sign degrees; not predictive probabilities.
+    degree_values = sorted(
+        float(position["degree"]) + float(position.get("minute", 0)) / 60
+        for position in chart["planets"].values()
+    )
+    if degree_values:
+        degree_mean = sum(degree_values) / len(degree_values)
+        middle = len(degree_values) // 2
+        degree_median = (
+            degree_values[middle] if len(degree_values) % 2
+            else (degree_values[middle - 1] + degree_values[middle]) / 2
+        )
+        rounded_frequency = {}
+        for value in degree_values:
+            key = round(value, 1)
+            rounded_frequency[key] = rounded_frequency.get(key, 0) + 1
+        highest_frequency = max(rounded_frequency.values())
+        degree_modes = [value for value, count in rounded_frequency.items()
+                        if count == highest_frequency and highest_frequency > 1]
+    else:
+        degree_mean = degree_median = 0.0
+        degree_modes = []
+    house_counts = {
+        house: sum(1 for position in chart["planets"].values()
+                   if int(position.get("house", 0)) == house)
+        for house in range(1, 13)
+    }
+    total_planets = sum(house_counts.values())
 
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm,
@@ -1584,7 +1623,26 @@ def download_kundli_report():
         ("PADDING", (0,0), (-1,-1), 5),
         ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
     ]))
-    story.extend([table, Spacer(1, 10), Paragraph("D9 / Navamsha", styles["Heading2"])])
+    story.extend([table, Spacer(1, 10)])
+    story.append(Paragraph("Astrology Data Analytics Summary", styles["Heading2"]))
+    story.append(Paragraph(
+        "D1 planetary degree statistics (within-sign degrees; descriptive only): "
+        f"Mean {degree_mean:.2f}° · Median {degree_median:.2f}° · "
+        f"Mode {', '.join(f'{value:.1f}°' for value in degree_modes) if degree_modes else 'No repeated value'}",
+        styles["BodyText"]))
+    house_rows = [["House", "Planet count", "Observed share"]]
+    house_rows.extend([
+        [str(house), str(count), f"{(count / total_planets * 100):.1f}%" if total_planets else "0.0%"]
+        for house, count in house_counts.items()
+    ])
+    house_table = Table(house_rows, repeatRows=1, colWidths=[35*mm, 55*mm, 55*mm])
+    house_table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+        ("FONTSIZE", (0,0), (-1,-1), 8), ("PADDING", (0,0), (-1,-1), 4),
+    ]))
+    story.extend([house_table, Spacer(1, 10), Paragraph("D9 / Navamsha", styles["Heading2"])])
     d9 = chart["navamsha_d9"]
     story.append(Paragraph(f"<b>Navamsha Lagna:</b> {d9['ascendant']['sign']}", styles["BodyText"]))
     d9_rows = [["Graha", "Navamsha Rashi", "House"]]
@@ -1638,6 +1696,34 @@ def download_kundli_report():
         story.extend([focus_table, Spacer(1, 4),
                       Paragraph(escape(analysis["note"]), styles["Italic"]),
                       Spacer(1, 8)])
+    for division_title, division_chart, analysis in additional_vargas:
+        story.append(Paragraph(division_title, styles["Heading2"]))
+        story.append(Paragraph(
+            f"<b>Divisional Lagna:</b> {escape(division_chart['ascendant']['sign'])}",
+            styles["BodyText"]))
+        varga_rows = [["Graha", "Rashi", "Degree", "House"]]
+        varga_rows.extend([
+            [escape(name), escape(position["sign"]), f"{position['degree']:.2f}°",
+             str(position["house"])]
+            for name, position in division_chart["planets"].items()
+        ])
+        varga_table = Table(varga_rows, repeatRows=1,
+                            colWidths=[32*mm, 45*mm, 35*mm, 25*mm])
+        varga_table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+            ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+            ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+            ("FONTSIZE", (0,0), (-1,-1), 8), ("PADDING", (0,0), (-1,-1), 4),
+        ]))
+        story.extend([varga_table, Spacer(1, 4),
+                      Paragraph(escape(analysis["note"]), styles["Italic"]),
+                      Spacer(1, 8)])
+    story.append(Paragraph(
+        "House percentages show the observed share of planets in this chart only; "
+        "they are not empirical life-outcome probabilities. Mean, median and mode "
+        "describe within-sign planetary degrees, not strength or certainty.",
+        styles["Italic"]))
+    story.append(Spacer(1, 8))
     story.append(Paragraph(
         "D7 and D10 are traditional supporting divisional charts, not certain predictions.",
         styles["Italic"]))
