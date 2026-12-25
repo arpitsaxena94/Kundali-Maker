@@ -1195,3 +1195,77 @@ def test_kundli_dashboard_includes_d7_d10_tabs_and_report_request():
     assert "Image Generation Studio" in html
     assert 'fetch("/generate-image",{method:"POST"' in html
     assert 'fetch("/horoscope?sign="' in html
+
+
+
+def test_astrological_science_metrics_use_ephemeris_units_and_trigonometry():
+    from astro_science_engine import calculate_astrological_science_metrics
+
+    planets = {
+        "Sun": {"longitude": 0.0, "longitude_speed_deg_day": 1.0, "distance_au": 1.0},
+        "Moon": {"longitude": 90.0, "longitude_speed_deg_day": -0.5, "distance_au": 0.00257},
+        "Rahu": {"longitude": 180.0, "longitude_speed_deg_day": -0.05},
+        "Ketu": {"longitude": 270.0, "longitude_speed_deg_day": -0.05},
+    }
+    dasha = {"mahadasha_periods": [
+        {"duration_years": 6}, {"duration_years": 10}, {"duration_years": 7}
+    ]}
+
+    result = calculate_astrological_science_metrics(planets, dasha)
+    motion = {item["name"]: item for item in result["planetary_motion"]}
+
+    assert motion["Sun"]["speed_rad_second"] == pytest.approx(
+        1.0 * math.pi / 180.0 / 86400.0, abs=1e-14
+    )
+    assert motion["Moon"]["retrograde"] is True
+    assert motion["Sun"]["trig_cos"] == pytest.approx(1.0)
+    assert motion["Sun"]["trig_sin"] == pytest.approx(0.0, abs=1e-10)
+    assert motion["Moon"]["trig_sin"] == pytest.approx(1.0)
+    assert len(result["angular_separations"]) == 6
+    pairs = {
+        frozenset((item["first"], item["second"])): item["separation_deg"]
+        for item in result["angular_separations"]
+    }
+    assert pairs[frozenset(("Sun", "Moon"))] == pytest.approx(90.0)
+    assert pairs[frozenset(("Sun", "Rahu"))] == pytest.approx(180.0)
+    assert sum(result["angular_gap_progressions"]["terms"]) == pytest.approx(360.0)
+    assert result["vimshottari_duration_progressions"]["ap"]["differences"] == [4.0, -3.0]
+
+
+def test_astrological_science_gravity_uses_newton_inverse_square_formula():
+    from astro_science_engine import (
+        AU_METRES, BODY_MASSES_KG, EARTH_MASS_KG, G,
+        calculate_astrological_science_metrics,
+    )
+
+    planets = {
+        "Sun": {"longitude": 12.0, "longitude_speed_deg_day": 0.0, "distance_au": 1.0},
+        "Rahu": {"longitude": 192.0, "longitude_speed_deg_day": -0.1},
+        "Ketu": {"longitude": 12.0, "longitude_speed_deg_day": -0.1},
+    }
+    result = calculate_astrological_science_metrics(planets, {"mahadasha_periods": []})
+    gravity = result["newtonian_gravity"]["earth_body_interactions"]
+
+    assert len(gravity) == 1
+    sun = gravity[0]
+    distance_m = AU_METRES
+    expected_acceleration = G * BODY_MASSES_KG["Sun"] / distance_m**2
+    expected_force = EARTH_MASS_KG * expected_acceleration
+    assert sun["acceleration_at_earth_m_s2"] == pytest.approx(expected_acceleration)
+    assert sun["earth_body_force_newton"] == pytest.approx(expected_force)
+    assert sun["log10_force_newton"] == pytest.approx(math.log10(expected_force))
+    assert result["laws_mapping"]["second_law"].startswith("F = ma")
+
+
+def test_astrological_science_metrics_reject_non_finite_ephemeris_inputs():
+    from astro_science_engine import calculate_astrological_science_metrics
+
+    with pytest.raises(ValueError, match="longitude must be finite"):
+        calculate_astrological_science_metrics(
+            {"Sun": {"longitude": float("nan")}}, {"mahadasha_periods": []}
+        )
+    with pytest.raises(ValueError, match="angular speed must be finite"):
+        calculate_astrological_science_metrics(
+            {"Sun": {"longitude": 0.0, "longitude_speed_deg_day": float("inf")}},
+            {"mahadasha_periods": []},
+        )
