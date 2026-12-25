@@ -421,6 +421,9 @@ def test_kundli_pdf_uses_print_friendly_page_chrome_and_spacing():
     assert "topMargin=20*mm, bottomMargin=19*mm" in source
     assert 'styles["Heading2"].keepWithNext = 1' in source
     assert "onFirstPage=draw_page_chrome, onLaterPages=draw_page_chrome" in source
+    assert 'styles["Heading2"].textColor = colors.HexColor("#24518a")' in source
+    assert '("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")])' in source
+    assert source.count('Table(rows, repeatRows=1') >= 1
 
 
 
