@@ -1438,11 +1438,9 @@ def _current_user():
             session.clear()
             return None
         saved_hash = session.get("password_hash")
-        if saved_hash and not hmac.compare_digest(str(saved_hash), str(user.password_hash)):
+        if not saved_hash or not hmac.compare_digest(str(saved_hash), str(user.password_hash)):
             session.clear()
             return None
-        if not saved_hash:
-            session["password_hash"] = user.password_hash
         return user
     except (TypeError, ValueError):
         session.clear()
