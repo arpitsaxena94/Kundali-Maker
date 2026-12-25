@@ -175,6 +175,11 @@ def test_homepage_renders():
     assert b"kundli-planet-analytics.csv" in response.data
     assert b"House Occupancy" in response.data
     assert b"API Connector Matrix" in response.data
+    assert b"Geometric Yantra" in response.data
+    assert b"Planetary Cycle" in response.data
+    assert b"Mahadasha Gantt Timeline" in response.data
+    assert b"Dasha Calendar" in response.data
+    assert b"Vimshottari 120y" in response.data
     assert "षड्बल संकेतक (प्रारंभिक घटक)".encode("utf-8") in response.data
     assert "भावबल संकेतक · 12 भाव".encode("utf-8") in response.data
     assert "अष्टकवर्ग गणना ऑडिट".encode("utf-8") in response.data
