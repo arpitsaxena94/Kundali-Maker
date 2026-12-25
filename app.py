@@ -1170,12 +1170,32 @@ html_template = r"""
             const motionTable=document.createElement("div");motionTable.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px";
             (science.planetary_motion||[]).forEach(item=>{const card=document.createElement("div");card.style.cssText="padding:9px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";const strong=document.createElement("strong");strong.textContent=item.name;const small=document.createElement("p");small.className="km-method";small.textContent=Number(item.longitude).toFixed(3)+"° · "+Number(item.speed_deg_day).toFixed(5)+"°/day"+(item.retrograde?" · वक्री":"");card.append(strong,small);motionTable.append(card);});
             panel.append(motionTable);
+            const svgNS="http://www.w3.org/2000/svg";
+            const makeBarChart=(chartTitle,items,valueKey,signed=false)=>{
+                const chartWrap=document.createElement("div");chartWrap.style.cssText="margin:10px 0;padding:10px;border:1px solid #dbe3ee;border-radius:10px;background:#fff;overflow-x:auto";
+                const chartHeading=document.createElement("strong");chartHeading.textContent=chartTitle;chartWrap.append(chartHeading);
+                const width=680,rowHeight=27,height=Math.max(64,items.length*rowHeight+28),svg=document.createElementNS(svgNS,"svg");
+                svg.setAttribute("viewBox","0 0 "+width+" "+height);svg.setAttribute("role","img");svg.setAttribute("aria-label",chartTitle);svg.style.cssText="width:100%;min-width:320px;height:auto;display:block";
+                const max=Math.max(0.000001,...items.map(item=>Math.abs(Number(item[valueKey])||0)));
+                const zeroX=signed?390:180,scale=signed?190/max:460/max;
+                const axis=document.createElementNS(svgNS,"line");axis.setAttribute("x1",zeroX);axis.setAttribute("x2",zeroX);axis.setAttribute("y1","4");axis.setAttribute("y2",String(height-8));axis.setAttribute("stroke","#64748b");axis.setAttribute("stroke-width","1");svg.append(axis);
+                items.forEach((item,index)=>{
+                    const y=12+index*rowHeight,label=document.createElementNS(svgNS,"text");label.setAttribute("x","4");label.setAttribute("y",String(y+12));label.setAttribute("font-size","11");label.textContent=String(item.name||item.lord);svg.append(label);
+                    const value=Number(item[valueKey])||0,bar=document.createElementNS(svgNS,"rect"),barWidth=Math.max(1,Math.abs(value)*scale);
+                    bar.setAttribute("x",String(signed&&value<0?zeroX-barWidth:zeroX));bar.setAttribute("y",String(y));bar.setAttribute("width",String(barWidth));bar.setAttribute("height","15");bar.setAttribute("rx","3");bar.setAttribute("fill",signed&&value<0?"#d97706":"#2563eb");svg.append(bar);
+                    const text=document.createElementNS(svgNS,"text");text.setAttribute("x",String(signed&&value<0?zeroX-barWidth-5:zeroX+barWidth+5));text.setAttribute("y",String(y+12));text.setAttribute("font-size","10");text.setAttribute("text-anchor",signed&&value<0?"end":"start");text.textContent=value.toFixed(4);svg.append(text);
+                });
+                chartWrap.append(svg);panel.append(chartWrap);
+            };
+            makeBarChart("D1 Planetary Angular Velocity (°/day)",science.planetary_motion||[],"speed_deg_day",true);
             const progressionTitle=document.createElement("h5");progressionTitle.textContent="AP · HP · GP Pattern Analysis · ग्रहों के angular gaps";panel.append(progressionTitle);
             const gapProgression=science.angular_gap_progressions||{};
             const gapSummary=output();gapSummary.textContent="Sorted D1 longitudes के cyclic gaps: "+(gapProgression.terms||[]).map(value=>Number(value).toFixed(2)+"°").join(" · ")+" | AP difference spread: "+(gapProgression.ap?.spread??"N/A")+" | GP ratio spread: "+(gapProgression.gp?.spread??"N/A")+" | HP reciprocal-difference spread: "+(gapProgression.hp?.spread??"N/A");
             const dashaTitle=document.createElement("h5");dashaTitle.textContent="Vimshottari Mahadasha · AP/HP/GP Duration Pattern";panel.append(dashaTitle);
             const dashaProgression=science.vimshottari_duration_progressions||{};
             const dashaSummary=output();dashaSummary.textContent="Actual Mahadasha durations (years): "+(dashaProgression.terms||[]).join(" · ")+" | AP spread: "+(dashaProgression.ap?.spread??"N/A")+" | GP ratio spread: "+(dashaProgression.gp?.spread??"N/A")+" | HP reciprocal spread: "+(dashaProgression.hp?.spread??"N/A");
+            const dashaRows=(chart.vimshottari_dasha?.mahadasha_periods||[]).map(period=>({name:period.lord,value:Number(period.duration_years)}));
+            makeBarChart("Vimshottari Mahadasha Duration (years)",dashaRows,"value",false);
             const gravityTitle=document.createElement("h5");gravityTitle.textContent="Newtonian Gravitation · वास्तविक ephemeris distance";panel.append(gravityTitle);
             const gravityTable=document.createElement("div");gravityTable.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px";
             (science.newtonian_gravity?.earth_body_interactions||[]).forEach(item=>{const card=document.createElement("div");card.style.cssText="padding:10px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";const strong=document.createElement("strong");strong.textContent=item.body;const small=document.createElement("p");small.className="km-method";small.textContent="Distance "+item.distance_au+" AU · g = "+Number(item.acceleration_at_earth_m_s2).toExponential(3)+" m/s² · F(Earth–body) = "+Number(item.earth_body_force_newton).toExponential(3)+" N";card.append(strong,small);gravityTable.append(card);});
