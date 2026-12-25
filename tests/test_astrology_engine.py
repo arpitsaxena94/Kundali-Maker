@@ -34,6 +34,10 @@ def test_astrological_science_metrics_use_ephemeris_speed_distance_and_progressi
     gravity = result["newtonian_gravity"]["earth_body_interactions"]
     assert {item["body"] for item in gravity} == {"Sun", "Moon", "Mars"}
     assert all(item["earth_body_force_newton"] > 0 for item in gravity)
+    assert all("log10_force_newton" in item for item in gravity)
+    assert all(0 < item["logistic_speed_index"] < 1 for item in result["planetary_motion"])
+    assert len(result["angular_separations"]) == 10
+    assert all(-1 <= item["cos_longitude"] <= 1 for item in result["trigonometric_projection"])
     assert "do not validate astrological influence" in result["newtonian_gravity"]["note"]
 
 
