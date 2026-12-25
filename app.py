@@ -1031,6 +1031,65 @@ html_template = r"""
             return panel;
         }
 
+
+        function renderAstroScienceStudio(chart) {
+            const panel=document.createElement("section");
+            panel.style.cssText="margin:18px 0;padding:18px;border:1px solid #b8c8dc;border-radius:14px;background:linear-gradient(145deg,#f8fbff,#fff)";
+            const heading=document.createElement("h3");heading.textContent="Astro + Science + Space Design Studio";
+            const intro=document.createElement("p");intro.className="km-method";intro.textContent="एक ही जगह गणितीय tools, पारंपरिक reflection systems और creative image tools। Vastu/Feng Shui सुझाव सामान्य हैं; भवन-सुरक्षा या विशेषज्ञ वास्तु/डिजाइन सलाह का विकल्प नहीं।";
+            panel.append(heading,intro);
+            const section=(name)=>{const h=document.createElement("h4");h.className="km-subtitle";h.textContent=name;panel.append(h);};
+            const field=(label,type,value)=>{const wrap=document.createElement("label");wrap.style.cssText="display:grid;gap:5px;min-width:130px;flex:1";wrap.textContent=label;const input=document.createElement("input");input.type=type;input.value=value;input.step="any";input.style.cssText="padding:9px;border:1px solid #cbd5e1;border-radius:8px;min-width:0";wrap.append(input);return {wrap,input};};
+            const row=()=>{const el=document.createElement("div");el.style.cssText="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0";panel.append(el);return el;};
+            const button=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="km-button";b.textContent=label;b.addEventListener("click",fn);return b;};
+            const output=()=>{const p=document.createElement("p");p.className="km-method";p.setAttribute("aria-live","polite");panel.append(p);return p;};
+
+            section("Trigonometry · Logarithm · Logistic Calculator");
+            const mathRow=row(), angle=field("Angle (degrees)","number","30"), logValue=field("Log input (x > 0)","number","100"), base=field("Log base (> 0, ≠ 1)","number","10"), logisticX=field("Logistic x","number","0");
+            [angle,logValue,base,logisticX].forEach(x=>mathRow.append(x.wrap));
+            const mathResult=output();
+            mathRow.append(button("Calculate",()=>{
+                const a=Number(angle.input.value),x=Number(logValue.input.value),b=Number(base.input.value),z=Number(logisticX.input.value);
+                if(![a,x,b,z].every(Number.isFinite)||x<=0||b<=0||b===1){mathResult.textContent="Valid numbers दें; log input और base positive हों, base 1 न हो।";return;}
+                const rad=a*Math.PI/180, sigmoid=1/(1+Math.exp(-Math.max(-700,Math.min(700,z))));
+                mathResult.textContent="sin "+Math.sin(rad).toFixed(6)+" · cos "+Math.cos(rad).toFixed(6)+" · tan "+(Math.abs(Math.cos(rad))<1e-10?"undefined":Math.tan(rad).toFixed(6))+" · log base "+b+" ("+x+") = "+(Math.log(x)/Math.log(b)).toFixed(6)+" · logistic σ("+z+") = "+sigmoid.toFixed(6);
+            }));
+
+            section("Tarot · Daily Reflection Card");
+            const tarotCards=[
+                ["The Fool","नई शुरुआत, जिज्ञासा और सोच-समझकर जोखिम।"],["The Magician","कौशल, संसाधन और इरादे को काम में बदलें।"],["The High Priestess","धैर्य रखें; जानकारी और intuition दोनों पर विचार करें।"],["The Empress","देखभाल, विकास और रचनात्मकता को जगह दें।"],["The Emperor","सीमाएँ, योजना और जिम्मेदारी स्पष्ट करें।"],["The Hierophant","परंपरा, सीख और विश्वसनीय मार्गदर्शन पर विचार करें।"],["The Lovers","मूल्यों के अनुरूप चुनाव और ईमानदार संवाद।"],["The Chariot","अनुशासन के साथ दिशा बनाए रखें।"],["Strength","धैर्य और कोमल दृढ़ता अपनाएँ।"],["The Hermit","थोड़ा विराम लेकर आत्मचिंतन करें।"],["Wheel of Fortune","परिवर्तनशील परिस्थितियों के लिए लचीले रहें।"],["Justice","तथ्यों, निष्पक्षता और परिणामों को तौलें।"],["The Hanged Man","दृष्टिकोण बदलकर देखें; जल्दबाजी न करें।"],["Death","किसी पुराने चरण को छोड़कर बदलाव स्वीकारें।"],["Temperance","संतुलन, संयम और क्रमिक सुधार।"],["The Devil","ऐसी आदत पहचानें जो आपकी स्वतंत्रता सीमित करती है।"],["The Tower","कमजोर आधार की समीक्षा और सुरक्षित पुनर्निर्माण।"],["The Star","आशा के साथ छोटे व्यावहारिक कदम।"],["The Moon","अस्पष्टता में अनुमान को तथ्य न मानें।"],["The Sun","स्पष्टता, ऊर्जा और उपलब्धियों को साझा करें।"],["Judgement","सीखों की समीक्षा कर नया निर्णय लें।"],["The World","समापन, एकीकरण और अगले लक्ष्य की तैयारी।"]
+            ];
+            const tarotRow=row(), tarotResult=output();
+            tarotRow.append(button("Draw 1 Card",()=>{const card=tarotCards[Math.floor(Math.random()*tarotCards.length)];tarotResult.textContent=card[0]+" — "+card[1]+" यह आत्मचिंतन का संकेत है, भविष्य की गारंटी नहीं।";}));
+
+            section("Horoscope · Birth-chart Reflection");
+            const birthResult=output();
+            const moonSign=(chart.planets&&chart.planets.Moon&&chart.planets.Moon.sign)||"उपलब्ध नहीं";
+            const maha=(chart.dasha&&chart.dasha.active_mahadasha)||chart.active_mahadasha||"दशा डेटा उपलब्ध नहीं";
+            const antar=(chart.dasha&&chart.dasha.active_antardasha)||chart.active_antardasha||"उपलब्ध नहीं";
+            birthResult.textContent="लग्न: "+(chart.ascendant&&chart.ascendant.sign||"—")+" · चंद्र राशि: "+moonSign+" · सक्रिय महादशा: "+maha+" · अंतरदशा: "+antar+". यह chart-based पारंपरिक reflection है; महत्वपूर्ण निर्णय केवल इससे न लें।";
+            const signRow=row(), zodiac=document.createElement("select");
+            zodiac.style.cssText="padding:9px;border:1px solid #cbd5e1;border-radius:8px;flex:1;min-width:160px";
+            ["aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius","capricorn","aquarius","pisces"].forEach(sign=>{const o=document.createElement("option");o.value=sign;o.textContent=sign[0].toUpperCase()+sign.slice(1);zodiac.append(o);});
+            const daily=output();signRow.append(zodiac,button("Get Daily Horoscope",async()=>{daily.textContent="Loading…";try{const response=await fetch("/horoscope?sign="+encodeURIComponent(zodiac.value));const data=await response.json();if(!response.ok)throw new Error(data.error||"Horoscope unavailable");daily.textContent=data.horoscope+" · सामान्य sun-sign reading; व्यक्तिगत जन्म-कुंडली prediction नहीं।";}catch(e){daily.textContent=e.message||"Horoscope unavailable";}}));
+
+            section("Vastu + Feng Shui · Room & Direction Guide");
+            const spaceRow=row(), room=document.createElement("select"), direction=document.createElement("select"), tradition=document.createElement("select");
+            [ ["Room",room,[["living","Living room"],["bedroom","Bedroom"],["study","Study / office"],["kitchen","Kitchen"],["entrance","Main entrance"]]], ["Facing / direction",direction,[["north","North"],["north-east","North-East"],["east","East"],["south-east","South-East"],["south","South"],["south-west","South-West"],["west","West"],["north-west","North-West"]]], ["Tradition",tradition,[["vastu","Vastu"],["fengshui","Feng Shui"],["both","Compare both"]] ] ].forEach(([label,select,items])=>{const wrap=document.createElement("label");wrap.style.cssText="display:grid;gap:5px;flex:1;min-width:140px";wrap.textContent=label;select.style.cssText="padding:9px;border:1px solid #cbd5e1;border-radius:8px";items.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;select.append(o);});wrap.append(select);spaceRow.append(wrap);});
+            const spaceResult=output();
+            spaceRow.append(button("Show Space Guidance",()=>{const roomName=room.options[room.selectedIndex].text,d=direction.value,t=tradition.value;const vastu={north:"उत्तर दिशा को साफ, खुला और व्यवस्थित रखें; प्राकृतिक रोशनी व clutter पर ध्यान दें।", "north-east":"ईशान क्षेत्र हल्का, शांत और अव्यवस्था-मुक्त रखें।",east:"पूर्व दिशा में सुबह की रोशनी और खुलापन उपयोगी हो सकता है।","south-east":"अग्नि/किचन क्षेत्र में ventilation, fire safety और साफ-सफाई प्राथमिकता दें।",south:"दक्षिण दिशा में सुरक्षित, स्थिर storage और पर्याप्त रोशनी रखें。","south-west":"भारी furniture को स्थिर रखें; bedroom में आराम और privacy को प्राथमिकता दें。",west:"पश्चिम दिशा में glare और गर्मी नियंत्रित करें。","north-west":"हवा का प्रवाह और पर्याप्त ventilation बनाए रखें。"};const feng={north:"पानी के तत्व के प्रतीक और शांत रंगों को सीमित, संतुलित रूप में उपयोग करें。","north-east":"शांत कोना, प्राकृतिक प्रकाश और कम clutter रखें。",east:"प्राकृतिक रोशनी, पौधे और fresh-air flow पर ध्यान दें。","south-east":"ऊर्जा/गतिविधि क्षेत्र में सुरक्षित lighting और electrical व्यवस्था रखें。",south:"गर्म प्रकाश और संतुलित रंगों से आरामदायक माहौल बनाएं。","south-west":"स्थिरता, जोड़ी में सजावट और शांत रंगों पर विचार करें。",west:"रचनात्मकता के लिए साफ surfaces और धातु के छोटे accents रखें。","north-west":"हवादार, लचीला और व्यवस्थित स्थान बनाएँ。"};let textValue=roomName+" · "+direction.options[direction.selectedIndex].text+"\n";if(t!=="fengshui")textValue+="Vastu-inspired: "+vastu[d]+"\n";if(t!=="vastu")textValue+="Feng Shui-inspired: "+feng[d]+"\n";textValue+="पहले ventilation, daylight, accessibility, electrical/fire safety और वास्तविक उपयोगिता को प्राथमिकता दें। ये सांस्कृतिक design traditions हैं, वैज्ञानिक रूप से सिद्ध परिणामों का दावा नहीं।";spaceResult.textContent=textValue;}));
+
+            section("Image Generation Studio");
+            const imageRow=row(), promptWrap=document.createElement("label");promptWrap.style.cssText="display:grid;gap:5px;flex:1;min-width:220px";promptWrap.textContent="Image prompt";
+            const prompt=document.createElement("textarea");prompt.rows=3;prompt.maxLength=1000;prompt.placeholder="e.g. elegant Vedic zodiac mandala, blue and gold, intricate geometric line art";prompt.style.cssText="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px";promptWrap.append(prompt);imageRow.append(promptWrap);
+            const imageStatus=output(), imageBox=document.createElement("div");imageBox.style.cssText="margin-top:10px";panel.append(imageBox);
+            imageRow.append(button("Generate Image",async()=>{const textValue=prompt.value.trim();if(!textValue){imageStatus.textContent="पहले image prompt लिखें।";return;}imageStatus.textContent="Generating image…";imageBox.replaceChildren();try{const response=await fetch("/generate-image?prompt="+encodeURIComponent(textValue));const data=await response.json();if(!response.ok)throw new Error(data.error||"Image generation failed");const img=document.createElement("img");img.src="data:"+(data.content_type||"image/jpeg")+";base64,"+data.image_data;img.alt="Generated astrology artwork";img.style.cssText="max-width:100%;height:auto;border-radius:12px";imageBox.append(img);imageStatus.textContent="Image generated."; }catch(e){imageStatus.textContent=e.message||"Image generation unavailable. Configure the image provider on the server.";}}));
+            imageRow.append(button("Copy Prompt",async()=>{try{await navigator.clipboard.writeText(prompt.value);imageStatus.textContent="Prompt copied.";}catch(e){imageStatus.textContent="Clipboard permission unavailable; select and copy the prompt manually.";}}));
+            const disclaimer=document.createElement("p");disclaimer.className="km-method";disclaimer.textContent="Tarot, horoscope, Vastu और Feng Shui सामग्री सांस्कृतिक/आत्मचिंतनात्मक है। यह चिकित्सा, कानूनी, वित्तीय या सुरक्षा सलाह नहीं है। Image generation तभी चलेगा जब server पर image provider token configured हो।";
+            panel.append(disclaimer);
+            return panel;
+        }
+
         kundliForm.addEventListener("submit", async (event) => {
             event.preventDefault();
             kundliStatus.textContent = "Calculating your Vedic Kundli...";
@@ -1296,7 +1355,8 @@ html_template = r"""
                     } finally { saveButton.disabled = false; }
                 });
                 const analyticsPanel = renderAstrologyAnalytics(chart);
-                kundliOutput.append(heading, details, analyticsPanel, divisionalPanel, additionalVargaPanel, pdfButton, saveButton);
+                const studioPanel = renderAstroScienceStudio(chart);
+                kundliOutput.append(heading, details, analyticsPanel, studioPanel, divisionalPanel, additionalVargaPanel, pdfButton, saveButton);
             } catch (error) {
                 kundliStatus.textContent = error.message || "Kundli calculation failed.";
             }
