@@ -947,6 +947,100 @@ html_template = r"""
                     divisionalStatus.textContent = "D7/D10 रिपोर्ट उपलब्ध नहीं: " + (divisionalError.message || "Calculation failed.");
                     divisionalTabs.hidden = true;
                 }
+
+                const additionalVargaPanel = document.createElement("section");
+                additionalVargaPanel.className = "km-dashboard";
+                const additionalHeading = document.createElement("h3");
+                additionalHeading.className = "km-subtitle";
+                additionalHeading.textContent = "More Varga Charts · D2, D3 और D12";
+                const additionalIntro = document.createElement("p");
+                additionalIntro.className = "km-method";
+                additionalIntro.textContent = "D2 धन-संसाधन, D3 प्रयास-सहोदर और D12 माता-पिता/वंश परंपरा के पारंपरिक संकेत दिखाते हैं।";
+                const additionalStatus = document.createElement("p");
+                additionalStatus.className = "km-method";
+                additionalStatus.setAttribute("role", "status");
+                const additionalTabs = document.createElement("div");
+                additionalTabs.className = "km-tabs";
+                const additionalContent = document.createElement("div");
+                const additionalDefinitions = [
+                    ["D2", "d2_hora", "Hora · धन-संसाधन"],
+                    ["D3", "d3_drekkana", "Drekkana · प्रयास-सहोदर"],
+                    ["D12", "d12_dwadashamsha", "Dwadashamsha · माता-पिता/वंश"]
+                ];
+                const additionalButtons = {};
+                additionalDefinitions.forEach(([key, reportKey, label]) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.textContent = label;
+                    button.addEventListener("click", () => {
+                        if (additionalVargaPanel.dataset.report) {
+                            renderAdditionalVarga(JSON.parse(additionalVargaPanel.dataset.report), key);
+                        }
+                    });
+                    additionalButtons[key] = button;
+                    additionalTabs.append(button);
+                });
+                function renderAdditionalVarga(report, key) {
+                    const selected = report.vargas[additionalDefinitions.find(item => item[0] === key)[1]];
+                    const divisionChart = selected.chart;
+                    const analysis = selected.analysis;
+                    Object.entries(additionalButtons).forEach(([name, button]) => button.classList.toggle("active", name === key));
+                    additionalContent.replaceChildren();
+                    const lagna = document.createElement("p");
+                    lagna.className = "km-method";
+                    lagna.textContent = key + " लग्न: " + divisionChart.ascendant.sign;
+                    additionalContent.append(lagna);
+                    const table = document.createElement("table");
+                    table.className = "km-table";
+                    const head = document.createElement("thead");
+                    const headRow = document.createElement("tr");
+                    ["ग्रह", "राशि", "अंश", "भाव"].forEach(label => {
+                        const th = document.createElement("th"); th.textContent = label; headRow.append(th);
+                    });
+                    head.append(headRow); table.append(head);
+                    const body = document.createElement("tbody");
+                    Object.entries(divisionChart.planets).forEach(([name, position]) => {
+                        const row = document.createElement("tr");
+                        [name, position.sign, Number(position.degree).toFixed(2) + "°", String(position.house)].forEach(value => {
+                            const td = document.createElement("td"); td.textContent = value; row.append(td);
+                        });
+                        body.append(row);
+                    });
+                    table.append(body); additionalContent.append(table);
+                    const focusTitle = document.createElement("h4");
+                    focusTitle.textContent = "मुख्य भाव एवं भावेश";
+                    additionalContent.append(focusTitle);
+                    analysis.focus_houses.forEach(row => {
+                        const card = document.createElement("article");
+                        card.className = "km-dasha";
+                        const title = document.createElement("strong");
+                        title.textContent = "भाव " + row.house + " · " + row.label + " · " + row.sign;
+                        const detail = document.createElement("small");
+                        detail.textContent = "भावेश " + row.lord + " — " + row.lord_sign +
+                            " (भाव " + row.lord_house + ") · स्थित ग्रह: " + (row.occupants.join(", ") || "कोई नहीं");
+                        card.append(title, detail); additionalContent.append(card);
+                    });
+                    const note = document.createElement("p");
+                    note.className = "km-method";
+                    note.textContent = analysis.note + " " + report.interpretation_note;
+                    additionalContent.append(note);
+                }
+                additionalVargaPanel.append(additionalHeading, additionalIntro, additionalStatus, additionalTabs, additionalContent);
+                try {
+                    const additionalResponse = await fetch("/api/kundli/vargas", {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify(payload)
+                    });
+                    const additionalReport = await additionalResponse.json();
+                    if (!additionalResponse.ok) throw new Error(additionalReport.error || "D2/D3/D12 calculation failed.");
+                    additionalVargaPanel.dataset.report = JSON.stringify(additionalReport);
+                    additionalStatus.textContent = "D2, D3 और D12 गणना सफल · Parashari divisional method";
+                    renderAdditionalVarga(additionalReport, "D2");
+                } catch (additionalError) {
+                    additionalStatus.textContent = "D2/D3/D12 रिपोर्ट उपलब्ध नहीं: " + (additionalError.message || "Calculation failed.");
+                    additionalTabs.hidden = true;
+                }
                 const pdfButton = document.createElement("button");
                 pdfButton.type = "button";
                 pdfButton.textContent = "Download Kundli PDF";
@@ -1001,7 +1095,7 @@ html_template = r"""
                         kundliStatus.textContent = error.message || "Could not save Kundli. Please login first.";
                     } finally { saveButton.disabled = false; }
                 });
-                kundliOutput.append(heading, details, divisionalPanel, pdfButton, saveButton);
+                kundliOutput.append(heading, details, divisionalPanel, additionalVargaPanel, pdfButton, saveButton);
             } catch (error) {
                 kundliStatus.textContent = error.message || "Kundli calculation failed.";
             }
