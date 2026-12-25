@@ -808,3 +808,118 @@ def test_login_failures_store_only_hmac_fingerprint_not_raw_identity():
         assert all(char in "0123456789abcdef" for char in fingerprint)
         assert email not in fingerprint
         assert "127.0.0.1" not in fingerprint
+
+
+def test_password_reset_hashes_token_is_single_use_and_revokes_old_sessions(monkeypatch):
+    import uuid
+    from datetime import datetime, timezone, timedelta
+    from werkzeug.security import check_password_hash
+
+    email = f"password-reset-{uuid.uuid4().hex}@example.com"
+    old_password = "OldStrongPass123!"
+    new_password = "NewStrongPass456!"
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    registered = client.post("/api/auth/register", json={
+        "email": email, "password": old_password
+    }, headers={"X-CSRF-Token": csrf})
+    assert registered.status_code == 201
+
+    old_session = web_app.app.test_client()
+    old_csrf = old_session.get("/api/auth/csrf").get_json()["csrf_token"]
+    logged_in = old_session.post("/api/auth/login", json={
+        "email": email, "password": old_password
+    }, headers={"X-CSRF-Token": old_csrf})
+    assert logged_in.status_code == 200
+
+    sent = {}
+    def capture_email(user, raw_token):
+        assert user.email == email
+        sent["token"] = raw_token
+        return True
+    monkeypatch.setattr(web_app, "_send_password_reset_email", capture_email)
+
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    requested = client.post("/api/auth/password-reset/request", json={"email": email},
+                            headers={"X-CSRF-Token": csrf})
+    assert requested.status_code == 200
+    unknown = client.post("/api/auth/password-reset/request", json={
+        "email": f"missing-{uuid.uuid4().hex}@example.com"
+    }, headers={"X-CSRF-Token": csrf})
+    assert unknown.status_code == 200
+    assert unknown.get_json() == requested.get_json()
+    assert sent["token"]
+
+    with web_app.app.app_context():
+        record = web_app.PasswordResetToken.query.order_by(
+            web_app.PasswordResetToken.id.desc()
+        ).first()
+        assert record is not None
+        assert record.token_hash != sent["token"]
+        assert len(record.token_hash) == 64
+        assert record.expires_at > datetime.now(timezone.utc).replace(tzinfo=None)
+
+    completed = client.post("/api/auth/password-reset/complete", json={
+        "token": sent["token"], "new_password": new_password
+    }, headers={"X-CSRF-Token": csrf})
+    assert completed.status_code == 200
+    assert client.get("/api/auth/me").get_json()["user"] is None
+    assert old_session.get("/api/auth/me").get_json()["user"] is None
+
+    fresh_csrf = old_session.get("/api/auth/csrf").get_json()["csrf_token"]
+    new_login = old_session.post("/api/auth/login", json={
+        "email": email, "password": new_password
+    }, headers={"X-CSRF-Token": fresh_csrf})
+    assert new_login.status_code == 200
+
+    replay_csrf = new_login.get_json()["csrf_token"]
+    replay = old_session.post("/api/auth/password-reset/complete", json={
+        "token": sent["token"], "new_password": "AnotherStrong789!"
+    }, headers={"X-CSRF-Token": replay_csrf})
+    assert replay.status_code == 400
+
+    with web_app.app.app_context():
+        user = web_app.User.query.filter_by(email=email).first()
+        assert check_password_hash(user.password_hash, new_password)
+
+
+def test_password_reset_rejects_missing_csrf_weak_password_and_expired_token():
+    import uuid
+    from datetime import datetime, timezone, timedelta
+    import hashlib
+
+    email = f"expired-reset-{uuid.uuid4().hex}@example.com"
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    registered = client.post("/api/auth/register", json={
+        "email": email, "password": "OldStrongPass123!"
+    }, headers={"X-CSRF-Token": csrf})
+    assert registered.status_code == 201
+
+    no_csrf = client.post("/api/auth/password-reset/request", json={"email": email})
+    assert no_csrf.status_code == 400
+
+    weak = client.post("/api/auth/password-reset/complete", json={
+        "token": "arbitrary-token", "new_password": "short"
+    }, headers={"X-CSRF-Token": csrf})
+    assert weak.status_code == 400
+    assert "10 and 128" in weak.get_json()["error"]
+
+    raw_token = "expired-token-for-test"
+    with web_app.app.app_context():
+        user = web_app.User.query.filter_by(email=email).first()
+        expired = web_app.PasswordResetToken(
+            user_id=user.id,
+            token_hash=hashlib.sha256(raw_token.encode("utf-8")).hexdigest(),
+            request_fingerprint="a" * 64,
+            created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=2),
+            expires_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=1),
+        )
+        web_app.db.session.add(expired)
+        web_app.db.session.commit()
+
+    expired_response = client.post("/api/auth/password-reset/complete", json={
+        "token": raw_token, "new_password": "NewStrongPass456!"
+    }, headers={"X-CSRF-Token": csrf})
+    assert expired_response.status_code == 400
+    assert "invalid or expired" in expired_response.get_json()["error"]
