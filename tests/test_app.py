@@ -146,6 +146,8 @@ def test_homepage_renders():
     assert "AP · HP · GP Pattern Analysis".encode("utf-8") in response.data
     assert "Vimshottari Mahadasha · AP/HP/GP Duration Pattern".encode("utf-8") in response.data
     assert "Newtonian Gravitation".encode("utf-8") in response.data
+    assert "D1 Planetary Angular Velocity".encode("utf-8") in response.data
+    assert "Vimshottari Mahadasha Duration".encode("utf-8") in response.data
     assert b"Horoscope & Image Generator" in response.data
     assert b"Generate Vedic Kundli" in response.data
     assert b"kundliForm.addEventListener" in response.data
