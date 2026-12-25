@@ -2025,6 +2025,7 @@ def download_kundli_report():
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+    from reportlab.platypus import Flowable
 
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -2122,6 +2123,19 @@ def download_kundli_report():
     styles["Heading2"].borderPadding = (0, 0, 5, 7)
     styles["Heading3"].textColor = colors.HexColor("#355b83")
     styles["Heading3"].keepWithNext = 1
+    class BookmarkedParagraph(Paragraph):
+        def __init__(self, text, style, bookmark):
+            super().__init__(text, style)
+            self.bookmark = bookmark
+
+        def draw(self):
+            self.canv.bookmarkPage(self.bookmark)
+            self.canv.addOutlineEntry(self.getPlainText(), self.bookmark, level=0, closed=False)
+            super().draw()
+
+    def section_heading(title, bookmark):
+        return BookmarkedParagraph(escape(str(title)), styles["Heading2"], bookmark)
+
     styles.add(ParagraphStyle(name="ReportTitle", parent=styles["Title"], alignment=TA_CENTER,
                                textColor=colors.HexColor("#24518a"), spaceAfter=12, fontSize=20, leading=25))
     story = [Paragraph("Vedic Kundli Report", styles["ReportTitle"])]
@@ -2132,7 +2146,27 @@ def download_kundli_report():
     story.append(Paragraph(f"<b>Coordinates:</b> {chart['birth']['latitude']}, {chart['birth']['longitude']}", styles["BodyText"]))
     story.append(Paragraph(f"<b>Calculation:</b> Sidereal zodiac · Lahiri ayanamsha · Whole Sign houses", styles["BodyText"]))
     story.append(Spacer(1, 8))
-    story.append(Paragraph("D1 / Rashi Chart", styles["Heading2"]))
+    story.append(Paragraph("Contents", styles["Heading2"]))
+    contents = [
+        ("D1 / Rashi Chart", "section-d1"),
+        ("Astrology Data Analytics Summary", "section-analytics"),
+        ("D9 / Navamsha", "section-d9"),
+        ("D7 / Saptamsha", "section-d7"),
+        ("D10 / Dashamsha", "section-d10"),
+        ("D2 / Hora", "section-d2"),
+        ("D3 / Drekkana", "section-d3"),
+        ("D12 / Dwadashamsha", "section-d12"),
+        ("Vimshottari Mahadasha", "section-dasha"),
+        ("Ashtakavarga (D1)", "section-ashtakavarga"),
+        ("Ashtakavarga Shodhana", "section-shodhana"),
+        ("Ashtakavarga Pinda Sadhana", "section-pinda"),
+    ]
+    for label, bookmark in contents:
+        story.append(Paragraph(
+            f'<link href="#{bookmark}" color="#24518a">{escape(label)}</link>',
+            styles["BodyText"]))
+    story.append(Spacer(1, 10))
+    story.append(section_heading("D1 / Rashi Chart", "section-d1"))
     asc = chart["ascendant"]
     story.append(Paragraph(f"<b>Lagna:</b> {asc['sign']} {asc['degree_text']}", styles["BodyText"]))
     rows = [["Graha", "Rashi", "Degree", "Nakshatra / Pada", "House"]]
@@ -2152,7 +2186,7 @@ def download_kundli_report():
         ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
     ]))
     story.extend([table, Spacer(1, 10)])
-    story.append(Paragraph("Astrology Data Analytics Summary", styles["Heading2"]))
+    story.append(section_heading("Astrology Data Analytics Summary", "section-analytics"))
     story.append(Paragraph(
         "D1 planetary degree statistics (within-sign degrees; descriptive only): "
         f"Mean {degree_mean:.2f}° · Median {degree_median:.2f}° · "
@@ -2171,7 +2205,7 @@ def download_kundli_report():
         ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
         ("FONTSIZE", (0,0), (-1,-1), 8), ("PADDING", (0,0), (-1,-1), 4),
     ]))
-    story.extend([house_table, Spacer(1, 10), Paragraph("D9 / Navamsha", styles["Heading2"])])
+    story.extend([house_table, Spacer(1, 10), section_heading("D9 / Navamsha", "section-d9")])
     d9 = chart["navamsha_d9"]
     story.append(Paragraph(f"<b>Navamsha Lagna:</b> {d9['ascendant']['sign']}", styles["BodyText"]))
     d9_rows = [["Graha", "Navamsha Rashi", "House"]]
@@ -2189,7 +2223,7 @@ def download_kundli_report():
         ("D7 / Saptamsha — family and creative lineage", d7_chart, d7_analysis),
         ("D10 / Dashamsha — career and karma", d10_chart, d10_analysis),
     ):
-        story.append(Paragraph(division_title, styles["Heading2"]))
+        story.append(section_heading(division_title, "section-" + ("d7" if division_title.startswith("D7") else "d10")))
         story.append(Paragraph(
             f"<b>Divisional Lagna:</b> {escape(division_chart['ascendant']['sign'])}",
             styles["BodyText"]))
@@ -2229,7 +2263,7 @@ def download_kundli_report():
                       Paragraph(escape(analysis["note"]), styles["Italic"]),
                       Spacer(1, 8)])
     for division_title, division_chart, analysis in additional_vargas:
-        story.append(Paragraph(division_title, styles["Heading2"]))
+        story.append(section_heading(division_title, "section-" + ("d2" if division_title.startswith("D2") else "d3" if division_title.startswith("D3") else "d12")))
         story.append(Paragraph(
             f"<b>Divisional Lagna:</b> {escape(division_chart['ascendant']['sign'])}",
             styles["BodyText"]))
@@ -2261,7 +2295,7 @@ def download_kundli_report():
         "D7 and D10 are traditional supporting divisional charts, not certain predictions.",
         styles["Italic"]))
     story.append(Spacer(1, 8))
-    story.append(Paragraph("Vimshottari Mahadasha", styles["Heading2"]))
+    story.append(section_heading("Vimshottari Mahadasha", "section-dasha"))
     dashas = chart["vimshottari_dasha"]
     story.append(Paragraph(
         f"<b>Birth Nakshatra:</b> {dashas['birth_nakshatra']} · "
@@ -2277,7 +2311,7 @@ def download_kundli_report():
         ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTSIZE", (0,0), (-1,-1), 8),
         ("PADDING", (0,0), (-1,-1), 5),
     ]))
-    story.extend([dasha_table, Spacer(1, 10), Paragraph("Ashtakavarga (D1)", styles["Heading2"])])
+    story.extend([dasha_table, Spacer(1, 10), section_heading("Ashtakavarga (D1)", "section-ashtakavarga")])
     ashta = chart["ashtakavarga_d1"]
     story.append(Paragraph(
         f"<b>Sarvashtakavarga total:</b> {ashta['sarvashtakavarga']['total_bindus']} bindus",
@@ -2304,7 +2338,7 @@ def download_kundli_report():
     story.extend([ashta_table, Spacer(1, 10)])
     shodhana = chart.get("ashtakavarga_shodhana_d1", {})
     if shodhana:
-        story.append(Paragraph("Ashtakavarga Shodhana (SAV)", styles["Heading2"]))
+        story.append(section_heading("Ashtakavarga Shodhana (SAV)", "section-shodhana"))
         shodhana_rows = [["House", "Sign", "Trikona SAV", "Ekadhipatya SAV"]]
         tri_rows = shodhana.get("trikona_shodhana", {}).get("sarvashtakavarga", {}).get("by_house", [])
         eka_rows = shodhana.get("ekadhipatya_shodhana", {}).get("sarvashtakavarga", {}).get("by_house", [])
@@ -2325,7 +2359,7 @@ def download_kundli_report():
                       Paragraph(escape(shodhana.get("note", "")), styles["Italic"])])
     pinda = chart.get("ashtakavarga_pinda_d1", {})
     if pinda:
-        story.append(Paragraph("Ashtakavarga Pinda Sadhana", styles["Heading2"]))
+        story.append(section_heading("Ashtakavarga Pinda Sadhana", "section-pinda"))
         for variant_key, variant_title in (
             ("prose_reading", "BPHS prose multiplier reading"),
             ("parenthetical_table_reading", "BPHS parenthetical multiplier-table reading"),
