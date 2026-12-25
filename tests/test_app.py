@@ -1150,6 +1150,8 @@ def test_kundli_dashboard_includes_d7_d10_tabs_and_report_request():
     assert "Astro + Science + Space Design Studio" in html
     assert "Trigonometry · Logarithm · Logistic Calculator" in html
     assert "Tarot · Daily Reflection Card" in html
+    assert "Past · Present · Future" in html
+    assert "तीनों कार्ड अलग-अलग चुने गए हैं" in html
     assert "Horoscope · Birth-chart Reflection" in html
     assert "Vastu + Feng Shui · Room & Direction Guide" in html
     assert "Image Generation Studio" in html
