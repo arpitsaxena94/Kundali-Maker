@@ -2026,6 +2026,7 @@ def download_kundli_report():
     from reportlab.lib.units import mm
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
     from reportlab.platypus import Flowable
+    from reportlab.platypus.tableofcontents import TableOfContents
 
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -2106,11 +2107,6 @@ def download_kundli_report():
         canvas.line(16*mm, 13*mm, page_width - 16*mm, 13*mm)
         canvas.restoreState()
 
-    doc = SimpleDocTemplate(
-        buffer, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm,
-        topMargin=20*mm, bottomMargin=19*mm, title="Vedic Kundli Report",
-        author="Kundali Maker", pageCompression=1,
-    )
     styles = getSampleStyleSheet()
     styles["Normal"].fontSize = 9
     styles["Normal"].leading = 13
@@ -2138,6 +2134,16 @@ def download_kundli_report():
 
     def section_heading(title, bookmark):
         return BookmarkedParagraph(escape(str(title)), styles["Heading2"], bookmark)
+    class KundliReportDocTemplate(SimpleDocTemplate):
+        def afterFlowable(self, flowable):
+            if isinstance(flowable, BookmarkedParagraph) and flowable.bookmark != "report-contents":
+                self.notify("TOCEntry", (0, flowable.getPlainText(), self.page, flowable.bookmark))
+
+    doc = KundliReportDocTemplate(
+        buffer, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm,
+        topMargin=20*mm, bottomMargin=19*mm, title="Vedic Kundli Report",
+        author="Kundali Maker", pageCompression=1,
+    )
 
     styles.add(ParagraphStyle(name="ReportTitle", parent=styles["Title"], alignment=TA_CENTER,
                                textColor=colors.HexColor("#24518a"), spaceAfter=12, fontSize=20, leading=25))
@@ -2150,24 +2156,14 @@ def download_kundli_report():
     story.append(Paragraph(f"<b>Calculation:</b> Sidereal zodiac · Lahiri ayanamsha · Whole Sign houses", styles["BodyText"]))
     story.append(Spacer(1, 8))
     story.append(section_heading("Contents", "report-contents"))
-    contents = [
-        ("D1 / Rashi Chart", "section-d1"),
-        ("Astrology Data Analytics Summary", "section-analytics"),
-        ("D9 / Navamsha", "section-d9"),
-        ("D7 / Saptamsha", "section-d7"),
-        ("D10 / Dashamsha", "section-d10"),
-        ("D2 / Hora", "section-d2"),
-        ("D3 / Drekkana", "section-d3"),
-        ("D12 / Dwadashamsha", "section-d12"),
-        ("Vimshottari Mahadasha", "section-dasha"),
-        ("Ashtakavarga (D1)", "section-ashtakavarga"),
-        ("Ashtakavarga Shodhana", "section-shodhana"),
-        ("Ashtakavarga Pinda Sadhana", "section-pinda"),
-    ]
-    for label, bookmark in contents:
-        story.append(Paragraph(
-            f'<link href="#{bookmark}" color="#24518a">{escape(label)}</link>',
-            styles["BodyText"]))
+    toc_style = ParagraphStyle(
+        name="ReportTOCEntry", parent=styles["BodyText"], fontSize=9, leading=15,
+        textColor=colors.HexColor("#24518a"), spaceBefore=1, spaceAfter=2,
+    )
+    toc = TableOfContents()
+    toc.levelStyles = [toc_style]
+    toc.dotsMinLevel = 0
+    story.append(toc)
     story.append(Spacer(1, 10))
     story.append(section_heading("D1 / Rashi Chart", "section-d1"))
     asc = chart["ascendant"]
@@ -2394,7 +2390,7 @@ def download_kundli_report():
     story.extend([Paragraph(escape(ashta["interpretation_note"]), styles["Italic"]),
                   Spacer(1, 8),
                   Paragraph("Note: This report presents traditional Vedic astrology calculations. Interpretations are indicative, not guaranteed predictions.", styles["Italic"])])
-    doc.build(story, onFirstPage=draw_page_chrome, onLaterPages=draw_page_chrome)
+    doc.multiBuild(story, onFirstPage=draw_page_chrome, onLaterPages=draw_page_chrome)
     buffer.seek(0)
     from flask import send_file
     return send_file(buffer, mimetype="application/pdf", as_attachment=True,
