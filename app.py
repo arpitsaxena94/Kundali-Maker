@@ -189,11 +189,61 @@ html_template = r"""
         .km-dasha small{color:#64748b}
         .km-subtitle{color:#334155;text-align:left;margin:22px 0 10px;font-size:18px}
         .km-method{font-size:12px;color:#64748b;margin-top:14px;line-height:1.5}
+
+        /* UX refresh: responsive workspace shell */
+        body{padding:0;background:#f4f7fb;color:#172b45;display:block;min-height:100vh}
+        .container{max-width:1240px;width:calc(100% - 40px);margin:28px auto 56px;padding:0 0 32px;background:transparent;box-shadow:none;border-radius:0}
+        .km-topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 22px;background:#fff;border:1px solid #e1e8f0;border-radius:16px;box-shadow:0 5px 22px rgba(28,54,85,.05);margin-bottom:22px}
+        .km-brand{display:flex;align-items:center;gap:11px;color:#183b67;font-weight:700;letter-spacing:.02em}
+        .km-brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#e8f0fb;color:#24518a;font-size:20px}
+        .km-topnav{display:flex;gap:8px;flex-wrap:wrap}
+        .km-topnav a{padding:9px 12px;border-radius:9px;color:#34516f;text-decoration:none;font-size:13px;font-weight:600}
+        .km-topnav a:hover{background:#edf3fa;color:#173f70}
+        .container>h1{display:none}
+        #accountPanel,.container>section{margin:0 0 22px!important;padding:24px!important;background:#fff!important;border:1px solid #e1e8f0!important;border-radius:16px!important;box-shadow:0 5px 22px rgba(28,54,85,.045)}
+        #accountPanel h2,#accountPanel h3,.container>section h2{color:#183b67;text-align:left;margin:0 0 12px}
+        #accountPanel>p:first-of-type,.container>section>p{color:#64748b;line-height:1.6}
+        #accountControls{max-width:none!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px!important}
+        #accountControls label,#kundliForm label,#completePasswordReset label{display:flex;flex-direction:column;gap:6px;color:#334b66;font-size:13px;font-weight:600}
+        input,select{width:100%;min-height:44px;padding:10px 12px!important;border:1px solid #cbd7e5!important;border-radius:9px!important;background:#fff!important;color:#1e293b;font:inherit;box-sizing:border-box}
+        input:focus,select:focus{outline:3px solid rgba(49,111,179,.15);border-color:#3978b9!important}
+        button{border-radius:9px!important;box-shadow:none!important;font-weight:600}
+        button:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(36,81,138,.13)!important}
+        #registerAccount,#loginAccount,#kundliForm button[type=submit],#requestPasswordReset{background:#24518a}
+        #logoutAccount,#completePasswordResetButton{background:#e8eef7;color:#24466f}
+        #savedKundlis{padding:12px;border:1px dashed #cbd7e5;border-radius:10px;background:#f8fafc;color:#64748b}
+        .container>hr{display:none}
+        #kundliForm{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;align-items:end}
+        #kundliForm>label:nth-of-type(1),#kundliForm>label:nth-of-type(4){grid-column:1/-1}
+        #searchBirthPlace,#kundliForm>small,#placeResults,#placeSelected{grid-column:1/-1}
+        #searchBirthPlace{justify-self:start;background:#e8eef7;color:#24466f}
+        #placeSelected{margin:0;padding:10px 12px;background:#f5f8fc;border-radius:8px;color:#52677f;font-size:13px}
+        #kundliForm>button[type=submit]{grid-column:1/-1;justify-self:end;min-width:210px}
+        #kundliStatus:empty,#kundliOutput:empty{display:none}
+        #kundliOutput{margin-top:18px}
+        .container>.section-title{text-align:left;color:#183b67;margin:30px 0 12px}
+        .controls{justify-content:flex-start;background:#fff;border:1px solid #e1e8f0;border-radius:14px;padding:16px}
+        .controls select{max-width:260px}
+        #result,#imageResult{background:#fff;border-color:#e1e8f0}
+        @media(max-width:760px){
+          .container{width:calc(100% - 24px);margin:12px auto 32px}
+          .km-topbar{align-items:flex-start;flex-direction:column;padding:14px}
+          .km-topnav{width:100%}.km-topnav a{padding:8px 9px}
+          #accountPanel,.container>section{padding:17px!important}
+          #accountControls{grid-template-columns:1fr}
+          #kundliForm{grid-template-columns:1fr!important}
+          #kundliForm>label,#kundliForm>small,#kundliForm>button,#placeResults,#placeSelected{grid-column:1!important}
+          #kundliForm>button[type=submit]{width:100%;justify-self:stretch}
+          .controls{align-items:stretch;flex-direction:column}
+          .controls select{max-width:none}
+        }
+
         @media(max-width:560px){.km-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.km-house{min-height:100px;padding:8px}}
     </style>
 </head>
 <body>
     <div class="container">
+        <header class="km-topbar"><div class="km-brand"><span class="km-brand-mark">✦</span><span>KUNDALI MAKER<small style="display:block;font-size:11px;font-weight:400;color:#71839a;letter-spacing:0">Vedic astrology workspace</small></span></div><nav class="km-topnav" aria-label="Main navigation"><a href="#kundliForm">New Kundli</a><a href="#accountPanel">My Kundlis</a><a href="#result">Horoscope</a></nav></header>
         <h1>Horoscope & Image Generator</h1>
         <section id="accountPanel" style="margin:28px 0;padding:22px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc">
           <h2>My Kundli Account</h2>
