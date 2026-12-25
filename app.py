@@ -1505,6 +1505,12 @@ def saved_kundlis():
     birth_datetime = str(data.get("birth_datetime", "")).strip()
     if not birth_datetime or len(birth_datetime) > 64:
         return jsonify({"error": "Birth date and time are required."}), 400
+    try:
+        parsed_birth_datetime = datetime.fromisoformat(birth_datetime.replace("Z", "+00:00"))
+        if parsed_birth_datetime.tzinfo is None or parsed_birth_datetime.utcoffset() is None:
+            raise ValueError("timezone offset is required")
+    except ValueError:
+        return jsonify({"error": "Birth date and time must be valid ISO-8601 with a timezone offset."}), 400
     title = str(data.get("title") or "My Kundli").strip()[:140] or "My Kundli"
     birth_place = str(data.get("birth_place") or "").strip()[:180]
     record = SavedKundli(
