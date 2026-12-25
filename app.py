@@ -1597,7 +1597,7 @@ def request_password_reset():
     data = request.get_json(silent=True) or {}
     email = str(data.get("email", "")).strip().lower()
     generic = {"message": "If an account exists and email delivery is configured, a reset link will arrive shortly."}
-    if len(email) > 254 or not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", email):
+    if len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
         return jsonify(generic), 200
     user = User.query.filter_by(email=email).first()
     if user:
