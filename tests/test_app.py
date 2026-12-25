@@ -635,3 +635,21 @@ def test_saved_kundli_rejects_invalid_or_timezone_naive_birth_datetime():
     payload["birth_datetime"] = "2000-01-01T05:30:00+05:30"
     valid = client.post("/api/kundlis", json=payload, headers=headers)
     assert valid.status_code == 201
+
+
+@pytest.mark.parametrize(("email", "password"), [
+    ("not-an-email", "StrongPass123!"),
+    ("missing-domain@example", "StrongPass123!"),
+    ("valid@example.com", "short"),
+    ("valid@example.com", "x" * 129),
+])
+def test_account_registration_rejects_invalid_email_and_password_lengths(email, password):
+    import uuid
+
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    response = client.post("/api/auth/register", json={
+        "email": email if email != "valid@example.com" else f"{uuid.uuid4().hex}@example.com",
+        "password": password,
+    }, headers={"X-CSRF-Token": csrf})
+    assert response.status_code == 400
