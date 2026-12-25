@@ -193,6 +193,10 @@ html_template = r"""
         /* UX refresh: responsive workspace shell */
         body{padding:0;background:#f4f7fb;color:#172b45;display:block;min-height:100vh}
         .container{max-width:1240px;width:calc(100% - 40px);margin:28px auto 56px;padding:0 0 32px;background:transparent;box-shadow:none;border-radius:0}
+        .km-result-nav{position:sticky;top:8px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:9px;margin:12px 0 16px;border:1px solid #dce5ef;border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 4px 16px rgba(31,55,85,.07);scrollbar-width:thin}
+        .km-result-nav a{flex:0 0 auto;padding:8px 12px;border-radius:8px;background:#eef4fb;color:#24466f;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+        .km-result-nav a:focus-visible{outline:2px solid #24518a;outline-offset:2px}
+        #km-chart-overview,#km-chart-analytics,#km-chart-science,#km-chart-divisional,#km-chart-vargas{scroll-margin-top:78px}
         .km-stepper{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
         .km-step{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid #e1e8f0;border-radius:10px;background:#f8fafc}
         .km-step>span{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:#e5edf7;color:#345b87;font-size:12px;font-weight:700}
@@ -236,6 +240,7 @@ html_template = r"""
         @media(max-width:760px){
           .container{width:calc(100% - 24px);margin:12px auto 32px}
           .km-topbar{align-items:flex-start;flex-direction:column;padding:14px}
+          .km-result-nav{top:4px;margin:8px 0 12px}.km-result-nav a{padding:8px 10px;font-size:12px}
           .km-stepper{gap:6px}.km-step{align-items:flex-start;flex-direction:column;padding:9px 8px;gap:6px}.km-step strong{font-size:11px}.km-step small{font-size:10px}
           .km-topnav{width:100%}.km-topnav a{padding:8px 9px}
           #accountPanel,.container>section{padding:17px!important}
@@ -1654,7 +1659,21 @@ html_template = r"""
                 });
                 const analyticsPanel = renderAstrologyAnalytics(chart);
                 const studioPanel = renderAstroScienceStudio(chart);
-                kundliOutput.append(heading, details, analyticsPanel, studioPanel, divisionalPanel, additionalVargaPanel, pdfButton, saveButton);
+                details.id = "km-chart-overview";
+                analyticsPanel.id = "km-chart-analytics";
+                studioPanel.id = "km-chart-science";
+                divisionalPanel.id = "km-chart-divisional";
+                additionalVargaPanel.id = "km-chart-vargas";
+                const resultNav = document.createElement("nav");
+                resultNav.className = "km-result-nav";
+                resultNav.setAttribute("aria-label", "Kundli report sections");
+                [["Overview","km-chart-overview"],["Analytics","km-chart-analytics"],["Science","km-chart-science"],["D7 / D10","km-chart-divisional"],["Other Vargas","km-chart-vargas"]].forEach(([label,target])=>{
+                    const link=document.createElement("a");
+                    link.href="#"+target;
+                    link.textContent=label;
+                    resultNav.append(link);
+                });
+                kundliOutput.append(heading, resultNav, details, analyticsPanel, studioPanel, divisionalPanel, additionalVargaPanel, pdfButton, saveButton);
             } catch (error) {
                 kundliStatus.textContent = error.message || "Kundli calculation failed.";
             }
