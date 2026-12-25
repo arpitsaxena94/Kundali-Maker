@@ -408,7 +408,19 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     assert response.data.startswith(b"%PDF")
+    assert b"/Title (Vedic Kundli Report)" in response.data
+    assert b"/Author (Kundali Maker)" in response.data
     assert special_calls == [2, 3, 12]
+
+
+def test_kundli_pdf_uses_print_friendly_page_chrome_and_spacing():
+    source = open(web_app.__file__, encoding="utf-8").read()
+    assert "def draw_page_chrome(canvas, document):" in source
+    assert 'canvas.drawString(16*mm, page_height - 9*mm, "KUNDALI MAKER")' in source
+    assert 'canvas.drawRightString(page_width - 16*mm, 9*mm, f"Page {document.page}")' in source
+    assert "topMargin=20*mm, bottomMargin=19*mm" in source
+    assert 'styles["Heading2"].keepWithNext = 1' in source
+    assert "onFirstPage=draw_page_chrome, onLaterPages=draw_page_chrome" in source
 
 
 
