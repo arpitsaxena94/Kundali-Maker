@@ -785,3 +785,26 @@ def test_login_throttle_prunes_expired_records_for_all_fingerprints():
             fingerprint=stale_fingerprint
         ).count()
         assert remaining == 0
+
+
+def test_login_failures_store_only_hmac_fingerprint_not_raw_identity():
+    import uuid
+
+    email = f"private-login-{uuid.uuid4().hex}@example.com"
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    failed = client.post("/api/auth/login", json={
+        "email": email, "password": "WrongPassword123!"
+    }, headers={"X-CSRF-Token": csrf})
+    assert failed.status_code == 401
+
+    with web_app.app.app_context():
+        records = web_app.LoginFailure.query.order_by(
+            web_app.LoginFailure.id.desc()
+        ).limit(1).all()
+        assert len(records) == 1
+        fingerprint = records[0].fingerprint
+        assert len(fingerprint) == 64
+        assert all(char in "0123456789abcdef" for char in fingerprint)
+        assert email not in fingerprint
+        assert "127.0.0.1" not in fingerprint
