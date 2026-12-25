@@ -1,7 +1,7 @@
 from PIL import Image, ImageDraw
 from pathlib import Path
 
-OUT = Path("resources")
+OUT = Path("assets")
 OUT.mkdir(exist_ok=True)
 S = 1024
 NAVY = (16, 24, 63, 255)
