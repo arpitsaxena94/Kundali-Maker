@@ -1090,6 +1090,59 @@ html_template = r"""
                 const row=document.createElement("tr");item.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===2)td.style.color=v==="Connected"?"#16734b":"#8a641d";row.append(td);});apiBody.append(row);
             });
             apiTable.append(apiBody);panel.append(apiTable);
+            section("Shadbala Component Dashboard · ग्रह बल");
+            const bala=chart.shadbala_indicators_d1||{};
+            const balaRows=bala.by_planet||{};
+            const grahas=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn"];
+            const balaNames={Sun:"सूर्य",Moon:"चंद्र",Mars:"मंगल",Mercury:"बुध",Jupiter:"गुरु",Venus:"शुक्र",Saturn:"शनि"};
+            const componentNames=[
+                ["uchcha_bala","Uchcha Bala"],
+                ["dig_bala_geometric","Dig Bala · geometric"],
+                ["paksha_bala_phase_estimate","Paksha Bala · phase estimate"],
+                ["naisargika_bala","Naisargika Bala"]
+            ];
+            const balaWrap=document.createElement("div");balaWrap.style.cssText="display:grid;gap:12px;margin:12px 0";
+            grahas.forEach(name=>{
+                const item=balaRows[name];if(!item||!item.components)return;
+                const row=document.createElement("div");row.style.cssText="padding:12px;border:1px solid #dbe4ef;border-radius:10px;background:#fbfdff";
+                const head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700;color:#23466d";
+                const label=document.createElement("span");label.textContent=balaNames[name]+" · "+name;
+                const total=document.createElement("span");total.textContent="Partial total: "+Number(item.partial_total||0).toFixed(2)+" virupas";
+                head.append(label,total);row.append(head);
+                componentNames.forEach(([key,title],index)=>{
+                    const value=Number(item.components[key]||0);if(!Number.isFinite(value))return;
+                    const line=document.createElement("div");line.style.cssText="display:grid;grid-template-columns:minmax(120px,1fr) 3fr 54px;gap:8px;align-items:center;margin-top:7px;font-size:12px";
+                    const caption=document.createElement("span");caption.textContent=title;
+                    const track=document.createElement("div");track.style.cssText="height:10px;background:#e8eef5;border-radius:8px;overflow:hidden";
+                    const bar=document.createElement("div");bar.style.cssText="height:100%;width:"+Math.max(0,Math.min(100,value/60*100))+"%;background:"+["#4778b8","#3e9b91","#b68a42","#8067ad"][index]+";border-radius:8px";
+                    track.append(bar);const amount=document.createElement("strong");amount.textContent=value.toFixed(2);
+                    line.append(caption,track,amount);row.append(line);
+                });
+                balaWrap.append(row);
+            });
+            panel.append(balaWrap);
+            const balaNote=document.createElement("p");balaNote.className="km-method";
+            balaNote.textContent="महत्वपूर्ण: यह पूर्ण शास्त्रीय षड्बल नहीं है। केवल Uchcha, geometric Dig, phase-estimate Paksha और Naisargika घटक दिखाए गए हैं; Sthana, पूर्ण Kala, Chesta और Drik Bala शामिल नहीं। Partial total को ग्रह की अंतिम शक्ति या भविष्यफल न मानें।";
+            panel.append(balaNote);
+
+            section("Bhava Bala Indicators · भाव विश्लेषण");
+            const bhava=chart.bhava_bala_indicators_d1||{};
+            const houses=Array.isArray(bhava.houses)?bhava.houses:[];
+            const bhavaWrap=document.createElement("div");bhavaWrap.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px;margin:12px 0";
+            houses.forEach(h=>{
+                const card=document.createElement("div");card.style.cssText="border:1px solid #dbe4ef;border-radius:9px;padding:10px;background:#fbfdff";
+                const title=document.createElement("strong");title.textContent="House "+h.house+" · "+(h.sign||"");
+                const lord=document.createElement("div");lord.style.cssText="font-size:12px;color:#475569;margin-top:5px";lord.textContent="Lord: "+(h.lord||"—")+" · Partial indicator: "+Number(h.lord_partial_strength||0).toFixed(2);
+                const sav=document.createElement("div");sav.style.cssText="font-size:12px;color:#475569;margin-top:4px";sav.textContent="SAV bindus: "+(h.sav_bindus??"—");
+                const occupants=document.createElement("div");occupants.style.cssText="font-size:12px;color:#475569;margin-top:4px";occupants.textContent="Occupants: "+((h.occupants||[]).join(", ")||"None");
+                const aspects=document.createElement("div");aspects.style.cssText="font-size:12px;color:#475569;margin-top:4px";aspects.textContent="Aspected by: "+((h.aspected_by||[]).join(", ")||"None");
+                card.append(title,lord,sav,occupants,aspects);bhavaWrap.append(card);
+            });
+            panel.append(bhavaWrap);
+            const bhavaNote=document.createElement("p");bhavaNote.className="km-method";
+            bhavaNote.textContent=bhava.disclaimer||"भावेश संकेत, SAV bindus, स्थित ग्रह और दृष्टि अलग-अलग indicators हैं; इन्हें जोड़कर पूर्ण शास्त्रीय Bhava Bala नहीं बनाया गया है।";
+            panel.append(bhavaNote);
+
             const note=document.createElement("p");note.className="km-method";
             note.textContent="Statistics are calculated from the displayed D1 planetary degrees. House percentages are observed chart occupancy (count ÷ planets analysed), not empirical life-outcome probabilities. Mean/median/mode are descriptive summaries, not strength scores.";
             panel.append(note);
