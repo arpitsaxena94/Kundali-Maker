@@ -1473,6 +1473,30 @@ html_template = r"""
             chakraMapWrap.append(chakraMapTable);panel.append(chakraMapWrap);
             const chakraCompareCaution=output();
             chakraCompareCaution.textContent="तुलना-पद्धति: प्रत्येक chart में केवल संबंधित ग्रहों की राशि और whole-sign भाव दिखाए गए हैं; कोई score, ranking या chakra-balance निष्कर्ष नहीं निकाला गया। D7/D10 की व्याख्या उनके पारंपरिक जीवन-क्षेत्रों के संदर्भ में करें और जन्म-समय की शुद्धता का ध्यान रखें।";
+            const nakshatraTitle=document.createElement("h5");nakshatraTitle.textContent="Chakra–Graha–Nakshatra–Pada Correlation Matrix · D1";panel.append(nakshatraTitle);
+            const nakshatraNote=output();
+            nakshatraNote.textContent="प्रत्येक चक्र के लिए पहले से परिभाषित प्रतीकात्मक ग्रह-समूह के वास्तविक D1 नक्षत्र, पाद, नक्षत्र-स्वामी और भाव दिखते हैं। पाद 1–4 नक्षत्र के भीतर चंद्र-देशांतर की स्थिति है; इसे चक्र-ऊर्जा, स्वास्थ्य या भविष्यफल का स्कोर न मानें।";
+            const nakshatraWrap=document.createElement("div");
+            nakshatraWrap.style.cssText="overflow-x:auto;margin:8px 0;border:1px solid #dbe3ee;border-radius:10px;background:#fff";
+            const nakshatraTable=document.createElement("table");
+            nakshatraTable.style.cssText="width:100%;min-width:760px;border-collapse:collapse;font-size:12px";
+            const nakshatraHead=document.createElement("tr");
+            ["चक्र","ग्रह","D1 राशि","नक्षत्र","पाद","नक्षत्र स्वामी","भाव"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="position:sticky;top:0;padding:8px;border:1px solid #dbe3ee;text-align:left;background:#f1f5f9";nakshatraHead.append(th);});
+            nakshatraTable.append(nakshatraHead);
+            let nakshatraRows=0;
+            chakraGrahaMap.forEach(([chakra,grahas])=>{
+                grahas.forEach(name=>{
+                    const p=(chart.planets||{})[name]||{};
+                    const nak=p.nakshatra||{};
+                    const values=[chakra,name,p.sign||"—",nak.name||"—",nak.pada!==undefined?"Pada "+nak.pada:"—",nak.lord||"—",p.house!==undefined&&p.house!==null?String(p.house):"—"];
+                    const tr=document.createElement("tr");
+                    values.forEach(value=>{const td=document.createElement("td");td.textContent=String(value);td.style.cssText="padding:8px;border:1px solid #dbe3ee;vertical-align:top";tr.append(td);});
+                    nakshatraTable.append(tr);nakshatraRows+=1;
+                });
+            });
+            nakshatraWrap.append(nakshatraTable);panel.append(nakshatraWrap);
+            const nakshatraCaution=output();
+            nakshatraCaution.textContent="गणना स्रोत: D1 ग्रहों का sidereal longitude → 27 समान नक्षत्र (प्रत्येक 13°20′) → 4 पाद (प्रत्येक 3°20′)। ग्रह-समूहों का chakra से संबंध एक वैकल्पिक चिंतन-फ्रेम है, सार्वभौमिक शास्त्रीय मानक या वैज्ञानिक रूप से सत्यापित संबंध नहीं। अनुपलब्ध ग्रह-डेटा को — दिखाया जाता है।";
             const chemistryTitle=document.createElement("h5");chemistryTitle.textContent="Material Chemistry · शरीर और जैव-रसायन के वास्तविक तत्व";panel.append(chemistryTitle);
             const chemistryIntro=output();
             chemistryIntro.textContent="नीचे दिए गए तत्व मानव शरीर और जैव-रसायन में वास्तविक भूमिकाएँ निभाते हैं। इन्हें चक्रों का रासायनिक घटक या किसी चक्र के असंतुलन का परीक्षण न समझें।";
