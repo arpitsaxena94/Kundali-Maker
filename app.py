@@ -1214,6 +1214,22 @@ html_template = r"""
             const separationGrid=document.createElement("div");separationGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px";
             (science.angular_separations||[]).slice().sort((x,y)=>x.separation_deg-y.separation_deg).slice(0,12).forEach(item=>{const card=document.createElement("div");card.style.cssText="padding:8px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";card.textContent=item.first+" – "+item.second+": "+Number(item.separation_deg).toFixed(3)+"°";separationGrid.append(card);});
             panel.append(separationGrid);
+            const matrixTitle=document.createElement("h5");matrixTitle.textContent="Planetary Angular Separation Matrix · कोणीय दूरी मैट्रिक्स";panel.append(matrixTitle);
+            const matrixNote=output();matrixNote.textContent="हर cell में दो ग्रहों के बीच shortest geocentric ecliptic longitude separation (0°–180°) है। यह trigonometric geometry है, Parashari drishti या फलादेश नहीं।";
+            const names=(science.planetary_motion||[]).map(item=>item.name);
+            const pairMap=new Map((science.angular_separations||[]).map(item=>[item.first+"|"+item.second,Number(item.separation_deg)]));
+            const matrixTable=document.createElement("div");matrixTable.style.cssText="overflow-x:auto;margin:8px 0";
+            const table=document.createElement("table");table.style.cssText="border-collapse:collapse;min-width:650px;width:100%;font-size:11px";
+            const header=document.createElement("tr");const corner=document.createElement("th");corner.textContent="Graha";header.append(corner);
+            names.forEach(name=>{const th=document.createElement("th");th.textContent=name;th.style.cssText="padding:6px;border:1px solid #dbe3ee";header.append(th);});table.append(header);
+            names.forEach(first=>{const tr=document.createElement("tr"),th=document.createElement("th");th.textContent=first;th.style.cssText="padding:6px;border:1px solid #dbe3ee;text-align:left";tr.append(th);
+                names.forEach(second=>{const td=document.createElement("td");td.style.cssText="padding:6px;text-align:center;border:1px solid #dbe3ee;font-variant-numeric:tabular-nums";
+                    if(first===second){td.textContent="—";td.style.background="#e2e8f0";}
+                    else {const key1=first+"|"+second,key2=second+"|"+first,value=pairMap.has(key1)?pairMap.get(key1):pairMap.get(key2);td.textContent=Number(value).toFixed(1)+"°";const intensity=Math.max(0,Math.min(1,Number(value)/180));td.style.background="hsl(210 70% "+(96-intensity*28)+"%)";td.title=first+" – "+second+": "+value+" degrees";}
+                    tr.append(td);
+                });table.append(tr);
+            });
+            matrixTable.append(table);panel.append(matrixTable);
             const logisticTitle=document.createElement("h5");logisticTitle.textContent="Logistic Transform · Planetary Motion Index";panel.append(logisticTitle);
             const logisticGrid=document.createElement("div");logisticGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px";
             (science.planetary_motion||[]).forEach(item=>{const wrap=document.createElement("div");wrap.style.cssText="padding:8px;border:1px solid #dbe3ee;border-radius:8px;background:#fff";const label=document.createElement("strong");label.textContent=item.name+" · "+item.logistic_speed_index;const track=document.createElement("div");track.style.cssText="height:8px;border-radius:8px;background:#e2e8f0;overflow:hidden;margin-top:6px";const fill=document.createElement("div");fill.style.cssText="height:100%;width:"+Math.max(0,Math.min(1,Number(item.logistic_speed_index)))*100+"%;background:#2563eb";track.append(fill);wrap.append(label,track);logisticGrid.append(wrap);});
