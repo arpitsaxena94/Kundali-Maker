@@ -15,7 +15,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import text
 from account_store import db, User, SavedKundli, LoginFailure, PasswordResetToken
 from astrology_engine import ChartInputError, calculate_chart
-from divisional_engine import build_divisional_chart, analyze_d7, analyze_d10
+from divisional_engine import (\n    build_divisional_chart, analyze_d7, analyze_d10,\n    build_special_divisional_chart, analyze_d2, analyze_d3, analyze_d12,\n)
 from timezone_utils import (
     AmbiguousLocalTimeError, NonexistentLocalTimeError, local_utc_offset,
 )
@@ -1620,6 +1620,56 @@ def create_divisional_charts():
     except Exception:
         app.logger.exception("Divisional chart calculation failed")
         return jsonify({"error": "Divisional chart calculation failed. Check server logs."}), 500
+
+
+@app.route("/api/kundli/vargas", methods=["POST"])
+def create_additional_vargas():
+    """Return D2, D3 and D12 supporting charts with traditional focus houses."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Send birth details as a JSON object."}), 400
+
+    required = ("birth_datetime", "latitude", "longitude")
+    missing = [field for field in required if data.get(field) is None]
+    if missing:
+        return jsonify({
+            "error": "Missing required birth details.",
+            "missing_fields": missing,
+        }), 400
+
+    try:
+        natal = calculate_chart(
+            birth_datetime=data["birth_datetime"],
+            latitude=data["latitude"],
+            longitude=data["longitude"],
+        )
+        definitions = (
+            ("d2_hora", 2, analyze_d2),
+            ("d3_drekkana", 3, analyze_d3),
+            ("d12_dwadashamsha", 12, analyze_d12),
+        )
+        reports = {}
+        for key, division, analyzer in definitions:
+            chart = build_special_divisional_chart(
+                natal["ascendant"], natal["planets"], division
+            )
+            reports[key] = {"chart": chart, "analysis": analyzer(chart)}
+        return jsonify({
+            "calculation": "Sidereal Lahiri; Parashari D2/D3/D12; whole-sign houses",
+            "vargas": reports,
+            "interpretation_note": (
+                "D2, D3 and D12 are traditional supporting charts, not certain predictions. "
+                "Read them alongside D1, dashas and real-world circumstances."
+            ),
+        }), 200
+    except ChartInputError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except (KeyError, TypeError, ValueError):
+        app.logger.exception("Additional varga input or calculation data was invalid")
+        return jsonify({"error": "Could not build additional varga charts from the supplied birth details."}), 400
+    except Exception:
+        app.logger.exception("Additional varga chart calculation failed")
+        return jsonify({"error": "Additional varga calculation failed. Check server logs."}), 500
 
 
 def _csrf_valid():
