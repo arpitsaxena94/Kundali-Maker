@@ -424,7 +424,9 @@ def test_kundli_pdf_uses_print_friendly_page_chrome_and_spacing():
     assert 'styles["Heading2"].textColor = colors.HexColor("#24518a")' in source
     assert '("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")])' in source
     assert source.count('Table(rows, repeatRows=1') >= 1
-    assert 'Paragraph("Contents", styles["Heading2"])' in source
+    assert 'section_heading("Contents", "report-contents")' in source
+    assert 'canvas.drawString(16*mm, 9*mm, "Contents")' in source
+    assert 'canvas.linkRect("", "report-contents", (16*mm, 6*mm, 42*mm, 12*mm), relative=0, thickness=0)' in source
     assert 'self.canv.bookmarkPage(self.bookmark)' in source
     assert 'self.canv.addOutlineEntry(self.getPlainText(), self.bookmark' in source
     assert 'href="#{bookmark}"' in source
