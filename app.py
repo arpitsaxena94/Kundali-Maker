@@ -1083,6 +1083,20 @@ html_template = r"""
             const maha=(chart.dasha&&chart.dasha.active_mahadasha)||chart.active_mahadasha||"दशा डेटा उपलब्ध नहीं";
             const antar=(chart.dasha&&chart.dasha.active_antardasha)||chart.active_antardasha||"उपलब्ध नहीं";
             birthResult.textContent="लग्न: "+(chart.ascendant&&chart.ascendant.sign||"—")+" · चंद्र राशि: "+moonSign+" · सक्रिय महादशा: "+maha+" · अंतरदशा: "+antar+". यह chart-based पारंपरिक reflection है; महत्वपूर्ण निर्णय केवल इससे न लें।";
+            const snapshot=document.createElement("div");
+            snapshot.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0";
+            ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"].forEach(name=>{
+                const position=chart.planets&&chart.planets[name];if(!position)return;
+                const tile=document.createElement("div");tile.style.cssText="padding:9px;border:1px solid #dbe3ee;border-radius:9px;background:#fff";
+                const title=document.createElement("strong");title.textContent=name;
+                const detail=document.createElement("div");detail.className="km-method";
+                detail.textContent=(position.sign||"Sign —")+" · House "+(position.house||"—")+(position.retrograde?" · Retrograde":"");
+                tile.append(title,detail);snapshot.append(tile);
+            });
+            if(snapshot.childElementCount){const snapshotTitle=document.createElement("strong");snapshotTitle.textContent="Planetary placement snapshot · ग्रह स्थिति";birthResult.append(snapshotTitle,snapshot);}
+            const interpretation=document.createElement("p");interpretation.className="km-method";
+            interpretation.textContent="यहाँ ग्रहों की राशि, भाव और retrograde स्थिति दिखाई गई है। इसे पारंपरिक ज्योतिषीय संदर्भ समझें—यह वैज्ञानिक रूप से प्रमाणित भविष्यवाणी या निश्चित परिणाम नहीं है।";
+            birthResult.append(interpretation);
             const signRow=row(), zodiac=document.createElement("select");
             zodiac.style.cssText="padding:9px;border:1px solid #cbd5e1;border-radius:8px;flex:1;min-width:160px";
             ["aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius","capricorn","aquarius","pisces"].forEach(sign=>{const o=document.createElement("option");o.value=sign;o.textContent=sign[0].toUpperCase()+sign.slice(1);zodiac.append(o);});
