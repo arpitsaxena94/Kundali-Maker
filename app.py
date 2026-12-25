@@ -193,6 +193,14 @@ html_template = r"""
         /* UX refresh: responsive workspace shell */
         body{padding:0;background:#f4f7fb;color:#172b45;display:block;min-height:100vh}
         .container{max-width:1240px;width:calc(100% - 40px);margin:28px auto 56px;padding:0 0 32px;background:transparent;box-shadow:none;border-radius:0}
+        .km-stepper{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
+        .km-step{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid #e1e8f0;border-radius:10px;background:#f8fafc}
+        .km-step>span{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:#e5edf7;color:#345b87;font-size:12px;font-weight:700}
+        .km-step strong,.km-step small{display:block;line-height:1.35}
+        .km-step strong{font-size:12px;color:#334b66}
+        .km-step small{font-size:11px;color:#7b8ba0;margin-top:2px}
+        .km-step.is-current{border-color:#9bb9dc;background:#eff5fc}
+        .km-step.is-current>span{background:#24518a;color:#fff}
         .km-topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 22px;background:#fff;border:1px solid #e1e8f0;border-radius:16px;box-shadow:0 5px 22px rgba(28,54,85,.05);margin-bottom:22px}
         .km-brand{display:flex;align-items:center;gap:11px;color:#183b67;font-weight:700;letter-spacing:.02em}
         .km-brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#e8f0fb;color:#24518a;font-size:20px}
@@ -228,6 +236,7 @@ html_template = r"""
         @media(max-width:760px){
           .container{width:calc(100% - 24px);margin:12px auto 32px}
           .km-topbar{align-items:flex-start;flex-direction:column;padding:14px}
+          .km-stepper{gap:6px}.km-step{align-items:flex-start;flex-direction:column;padding:9px 8px;gap:6px}.km-step strong{font-size:11px}.km-step small{font-size:10px}
           .km-topnav{width:100%}.km-topnav a{padding:8px 9px}
           #accountPanel,.container>section{padding:17px!important}
           #accountControls{grid-template-columns:1fr}
@@ -276,6 +285,11 @@ html_template = r"""
 
         <section style="margin:28px 0;padding:22px;border:1px solid #ddd;border-radius:12px">
           <h2>Vedic Kundli Generator</h2>
+          <nav class="km-stepper" aria-label="Kundli creation steps">
+            <div class="km-step is-current"><span>1</span><div><strong>Birth details</strong><small>Date and time</small></div></div>
+            <div class="km-step"><span>2</span><div><strong>Birthplace</strong><small>Search and confirm</small></div></div>
+            <div class="km-step"><span>3</span><div><strong>Generate</strong><small>Review your chart</small></div></div>
+          </nav>
           <form id="kundliForm" style="display:grid;gap:12px">\n            <label>Name (optional) <input id="personName" type="text" maxlength="100"></label>
             <label>Birth date <input id="birthDate" type="date" required></label>
             <label>Birth time (seconds supported) <input id="birthTime" type="time" step="1" required></label>
