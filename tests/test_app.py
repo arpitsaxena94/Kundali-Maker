@@ -1153,6 +1153,8 @@ def test_kundli_dashboard_includes_d7_d10_tabs_and_report_request():
     assert "Past · Present · Future" in html
     assert "तीनों कार्ड अलग-अलग चुने गए हैं" in html
     assert "Horoscope · Birth-chart Reflection" in html
+    assert "Planetary placement snapshot · ग्रह स्थिति" in html
+    assert "यहाँ ग्रहों की राशि, भाव और retrograde स्थिति दिखाई गई है" in html
     assert "Vastu + Feng Shui · Room & Direction Guide" in html
     assert "Image Generation Studio" in html
     assert 'fetch("/generate-image",{method:"POST"' in html
