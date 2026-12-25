@@ -70,7 +70,7 @@ def test_horoscope_rejects_unexpected_provider_payload(monkeypatch):
 
 def test_image_generation_requires_configured_token(monkeypatch):
     monkeypatch.setattr(web_app, "HUGGING_FACE_TOKEN", None)
-    response = web_app.app.test_client().get("/generate-image?prompt=sunrise")
+    response = web_app.app.test_client().post("/generate-image", json={"prompt": "sunrise"})
     assert response.status_code == 503
     assert "not configured" in response.get_json()["error"]
 
@@ -82,7 +82,7 @@ def test_image_request_connection_error_is_handled_without_unbound_response(monk
         raise requests.ConnectionError("network unavailable")
 
     monkeypatch.setattr(web_app.requests, "post", connection_error)
-    response = web_app.app.test_client().get("/generate-image?prompt=sunrise")
+    response = web_app.app.test_client().post("/generate-image", json={"prompt": "sunrise"})
     assert response.status_code == 502
     assert "Could not reach image generation service" in response.get_json()["error"]
 
@@ -96,7 +96,7 @@ def test_image_generation_returns_encoded_image_and_mime_type(monkeypatch):
             headers={"Content-Type": "image/png"}, content=image_bytes
         ),
     )
-    response = web_app.app.test_client().get("/generate-image?prompt=sunrise")
+    response = web_app.app.test_client().post("/generate-image", json={"prompt": "sunrise"})
     assert response.status_code == 200
     payload = response.get_json()
     assert payload["content_type"] == "image/png"
@@ -105,7 +105,7 @@ def test_image_generation_returns_encoded_image_and_mime_type(monkeypatch):
 
 def test_image_generation_rejects_oversized_prompt(monkeypatch):
     monkeypatch.setattr(web_app, "HUGGING_FACE_TOKEN", "test-token")
-    response = web_app.app.test_client().get("/generate-image?prompt=" + ("x" * 1001))
+    response = web_app.app.test_client().post("/generate-image", json={"prompt": "x" * 1001})
     assert response.status_code == 400
 
 
