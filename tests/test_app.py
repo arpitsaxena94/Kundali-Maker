@@ -150,6 +150,7 @@ def test_homepage_renders():
     assert "Vimshottari Mahadasha Duration".encode("utf-8") in response.data
     assert "Trigonometry · Logarithm · Logistic — Live Kundli Metrics".encode("utf-8") in response.data
     assert "Trigonometric Angular Separation".encode("utf-8") in response.data
+    assert "Planetary Angular Separation Matrix".encode("utf-8") in response.data
     assert "Logistic Transform · Planetary Motion Index".encode("utf-8") in response.data
     assert "Logarithmic Scale · Gravitational Force".encode("utf-8") in response.data
     assert b"Horoscope & Image Generator" in response.data
