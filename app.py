@@ -1083,7 +1083,7 @@ html_template = r"""
             const imageRow=row(), promptWrap=document.createElement("label");promptWrap.style.cssText="display:grid;gap:5px;flex:1;min-width:220px";promptWrap.textContent="Image prompt";
             const prompt=document.createElement("textarea");prompt.rows=3;prompt.maxLength=1000;prompt.placeholder="e.g. elegant Vedic zodiac mandala, blue and gold, intricate geometric line art";prompt.style.cssText="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px";promptWrap.append(prompt);imageRow.append(promptWrap);
             const imageStatus=output(), imageBox=document.createElement("div");imageBox.style.cssText="margin-top:10px";panel.append(imageBox);
-            imageRow.append(button("Generate Image",async()=>{const textValue=prompt.value.trim();if(!textValue){imageStatus.textContent="पहले image prompt लिखें।";return;}imageStatus.textContent="Generating image…";imageBox.replaceChildren();try{const response=await fetch("/generate-image?prompt="+encodeURIComponent(textValue));const data=await response.json();if(!response.ok)throw new Error(data.error||"Image generation failed");const img=document.createElement("img");img.src="data:"+(data.content_type||"image/jpeg")+";base64,"+data.image_data;img.alt="Generated astrology artwork";img.style.cssText="max-width:100%;height:auto;border-radius:12px";imageBox.append(img);imageStatus.textContent="Image generated."; }catch(e){imageStatus.textContent=e.message||"Image generation unavailable. Configure the image provider on the server.";}}));
+            imageRow.append(button("Generate Image",async()=>{const textValue=prompt.value.trim();if(!textValue){imageStatus.textContent="पहले image prompt लिखें।";return;}imageStatus.textContent="Generating image…";imageBox.replaceChildren();try{const response=await fetch("/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:textValue})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Image generation failed");const img=document.createElement("img");img.src="data:"+(data.content_type||"image/jpeg")+";base64,"+data.image_data;img.alt="Generated astrology artwork";img.style.cssText="max-width:100%;height:auto;border-radius:12px";imageBox.append(img);imageStatus.textContent="Image generated."; }catch(e){imageStatus.textContent=e.message||"Image generation unavailable. Configure the image provider on the server.";}}));
             imageRow.append(button("Copy Prompt",async()=>{try{await navigator.clipboard.writeText(prompt.value);imageStatus.textContent="Prompt copied.";}catch(e){imageStatus.textContent="Clipboard permission unavailable; select and copy the prompt manually.";}}));
             const disclaimer=document.createElement("p");disclaimer.className="km-method";disclaimer.textContent="Tarot, horoscope, Vastu और Feng Shui सामग्री सांस्कृतिक/आत्मचिंतनात्मक है। यह चिकित्सा, कानूनी, वित्तीय या सुरक्षा सलाह नहीं है। Image generation तभी चलेगा जब server पर image provider token configured हो।";
             panel.append(disclaimer);
@@ -1588,9 +1588,10 @@ def horoscope():
         return jsonify({"error": "Could not reach horoscope service. Please try again later."}), 502
 
 
-@app.route("/generate-image")
+@app.route("/generate-image", methods=["POST"])
 def generate_image():
-    prompt = request.args.get("prompt", "").strip()
+    payload = request.get_json(silent=True)
+    prompt = payload.get("prompt", "").strip() if isinstance(payload, dict) and isinstance(payload.get("prompt"), str) else ""
     if not prompt:
         return jsonify({"error": "No prompt provided."}), 400
     if len(prompt) > 1000:
