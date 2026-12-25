@@ -25,6 +25,7 @@ from d9_marriage_engine import analyze_d9_marriage
 from transit_engine import calculate_transit_snapshot
 from dasha_transit_engine import synthesize_dasha_transits
 from pinda_engine import calculate_pinda
+from astro_science_engine import calculate_astrological_science_metrics
 from shadbala_engine import calculate_shadbala_indicators
 from bhava_bala_engine import calculate_bhava_bala_indicators
 from ashtakavarga_audit import audit_ashtakavarga
@@ -464,12 +465,16 @@ def calculate_chart(
         longitudes[name] = values[0] % 360.0
         position = zodiac_position(values[0])
         position["retrograde"] = values[3] < 0
+        position["longitude_speed_deg_day"] = float(values[3])
+        position["distance_au"] = float(values[2])
         position["house"] = whole_sign_house(position["sign_index"], asc_sign)
         planets[name] = position
 
     longitudes["Ketu"] = (longitudes["Rahu"] + 180.0) % 360.0
     ketu = zodiac_position(longitudes["Ketu"])
     ketu["retrograde"] = True
+    ketu["longitude_speed_deg_day"] = -float(planets["Rahu"]["longitude_speed_deg_day"])
+    ketu["distance_au"] = planets["Rahu"]["distance_au"]
     ketu["house"] = whole_sign_house(ketu["sign_index"], asc_sign)
     planets["Ketu"] = ketu
 
@@ -528,6 +533,7 @@ def calculate_chart(
 
     moon_longitude = longitudes["Moon"]
     dasha = calculate_vimshottari_dasha(moon_longitude, utc_birth)
+    astrological_science = calculate_astrological_science_metrics(planets, dasha)
     strength_details = planet_strength_details(planets)
     graha_aspects = calculate_graha_aspects(planets)
     graha_friendships = calculate_graha_friendships(planets)
@@ -629,4 +635,5 @@ def calculate_chart(
         "d1_d9_time_sensitivity": d1_d9_time_sensitivity,
         "divisional_time_sensitivity": divisional_time_sensitivity,
         "vimshottari_dasha": dasha,
+        "astrological_science_d1": astrological_science,
     }
