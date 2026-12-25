@@ -857,6 +857,96 @@ html_template = r"""
                 const heading = document.createElement("h3");
                 heading.textContent = "D1 / Rashi Chart · Lagna: " + chart.ascendant.sign;
                 const details = renderChartDashboard(chart);
+                const divisionalPanel = document.createElement("section");
+                divisionalPanel.style.cssText = "margin:18px 0;padding:18px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc";
+                const divisionalHeading = document.createElement("h3");
+                divisionalHeading.textContent = "Advanced Varga Charts · D7 सप्तांश और D10 दशांश";
+                const divisionalIntro = document.createElement("p");
+                divisionalIntro.textContent = "D7 परिवार/वंश और सृजन के पारंपरिक संकेत दिखाता है; D10 कर्म, पेशा और लाभ के संकेत।";
+                const divisionalStatus = document.createElement("p");
+                divisionalStatus.setAttribute("role", "status");
+                divisionalStatus.textContent = "D7 और D10 की गणना हो रही है...";
+                const divisionalTabs = document.createElement("div");
+                divisionalTabs.className = "km-tabs";
+                const divisionalContent = document.createElement("div");
+                divisionalContent.className = "km-dasha-grid";
+                const d7Button = document.createElement("button");
+                d7Button.type = "button";
+                d7Button.textContent = "D7 · Saptamsha";
+                const d10Button = document.createElement("button");
+                d10Button.type = "button";
+                d10Button.textContent = "D10 · Dashamsha";
+                divisionalTabs.append(d7Button, d10Button);
+                function renderDivisionalReport(report, division) {
+                    const selected = division === "D7" ? report.d7_saptamsha : report.d10_dashamsha;
+                    const divisionChart = selected.chart;
+                    const analysis = selected.analysis;
+                    d7Button.classList.toggle("active", division === "D7");
+                    d10Button.classList.toggle("active", division === "D10");
+                    divisionalContent.replaceChildren();
+                    const lagna = document.createElement("p");
+                    lagna.className = "km-method";
+                    lagna.textContent = division + " लग्न: " + divisionChart.ascendant.sign +
+                        " · " + (division === "D7" ? "परिवार, वंश एवं सृजन" : "कर्म, पेशा एवं लाभ");
+                    divisionalContent.append(lagna);
+                    const grahaTable = document.createElement("table");
+                    grahaTable.className = "km-table";
+                    const head = document.createElement("thead");
+                    const headRow = document.createElement("tr");
+                    ["ग्रह", "राशि", "अंश", "भाव"].forEach(label => {
+                        const th = document.createElement("th"); th.textContent = label; headRow.append(th);
+                    });
+                    head.append(headRow); grahaTable.append(head);
+                    const body = document.createElement("tbody");
+                    Object.entries(divisionChart.planets).forEach(([name, position]) => {
+                        const row = document.createElement("tr");
+                        [name, position.sign, Number(position.degree).toFixed(2) + "°", String(position.house)].forEach(value => {
+                            const td = document.createElement("td"); td.textContent = value; row.append(td);
+                        });
+                        body.append(row);
+                    });
+                    grahaTable.append(body);
+                    divisionalContent.append(grahaTable);
+                    const focusTitle = document.createElement("h4");
+                    focusTitle.textContent = division === "D7" ? "D7 के मुख्य भाव" : "D10 के मुख्य कर्म भाव";
+                    divisionalContent.append(focusTitle);
+                    analysis.focus_houses.forEach(row => {
+                        const card = document.createElement("article");
+                        card.className = "km-dasha";
+                        const title = document.createElement("strong");
+                        title.textContent = "भाव " + row.house + " · " + row.label + " · " + row.sign;
+                        const detail = document.createElement("small");
+                        detail.textContent = "भावेश " + row.lord + " — " + row.lord_sign +
+                            " (भाव " + row.lord_house + ") · स्थित ग्रह: " + (row.occupants.join(", ") || "कोई नहीं");
+                        card.append(title, detail); divisionalContent.append(card);
+                    });
+                    const note = document.createElement("p");
+                    note.className = "km-method";
+                    note.textContent = analysis.note + " " + report.interpretation_note;
+                    divisionalContent.append(note);
+                }
+                d7Button.addEventListener("click", () => {
+                    if (divisionalPanel.dataset.report) renderDivisionalReport(JSON.parse(divisionalPanel.dataset.report), "D7");
+                });
+                d10Button.addEventListener("click", () => {
+                    if (divisionalPanel.dataset.report) renderDivisionalReport(JSON.parse(divisionalPanel.dataset.report), "D10");
+                });
+                divisionalPanel.append(divisionalHeading, divisionalIntro, divisionalStatus, divisionalTabs, divisionalContent);
+                try {
+                    const divisionalResponse = await fetch("/api/kundli/divisional", {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify(payload)
+                    });
+                    const divisionalReport = await divisionalResponse.json();
+                    if (!divisionalResponse.ok) throw new Error(divisionalReport.error || "D7/D10 calculation failed.");
+                    divisionalPanel.dataset.report = JSON.stringify(divisionalReport);
+                    divisionalStatus.textContent = "D7 और D10 गणना सफल · Parashari divisional method";
+                    renderDivisionalReport(divisionalReport, "D7");
+                } catch (divisionalError) {
+                    divisionalStatus.textContent = "D7/D10 रिपोर्ट उपलब्ध नहीं: " + (divisionalError.message || "Calculation failed.");
+                    divisionalTabs.hidden = true;
+                }
                 const pdfButton = document.createElement("button");
                 pdfButton.type = "button";
                 pdfButton.textContent = "Download Kundli PDF";
@@ -911,7 +1001,7 @@ html_template = r"""
                         kundliStatus.textContent = error.message || "Could not save Kundli. Please login first.";
                     } finally { saveButton.disabled = false; }
                 });
-                kundliOutput.append(heading, details, pdfButton, saveButton);
+                kundliOutput.append(heading, details, divisionalPanel, pdfButton, saveButton);
             } catch (error) {
                 kundliStatus.textContent = error.message || "Kundli calculation failed.";
             }
@@ -1262,6 +1352,11 @@ def download_kundli_report():
         app.logger.exception("Kundli PDF chart calculation failed")
         return jsonify({"error": "Could not calculate Kundli report."}), 500
 
+    d7_chart = build_divisional_chart(chart["ascendant"], chart["planets"], 7, 6)
+    d10_chart = build_divisional_chart(chart["ascendant"], chart["planets"], 10, 8)
+    d7_analysis = analyze_d7(d7_chart)
+    d10_analysis = analyze_d10(d10_chart)
+
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=16*mm, leftMargin=16*mm,
                             topMargin=15*mm, bottomMargin=15*mm)
@@ -1306,7 +1401,53 @@ def download_kundli_report():
         ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTSIZE", (0,0), (-1,-1), 8),
         ("PADDING", (0,0), (-1,-1), 5),
     ]))
-    story.extend([d9_table, Spacer(1, 10), Paragraph("Vimshottari Mahadasha", styles["Heading2"])])
+    story.extend([d9_table, Spacer(1, 10)])
+    for division_title, division_chart, analysis in (
+        ("D7 / Saptamsha — family and creative lineage", d7_chart, d7_analysis),
+        ("D10 / Dashamsha — career and karma", d10_chart, d10_analysis),
+    ):
+        story.append(Paragraph(division_title, styles["Heading2"]))
+        story.append(Paragraph(
+            f"<b>Divisional Lagna:</b> {escape(division_chart['ascendant']['sign'])}",
+            styles["BodyText"]))
+        division_rows = [["Graha", "Rashi", "Degree", "House"]]
+        division_rows.extend([
+            [escape(name), escape(position["sign"]),
+             f"{position['degree']:.2f}°", str(position["house"])]
+            for name, position in division_chart["planets"].items()
+        ])
+        division_table = Table(division_rows, repeatRows=1,
+                               colWidths=[32*mm, 45*mm, 35*mm, 25*mm])
+        division_table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+            ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+            ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+            ("FONTSIZE", (0,0), (-1,-1), 8), ("PADDING", (0,0), (-1,-1), 4),
+        ]))
+        story.extend([division_table, Spacer(1, 5)])
+        focus_rows = [["House", "Theme", "Sign", "Lord", "Lord position", "Occupants"]]
+        focus_rows.extend([
+            [str(row["house"]), escape(row["label"]), escape(row["sign"]),
+             escape(row["lord"]), f"{escape(row['lord_sign'])} · H{row['lord_house']}",
+             escape(", ".join(row["occupants"]) or "—")]
+            for row in analysis["focus_houses"]
+        ])
+        focus_table = Table(focus_rows, repeatRows=1,
+                            colWidths=[13*mm, 35*mm, 25*mm, 20*mm, 38*mm, 35*mm])
+        focus_table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+            ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+            ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+            ("FONTSIZE", (0,0), (-1,-1), 7), ("PADDING", (0,0), (-1,-1), 3),
+        ]))
+        story.extend([focus_table, Spacer(1, 4),
+                      Paragraph(escape(analysis["note"]), styles["Italic"]),
+                      Spacer(1, 8)])
+    story.append(Paragraph(
+        "D7 and D10 are traditional supporting divisional charts, not certain predictions.",
+        styles["Italic"]))
+    story.append(Spacer(1, 8))
+    story.append(Paragraph("Vimshottari Mahadasha", styles["Heading2"]))
     dashas = chart["vimshottari_dasha"]
     story.append(Paragraph(
         f"<b>Birth Nakshatra:</b> {dashas['birth_nakshatra']} · "
