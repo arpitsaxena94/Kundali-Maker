@@ -193,7 +193,7 @@ html_template = r"""
         .km-house b{display:block;color:#24518a;font-size:13px;margin:4px 0}
         .km-grahas{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
         .km-graha{background:#edf3fa;color:#243f60;border-radius:6px;padding:4px 6px;font-size:11px}
-        .km-table-wrap{overflow-x:auto;margin-top:18px}
+        .km-table-wrap{max-height:min(58vh,520px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin-top:18px}
         .km-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
         .km-table th,.km-table td{padding:9px;border-bottom:1px solid #e2e8f0;white-space:nowrap}
         .km-table th{background:#f1f5f9;color:#334155}
@@ -267,6 +267,7 @@ html_template = r"""
         }
 
         @media(max-width:560px){.km-dashboard{padding:12px;border-radius:12px}.km-dashboard .km-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.km-dashboard .km-house{min-height:100px;padding:8px}.km-dashboard .km-kpi strong{font-size:15px}.km-table th,.km-table td{padding:8px;font-size:12px}}
+        @media(max-width:380px){.km-dashboard .km-chart-grid{grid-template-columns:1fr}.km-dashboard .km-house{min-height:88px}.km-dashboard .km-kpi{padding:11px}}
     </style>
 </head>
 <body>
