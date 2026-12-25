@@ -1144,6 +1144,10 @@ def test_kundli_dashboard_includes_d7_d10_tabs_and_report_request():
     assert "Mode · बहुलक" in html
     assert "House Occupancy · Pie / Probability Distribution" in html
     assert "House × Graha · Matrix Table" in html
+    assert "Ashtakavarga Graphical Analysis · अष्टकवर्ग" in html
+    assert "Sarvashtakavarga · 12-house Bindu Bar Chart" in html
+    assert "Bhinna Ashtakavarga · Graha × House Heatmap" in html
+    assert "Heatmap रंग केवल तुलनात्मक bindu intensity" in html
     assert "Calculation Flowchart" in html
     assert "API Connector Matrix" in html
     assert "not empirical life-outcome probabilities" in html
