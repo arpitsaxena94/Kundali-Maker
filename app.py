@@ -1497,6 +1497,50 @@ html_template = r"""
             nakshatraWrap.append(nakshatraTable);panel.append(nakshatraWrap);
             const nakshatraCaution=output();
             nakshatraCaution.textContent="गणना स्रोत: D1 ग्रहों का sidereal longitude → 27 समान नक्षत्र (प्रत्येक 13°20′) → 4 पाद (प्रत्येक 3°20′)। ग्रह-समूहों का chakra से संबंध एक वैकल्पिक चिंतन-फ्रेम है, सार्वभौमिक शास्त्रीय मानक या वैज्ञानिक रूप से सत्यापित संबंध नहीं। अनुपलब्ध ग्रह-डेटा को — दिखाया जाता है।";
+            const chakraDashaTitle=document.createElement("h5");chakraDashaTitle.textContent="Chakra–Graha–Nakshatra–Pada × Vimshottari Dasha Timeline";panel.append(chakraDashaTitle);
+            const chakraDashaNote=output();
+            chakraDashaNote.textContent="जन्म-कुंडली के वास्तविक Vimshottari Mahadasha और Antardasha dates को ऊपर की प्रतीकात्मक chakra–graha सूची से जोड़ा गया है। किसी ग्रह का चक्र-समूह में होना केवल cross-reference है; इससे शुभ-अशुभ, सक्रिय चक्र या घटना की भविष्यवाणी नहीं निकलती।";
+            const chakraByDashaLord={};
+            chakraGrahaMap.forEach(([chakra,grahas])=>grahas.forEach(name=>{
+                if(!chakraByDashaLord[name])chakraByDashaLord[name]=[];
+                chakraByDashaLord[name].push(chakra.split(" · ")[0]);
+            }));
+            const dashaPeriods=chart.vimshottari_dasha?.mahadasha_periods||[];
+            const dashaWrap=document.createElement("div");
+            dashaWrap.style.cssText="overflow-x:auto;margin:8px 0;border:1px solid #dbe3ee;border-radius:10px;background:#fff";
+            const dashaTable=document.createElement("table");
+            dashaTable.style.cssText="width:100%;min-width:780px;border-collapse:collapse;font-size:12px";
+            const dashaHead=document.createElement("tr");
+            ["Mahadasha","अवधि","Antardasha · अनुपातिक timeline","प्रतीकात्मक chakra समूह"].forEach(label=>{const th=document.createElement("th");th.textContent=label;th.style.cssText="padding:8px;border:1px solid #dbe3ee;text-align:left;background:#f1f5f9";dashaHead.append(th);});
+            dashaTable.append(dashaHead);
+            const nowForDasha=Date.now();
+            const dashaDateLabel=value=>{if(!value)return "—";const date=new Date(value);return Number.isNaN(date.getTime())?"—":date.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});};
+            dashaPeriods.forEach(period=>{
+                const antar=Array.isArray(period.antardasha_periods)?period.antardasha_periods:[];
+                const row=document.createElement("tr");
+                const mahaCell=document.createElement("td");mahaCell.textContent=period.lord||"—";mahaCell.style.cssText="padding:8px;border:1px solid #dbe3ee;font-weight:700;vertical-align:top";
+                const dateCell=document.createElement("td");dateCell.textContent=dashaDateLabel(period.start_date)+" – "+dashaDateLabel(period.end_date);dateCell.style.cssText="padding:8px;border:1px solid #dbe3ee;vertical-align:top";
+                const timelineCell=document.createElement("td");timelineCell.style.cssText="padding:8px;border:1px solid #dbe3ee;vertical-align:top;min-width:280px";
+                const bar=document.createElement("div");bar.style.cssText="display:flex;min-height:25px;border-radius:6px;overflow:hidden;background:#e2e8f0";
+                antar.forEach(sub=>{
+                    const duration=Math.max(0,Number(sub.duration_years)||0);
+                    const segment=document.createElement("div");
+                    segment.style.cssText="flex:"+duration+" 1 0;min-width:3px;background:"+(sub.lord===period.lord?"#c7d2fe":"#dbeafe")+";border-right:1px solid #fff;display:grid;place-items:center;font-size:10px;color:#1e3a8a;overflow:hidden";
+                    segment.textContent=duration>=0.45?(sub.lord||""):"";
+                    segment.title=(sub.lord||"—")+" · "+dashaDateLabel(sub.start_date)+" – "+dashaDateLabel(sub.end_date);
+                    const start=sub.start_date?Date.parse(sub.start_date):NaN,end=sub.end_date?Date.parse(sub.end_date):NaN;
+                    if(Number.isFinite(start)&&Number.isFinite(end)&&nowForDasha>=start&&nowForDasha<end){segment.style.outline="2px solid #1d4ed8";segment.style.outlineOffset="-2px";}
+                    bar.append(segment);
+                });
+                timelineCell.append(bar);
+                const labels=document.createElement("small");labels.textContent=antar.map(sub=>sub.lord||"—").join(" → ")||"Antardasha data unavailable";labels.style.cssText="display:block;margin-top:5px;line-height:1.5;color:#475569";timelineCell.append(labels);
+                const chakraCell=document.createElement("td");chakraCell.style.cssText="padding:8px;border:1px solid #dbe3ee;vertical-align:top;line-height:1.6";
+                chakraCell.textContent=[period.lord,...antar.map(sub=>sub.lord)].map(lord=>lord+": "+((chakraByDashaLord[lord]||[]).join(", ")||"कोई mapped समूह नहीं")).join(" | ");
+                row.append(mahaCell,dateCell,timelineCell,chakraCell);dashaTable.append(row);
+            });
+            dashaWrap.append(dashaTable);panel.append(dashaWrap);
+            const dashaCorrelationCaution=output();
+            dashaCorrelationCaution.textContent="Timeline में segment की चौड़ाई Antardasha duration_years के अनुपात में है। गहरे outline वाला segment केवल वर्तमान तारीख के भीतर आने वाली अवधि को चिह्नित करता है। यह पारंपरिक दशा-गणना का calendar view है; chakra mapping प्रतीकात्मक है और परिणाम/स्वास्थ्य/व्यक्तित्व की वैज्ञानिक भविष्यवाणी नहीं करती।";
             const chemistryTitle=document.createElement("h5");chemistryTitle.textContent="Material Chemistry · शरीर और जैव-रसायन के वास्तविक तत्व";panel.append(chemistryTitle);
             const chemistryIntro=output();
             chemistryIntro.textContent="नीचे दिए गए तत्व मानव शरीर और जैव-रसायन में वास्तविक भूमिकाएँ निभाते हैं। इन्हें चक्रों का रासायनिक घटक या किसी चक्र के असंतुलन का परीक्षण न समझें।";
