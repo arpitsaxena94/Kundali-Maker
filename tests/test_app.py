@@ -602,3 +602,36 @@ def test_d1_api_returns_safe_400_for_invalid_birth_inputs(payload, expected_erro
     assert response.status_code == 400
     assert expected_error in response.get_json()["error"]
 
+
+
+def test_saved_kundli_rejects_invalid_or_timezone_naive_birth_datetime():
+    import uuid
+
+    client = web_app.app.test_client()
+    csrf = client.get("/api/auth/csrf").get_json()["csrf_token"]
+    registered = client.post("/api/auth/register", json={
+        "email": f"saved-date-{uuid.uuid4().hex}@example.com",
+        "password": "StrongPass123!"
+    }, headers={"X-CSRF-Token": csrf})
+    assert registered.status_code == 201
+    headers = {"X-CSRF-Token": registered.get_json()["csrf_token"]}
+    payload = {
+        "title": "Date validation",
+        "birth_datetime": "not-a-date",
+        "birth_place": "Jhansi",
+        "latitude": 25.4484,
+        "longitude": 78.5685,
+        "chart": {"ascendant": {"sign": "Taurus"}}
+    }
+    malformed = client.post("/api/kundlis", json=payload, headers=headers)
+    assert malformed.status_code == 400
+    assert "ISO-8601" in malformed.get_json()["error"]
+
+    payload["birth_datetime"] = "2000-01-01T05:30:00"
+    missing_offset = client.post("/api/kundlis", json=payload, headers=headers)
+    assert missing_offset.status_code == 400
+    assert "timezone offset" in missing_offset.get_json()["error"]
+
+    payload["birth_datetime"] = "2000-01-01T05:30:00+05:30"
+    valid = client.post("/api/kundlis", json=payload, headers=headers)
+    assert valid.status_code == 201
