@@ -982,13 +982,13 @@ html_template = r"""
                 .filter(p=>Number.isFinite(p.start.getTime())&&Number.isFinite(p.end.getTime())&&p.end>p.start);
             const minTime=periodsWithDates.length?Math.min(...periodsWithDates.map(p=>p.start.getTime())):0;
             const maxTime=periodsWithDates.length?Math.max(...periodsWithDates.map(p=>p.end.getTime())):0;
-            periodsWithDates.forEach(p=>{
+            periodsWithDates.forEach((p,index)=>{
                 const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:75px 1fr;gap:8px;align-items:center";
                 const label=document.createElement("small");label.textContent=p.lord;
                 const track=document.createElement("div");track.style.cssText="height:18px;background:#edf2f7;border-radius:6px;position:relative;overflow:hidden";
                 const bar=document.createElement("div");const left=(p.start.getTime()-minTime)/(maxTime-minTime||1)*100;
                 const width=(p.end.getTime()-p.start.getTime())/(maxTime-minTime||1)*100;
-                bar.style.cssText="position:absolute;left:"+left+"%;width:"+Math.max(.5,width)+"%;height:100%;background:"+cycleColors[periods.indexOf(p)%cycleColors.length]+";border-radius:5px";
+                bar.style.cssText="position:absolute;left:"+left+"%;width:"+Math.max(.5,width)+"%;height:100%;background:"+cycleColors[index%cycleColors.length]+";border-radius:5px";
                 track.append(bar);row.append(label,track);gantt.append(row);
             });
             panel.append(gantt);
