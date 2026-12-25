@@ -360,6 +360,19 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
     monkeypatch.setattr(web_app, "analyze_d10", lambda division_chart: {
         "focus_houses": [], "note": "D10 report note."
     })
+    special_calls = []
+    def fake_special_chart(asc, planets, division):
+        special_calls.append(division)
+        return {
+            "division": f"D{division}",
+            "ascendant": {"sign": "Taurus"},
+            "planets": {"Sun": {"sign": "Aries", "degree": 1.25, "house": 12}},
+        }
+    monkeypatch.setattr(web_app, "build_special_divisional_chart", fake_special_chart)
+    for analyzer_name in ("analyze_d2", "analyze_d3", "analyze_d12"):
+        monkeypatch.setattr(web_app, analyzer_name, lambda division_chart: {
+            "focus_houses": [], "note": "Additional varga report note."
+        })
     response = web_app.app.test_client().post("/api/kundli/report.pdf", json={
         "name": "Test", "birth_place": "Jhansi",
         "birth_datetime": "2000-01-01T05:30:00+05:30",
@@ -368,6 +381,7 @@ def test_kundli_pdf_report_returns_pdf(monkeypatch):
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     assert response.data.startswith(b"%PDF")
+    assert special_calls == [2, 3, 12]
 
 
 
