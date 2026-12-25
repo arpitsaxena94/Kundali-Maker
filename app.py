@@ -1392,6 +1392,71 @@ html_template = r"""
             ["aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius","capricorn","aquarius","pisces"].forEach(sign=>{const o=document.createElement("option");o.value=sign;o.textContent=sign[0].toUpperCase()+sign.slice(1);zodiac.append(o);});
             const daily=output();signRow.append(zodiac,button("Get Daily Horoscope",async()=>{daily.textContent="Loading…";try{const response=await fetch("/horoscope?sign="+encodeURIComponent(zodiac.value));const data=await response.json();if(!response.ok)throw new Error(data.error||"Horoscope unavailable");daily.textContent=data.horoscope+" · सामान्य sun-sign reading; व्यक्तिगत जन्म-कुंडली prediction नहीं।";}catch(e){daily.textContent=e.message||"Horoscope unavailable";}}));
 
+            section("Kundalini Chakra · Alignment · Panchamahabhuta");
+            const chakraIntro=output();
+            chakraIntro.textContent="सात चक्रों का पारंपरिक आत्मचिंतन मानचित्र। पहले पाँच चक्र पंचमहाभूत से जोड़े जाते हैं; आज्ञा और सहस्रार को सूक्ष्म/चेतना-आधारित अवधारणाएँ माना जाता है। यह चिकित्सा-जाँच या ऊर्जा-मापन नहीं है।";
+            const chakraData=[
+                ["मूलाधार · Muladhara","पृथ्वी · Earth","स्थिरता, सुरक्षा, grounding","गेरुआ / लाल"],
+                ["स्वाधिष्ठान · Svadhisthana","जल · Water","भावनाएँ, अनुकूलन, सृजनशीलता","नारंगी"],
+                ["मणिपूर · Manipura","अग्नि · Fire","संकल्प, आत्मविश्वास, परिवर्तन","पीला"],
+                ["अनाहत · Anahata","वायु · Air","करुणा, संबंध, संतुलन","हरा"],
+                ["विशुद्ध · Vishuddha","आकाश · Ether","अभिव्यक्ति, सत्य, संवाद","नीला"],
+                ["आज्ञा · Ajna","मन / प्रकाश · Mind","अवलोकन, विवेक, अंतर्दृष्टि","नील / इंडिगो"],
+                ["सहस्रार · Sahasrara","चेतना · Consciousness","अर्थ, एकत्व, आध्यात्मिक चिंतन","बैंगनी / श्वेत"]
+            ];
+            const chakraGrid=document.createElement("div");
+            chakraGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:10px 0";
+            chakraData.forEach((item,index)=>{
+                const card=document.createElement("article");
+                card.style.cssText="padding:11px;border:1px solid #dbe3ee;border-radius:10px;background:#fff";
+                const title=document.createElement("strong");title.textContent=(index+1)+". "+item[0];
+                const element=document.createElement("p");element.className="km-method";element.textContent="तत्त्व: "+item[1];
+                const focus=document.createElement("p");focus.className="km-method";focus.textContent="आत्मचिंतन: "+item[2];
+                const tone=document.createElement("small");tone.textContent="परंपरागत रंग: "+item[3];
+                card.append(title,element,focus,tone);chakraGrid.append(card);
+            });
+            panel.append(chakraGrid);
+            const tattvaTitle=document.createElement("h5");tattvaTitle.textContent="D1 Rashi Tattva Profile · कुंडली के राशि-तत्त्व";panel.append(tattvaTitle);
+            const tattvaNote=output();
+            const tattvaNames=["अग्नि · Fire","पृथ्वी · Earth","वायु · Air","जल · Water"];
+            const tattvaCounts=[0,0,0,0];
+            Object.values(chart.planets||{}).forEach(planet=>{
+                const index=Number(planet.sign_index);
+                if(Number.isInteger(index)&&index>=0&&index<12)tattvaCounts[index%4]+=1;
+            });
+            const tattvaTotal=tattvaCounts.reduce((sum,value)=>sum+value,0);
+            tattvaNote.textContent=tattvaTotal
+                ? tattvaNames.map((name,index)=>name+": "+tattvaCounts[index]+" ग्रह ("+(100*tattvaCounts[index]/tattvaTotal).toFixed(1)+"%)").join(" · ")+"। यह केवल D1 में ग्रहों की राशि-तत्त्व गिनती है; चक्र-संतुलन या व्यक्तित्व का वैज्ञानिक माप नहीं।"
+                : "इस chart में राशि-तत्त्व की गणना के लिए sign_index उपलब्ध नहीं है।";
+            const chemistryTitle=document.createElement("h5");chemistryTitle.textContent="Material Chemistry · शरीर और जैव-रसायन के वास्तविक तत्व";panel.append(chemistryTitle);
+            const chemistryIntro=output();
+            chemistryIntro.textContent="नीचे दिए गए तत्व मानव शरीर और जैव-रसायन में वास्तविक भूमिकाएँ निभाते हैं। इन्हें चक्रों का रासायनिक घटक या किसी चक्र के असंतुलन का परीक्षण न समझें।";
+            const chemistryData=[
+                ["H₂O","जल","पानी","शरीर का प्रमुख विलायक; परिवहन और ताप-नियमन"],
+                ["Ca · 20","कैल्शियम","हड्डियाँ / दाँत","हड्डियों का खनिज ढाँचा और कोशिकीय संकेत"],
+                ["Fe · 26","लोहा","हीमोग्लोबिन","ऑक्सीजन परिवहन में हीम समूह का घटक"],
+                ["Mg · 12","मैग्नीशियम","एंजाइम / ATP","कई एंजाइमों का सह-कारक; ATP-आधारित प्रक्रियाओं में भूमिका"],
+                ["Na · 11 / K · 19","सोडियम / पोटैशियम","इलेक्ट्रोलाइट","द्रव संतुलन और तंत्रिका-कोशिका विद्युत संकेत"],
+                ["I · 53","आयोडीन","थायरॉइड हार्मोन","थायरॉइड हार्मोन के निर्माण के लिए आवश्यक"],
+                ["Zn · 30","जस्ता","एंजाइम","कई एंजाइमों और सामान्य प्रतिरक्षा कार्यों में भूमिका"],
+                ["P · 15 / C · 6","फॉस्फोरस / कार्बन","ATP / DNA / जैव-अणु","ऊर्जा-अणु, आनुवंशिक पदार्थ और कार्बनिक संरचनाओं के घटक"]
+            ];
+            const chemistryGrid=document.createElement("div");
+            chemistryGrid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px";
+            chemistryData.forEach(item=>{
+                const card=document.createElement("article");card.style.cssText="padding:10px;border:1px solid #dbe3ee;border-radius:9px;background:#f8fbff";
+                const formula=document.createElement("strong");formula.textContent=item[0];
+                const name=document.createElement("div");name.textContent=item[1]+" · "+item[2];
+                const role=document.createElement("p");role.className="km-method";role.textContent=item[3];
+                card.append(formula,name,role);chemistryGrid.append(card);
+            });
+            panel.append(chemistryGrid);
+            const chemistryCaution=output();
+            chemistryCaution.textContent="रासायनिक तत्वों की कमी/अधिकता केवल उचित clinical testing और चिकित्सकीय मूल्यांकन से जाँची जाती है। चक्र-ध्यान, मंत्र या राशि-तत्त्व से calcium, iron, iodine आदि का स्तर निर्धारित नहीं होता। सप्लीमेंट स्वयं शुरू न करें।";
+            const practiceTitle=document.createElement("h5");practiceTitle.textContent="Gentle Alignment Reflection · सरल अभ्यास";panel.append(practiceTitle);
+            const practice=output();
+            practice.textContent="1 मिनट सहज श्वास पर ध्यान दें, पैरों का जमीन से संपर्क महसूस करें, फिर सातों चक्रों को क्रम से केवल ध्यान-बिंदु की तरह देखें। श्वास रोकना, तेज प्राणायाम या ज़ोर लगाना आवश्यक नहीं; असुविधा हो तो अभ्यास रोक दें।";
+
             section("Vastu + Feng Shui · Room & Direction Guide");
             const spaceRow=row(), room=document.createElement("select"), direction=document.createElement("select"), tradition=document.createElement("select");
             [ ["Room",room,[["living","Living room"],["bedroom","Bedroom"],["study","Study / office"],["kitchen","Kitchen"],["entrance","Main entrance"]]], ["Facing / direction",direction,[["north","North"],["north-east","North-East"],["east","East"],["south-east","South-East"],["south","South"],["south-west","South-West"],["west","West"],["north-west","North-West"]]], ["Tradition",tradition,[["vastu","Vastu"],["fengshui","Feng Shui"],["both","Compare both"]] ] ].forEach(([label,select,items])=>{const wrap=document.createElement("label");wrap.style.cssText="display:grid;gap:5px;flex:1;min-width:140px";wrap.textContent=label;select.style.cssText="padding:9px;border:1px solid #cbd5e1;border-radius:8px";items.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;select.append(o);});wrap.append(select);spaceRow.append(wrap);});
@@ -2404,6 +2469,52 @@ def download_kundli_report():
                           pinda_table, Spacer(1, 6)])
         story.append(Paragraph(escape(pinda.get("note", "")), styles["Italic"]))
         story.append(Spacer(1, 8))
+    story.append(section_heading("Kundalini Chakra & Elemental Chemistry", "section-chakra"))
+    chakra_rows = [
+        ["Chakra", "Traditional focus", "Element / concept"],
+        ["Muladhara", "Grounding and stability", "Earth"],
+        ["Svadhisthana", "Emotion and adaptability", "Water"],
+        ["Manipura", "Will and transformation", "Fire"],
+        ["Anahata", "Compassion and relationships", "Air"],
+        ["Vishuddha", "Expression and communication", "Ether (Akasha)"],
+        ["Ajna", "Observation and discernment", "Mind / light (subtle concept)"],
+        ["Sahasrara", "Meaning and spiritual reflection", "Consciousness (subtle concept)"],
+    ]
+    chakra_table = Table(chakra_rows, repeatRows=1, colWidths=[38*mm, 65*mm, 55*mm])
+    chakra_table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+        ("FONTSIZE", (0,0), (-1,-1), 8), ("PADDING", (0,0), (-1,-1), 5),
+    ]))
+    chemistry_rows = [
+        ["Element / material", "Atomic no.", "Biochemical role (brief)"],
+        ["Calcium (Ca)", "20", "Bone mineral and cellular signalling"],
+        ["Iron (Fe)", "26", "Haemoglobin oxygen transport"],
+        ["Magnesium (Mg)", "12", "Enzyme cofactor; ATP-related processes"],
+        ["Sodium (Na) / Potassium (K)", "11 / 19", "Fluid balance and nerve signalling"],
+        ["Iodine (I)", "53", "Thyroid hormone synthesis"],
+        ["Zinc (Zn)", "30", "Enzyme activity and normal immune function"],
+        ["Phosphorus (P) / Carbon (C)", "15 / 6", "ATP, DNA and organic molecules"],
+        ["Water (H2O)", "—", "Solvent, transport and temperature regulation"],
+    ]
+    chemistry_table = Table(chemistry_rows, repeatRows=1, colWidths=[57*mm, 25*mm, 76*mm])
+    chemistry_table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), colors.HexColor("#e7eef8")),
+        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, colors.HexColor("#f5f8fc")]),
+        ("GRID", (0,0), (-1,-1), 0.35, colors.HexColor("#cbd5e1")),
+        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+        ("FONTSIZE", (0,0), (-1,-1), 7.5), ("PADDING", (0,0), (-1,-1), 4),
+    ]))
+    story.extend([
+        chakra_table, Spacer(1, 8),
+        Paragraph("Traditional chakra symbolism is a contemplative framework, not a measured anatomical or chemical system. The first five chakras are commonly associated with the five elements; Ajna and Sahasrara are subtle concepts.", styles["Italic"]),
+        Spacer(1, 8), Paragraph("Human-body elements and materials", styles["Heading3"]),
+        chemistry_table, Spacer(1, 6),
+        Paragraph("These biochemical roles are established chemistry and physiology; they are not chemical constituents of chakras. Chakra practices cannot diagnose mineral or iodine deficiency. Clinical testing and qualified medical evaluation are needed for deficiency assessment.", styles["Italic"]),
+        Spacer(1, 10),
+    ])
     story.extend([Paragraph(escape(ashta["interpretation_note"]), styles["Italic"]),
                   Spacer(1, 8),
                   Paragraph("Note: This report presents traditional Vedic astrology calculations. Interpretations are indicative, not guaranteed predictions.", styles["Italic"])])
