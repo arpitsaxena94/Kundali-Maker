@@ -383,6 +383,19 @@ def test_d60_names_run_forward_in_odd_signs_and_reverse_in_even_signs():
             assert last["shashtiamsha_name"] == NAMES[0]
 
 
+def test_d60_reference_names_and_qualified_kalinasa_nature():
+    from d60_engine import NAMES, NATURE
+
+    assert len(NAMES) == 60
+    assert len(NATURE) == 60
+    assert NAMES[41] == "Vamsakshaya"
+    # BPHS table marks no. 27 benefic, while its accompanying note says
+    # some authorities consider it malefic; preserve that qualification.
+    assert NAMES[26] == "Kalinasa"
+    assert NATURE[26] == "contested"
+    assert all(value in {"benefic", "malefic", "contested"} for value in NATURE)
+
+
 def test_d60_last_half_degree_wraps_to_previous_sign_in_next_cycle():
     from d60_engine import shashtiamsha_position
 
