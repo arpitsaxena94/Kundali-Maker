@@ -895,6 +895,7 @@ def test_password_reset_rejects_missing_csrf_weak_password_and_expired_token():
         "email": email, "password": "OldStrongPass123!"
     }, headers={"X-CSRF-Token": csrf})
     assert registered.status_code == 201
+    csrf = registered.get_json()["csrf_token"]
 
     no_csrf = client.post("/api/auth/password-reset/request", json={"email": email})
     assert no_csrf.status_code == 400
