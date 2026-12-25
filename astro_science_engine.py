@@ -64,6 +64,9 @@ def calculate_astrological_science_metrics(planets: dict, dasha: dict) -> dict:
         speed = _finite(position.get("longitude_speed_deg_day", 0.0), f"{name} angular speed")
         physical.append({"name": name, "longitude": longitude, "speed_deg_day": speed,
                          "speed_rad_second": round(speed * math.pi / 180.0 / 86400.0, 14),
+                         "trig_cos": round(math.cos(math.radians(longitude)), 10),
+                         "trig_sin": round(math.sin(math.radians(longitude)), 10),
+                         "logistic_speed_index": round(1.0 / (1.0 + math.exp(-max(-700.0, min(700.0, speed)))), 8),
                          "retrograde": speed < 0})
         mass = BODY_MASSES_KG.get(name)
         distance_au = position.get("distance_au")
@@ -76,6 +79,7 @@ def calculate_astrological_science_metrics(planets: dict, dasha: dict) -> dict:
                     "body": name, "distance_au": round(distance_au, 9),
                     "mass_kg": mass, "acceleration_at_earth_m_s2": acceleration,
                     "earth_body_force_newton": force,
+                    "log10_force_newton": math.log10(force) if force > 0 else None,
                 })
 
     ordered = sorted(physical, key=lambda item: item["longitude"])
@@ -84,17 +88,28 @@ def calculate_astrological_science_metrics(planets: dict, dasha: dict) -> dict:
         nxt = ordered[(index + 1) % len(ordered)]
         gap = (nxt["longitude"] - item["longitude"]) % 360.0
         gaps.append(gap)
+    angular_separations = []
+    for index, first in enumerate(physical):
+        for second in physical[index + 1:]:
+            delta = math.radians(second["longitude"] - first["longitude"])
+            separation = math.degrees(math.atan2(abs(math.sin(delta)), math.cos(delta)))
+            angular_separations.append({
+                "first": first["name"], "second": second["name"],
+                "separation_deg": round(separation, 6),
+            })
     maha = dasha.get("mahadasha_periods", [])
     durations = [float(item["duration_years"]) for item in maha if float(item.get("duration_years", 0)) > 0]
     return {
         "planetary_motion": physical,
+        "trigonometric_projection": [{"name": item["name"], "cos_longitude": item["trig_cos"], "sin_longitude": item["trig_sin"]} for item in physical],
+        "angular_separations": angular_separations,
         "angular_gap_progressions": _progression_summary(gaps),
         "vimshottari_duration_progressions": _progression_summary(durations),
         "newtonian_gravity": {
             "earth_body_interactions": gravity,
             "gravitational_constant": G,
             "earth_mass_kg": EARTH_MASS_KG,
-            "note": "Force/acceleration are Newtonian estimates from geocentric ephemeris distance. Rahu/Ketu are mathematical nodes, not physical massive bodies. These tiny gravitational values do not validate astrological influence.",
+            "note": "Force/acceleration are Newtonian estimates from geocentric ephemeris distance. log10(force) is a scale aid, not an astrological score. Rahu/Ketu are mathematical nodes, not physical massive bodies. These tiny gravitational values do not validate astrological influence.",
         },
         "laws_mapping": {
             "first_law": "एक epoch की ephemeris से velocity मिलती है; acceleration/force का निष्कर्ष बिना multi-epoch vector data के नहीं निकाला गया।",
